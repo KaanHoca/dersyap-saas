@@ -24,8 +24,10 @@ export type Kitap = {
   notes: string | null
 }
 
-export function KitapDialog({ tenantSlug, kitap, trigger }: {
+export function KitapDialog({ tenantSlug, kitap, trigger, showCatalog }: {
   tenantSlug: string
+  /** library.catalog_details kapalıysa kategori ve ISBN alanları yok. */
+  showCatalog: boolean
   kitap?: Kitap
   trigger?: 'button' | 'icon'
 }) {
@@ -66,16 +68,21 @@ export function KitapDialog({ tenantSlug, kitap, trigger }: {
               <Label htmlFor="k-author">Yazar</Label>
               <Input id="k-author" name="author" defaultValue={kitap?.author ?? ''} />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="k-category">Kategori</Label>
-              <Input id="k-category" name="category" defaultValue={kitap?.category ?? ''} placeholder="Roman, test…" />
-            </div>
+            {showCatalog && (
+              <div className="grid gap-2">
+                <Label htmlFor="k-category">Kategori</Label>
+                <Input id="k-category" name="category" defaultValue={kitap?.category ?? ''} placeholder="Roman, test…" />
+              </div>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="k-isbn">ISBN</Label>
-              <Input id="k-isbn" name="isbn" defaultValue={kitap?.isbn ?? ''} />
-            </div>
+            {showCatalog && (
+              <div className="grid gap-2">
+                <Label htmlFor="k-isbn">ISBN</Label>
+                <Input id="k-isbn" name="isbn" defaultValue={kitap?.isbn ?? ''} />
+                {err('isbn')}
+              </div>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="k-copies">Kopya sayısı *</Label>
               <Input id="k-copies" name="totalCopies" type="number" min={1} defaultValue={kitap?.total_copies ?? 1} required />

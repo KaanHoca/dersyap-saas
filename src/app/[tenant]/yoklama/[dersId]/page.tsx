@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft, Clock, MapPin, UserRound } from 'lucide-react'
 
 import { ButtonLink } from '@/components/ui/button-link'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatLongDate } from '@/lib/format'
 import { formatSessionTime, istanbulDateKey } from '@/lib/schedule'
@@ -11,7 +12,7 @@ import { YoklamaFormu } from './yoklama-formu'
 
 export default async function YoklamaAlPage({ params }: PageProps<'/[tenant]/yoklama/[dersId]'>) {
   const { tenant: slug, dersId } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'scheduling')
 
   if (!hasPermission(context, 'scheduling.attendance.record')) {
     notFound()
@@ -102,7 +103,12 @@ export default async function YoklamaAlPage({ params }: PageProps<'/[tenant]/yok
           Bu derste kayıtlı öğrenci yok. Önce gruba öğrenci ekleyin.
         </div>
       ) : (
-        <YoklamaFormu tenantSlug={slug} sessionId={dersId} initialRows={rows} />
+        <YoklamaFormu
+          tenantSlug={slug}
+          sessionId={dersId}
+          initialRows={rows}
+          extended={hasFeature(context, 'scheduling.attendance_extended')}
+        />
       )}
     </div>
   )

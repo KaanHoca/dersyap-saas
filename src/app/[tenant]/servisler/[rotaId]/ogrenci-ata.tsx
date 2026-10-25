@@ -15,10 +15,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ogrenciAta, ogrenciCikar } from '../actions'
 
-export function OgrenciAtaDialog({ tenantSlug, rotaId, students }: {
+export function OgrenciAtaDialog({ tenantSlug, rotaId, students, showPickup }: {
   tenantSlug: string
   rotaId: string
   students: { id: string; full_name: string }[]
+  /** transport.pickup_details kapalıysa biniş noktası/saati alanları yok. */
+  showPickup: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -33,7 +35,7 @@ export function OgrenciAtaDialog({ tenantSlug, rotaId, students }: {
   function ata() {
     if (!studentId) { setError('Öğrenci seçin.'); return }
     startTransition(async () => {
-      const r = await ogrenciAta(tenantSlug, rotaId, studentId, stop || null, time || null)
+      const r = await ogrenciAta(tenantSlug, rotaId, studentId, showPickup ? stop || null : null, showPickup ? time || null : null)
       if (r.error) setError(r.error)
       else { setOpen(false); setStudentId(''); setStop(''); setTime(''); toast.success('Öğrenci eklendi.'); router.refresh() }
     })
@@ -57,6 +59,7 @@ export function OgrenciAtaDialog({ tenantSlug, rotaId, students }: {
               </SelectContent>
             </Select>
           </div>
+          {showPickup && (
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="stop">Biniş noktası</Label>
@@ -67,6 +70,7 @@ export function OgrenciAtaDialog({ tenantSlug, rotaId, students }: {
               <Input id="ptime" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>İptal</Button>
             <Button onClick={ata} disabled={isPending}>{isPending && <Loader2 className="size-4 animate-spin" />}Ekle</Button>

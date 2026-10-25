@@ -23,16 +23,26 @@ import { cn } from '@/lib/utils'
 
 type StudentHit = { id: string; full_name: string; student_no: string | null }
 
+/** Sözleşme formunun kurumda açık alanları. */
+export type SozlesmeFormOzellikleri = {
+  /** `finance.installments`: kapalıyken tek ödeme. */
+  installments: boolean
+  /** `finance.discounts` */
+  discounts: boolean
+}
+
 export function SozlesmeDialog({
   tenantSlug,
   tenantId,
   currency,
   presetStudent,
+  ozellikler,
 }: {
   tenantSlug: string
   tenantId: string
   currency: string
   presetStudent?: { id: string; full_name: string } | null
+  ozellikler: SozlesmeFormOzellikleri
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -48,8 +58,10 @@ export function SozlesmeDialog({
   const [gross, setGross] = useState('')
   const [discount, setDiscount] = useState('')
   const [count, setCount] = useState('1')
-  const net = Math.max(0, (Number(gross.replace(',', '.')) || 0) - (Number(discount.replace(',', '.')) || 0))
-  const per = Number(count) > 0 ? net / Number(count) : 0
+  const discountValue = ozellikler.discounts ? Number(discount.replace(',', '.')) || 0 : 0
+  const countValue = ozellikler.installments ? Number(count) : 1
+  const net = Math.max(0, (Number(gross.replace(',', '.')) || 0) - discountValue)
+  const per = countValue > 0 ? net / countValue : 0
 
   useEffect(() => {
     if (!open || student) return
@@ -158,21 +170,25 @@ export function SozlesmeDialog({
               <Input id="c-gross" name="grossAmount" inputMode="decimal" value={gross} onChange={(e) => setGross(e.target.value)} required />
               {err('grossAmount')}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="c-discount">İndirim ({currency})</Label>
-              <Input id="c-discount" name="discountAmount" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
-              {err('discountAmount')}
-            </div>
+            {ozellikler.discounts && (
+              <div className="grid gap-2">
+                <Label htmlFor="c-discount">İndirim ({currency})</Label>
+                <Input id="c-discount" name="discountAmount" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+                {err('discountAmount')}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
+            {ozellikler.installments && (
+              <div className="grid gap-2">
+                <Label htmlFor="c-count">Taksit sayısı *</Label>
+                <Input id="c-count" name="installmentCount" type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} required />
+                {err('installmentCount')}
+              </div>
+            )}
             <div className="grid gap-2">
-              <Label htmlFor="c-count">Taksit sayısı *</Label>
-              <Input id="c-count" name="installmentCount" type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} required />
-              {err('installmentCount')}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="c-due">İlk vade *</Label>
+              <Label htmlFor="c-due">{ozellikler.installments ? 'İlk vade *' : 'Vade *'}</Label>
               <Input id="c-due" name="firstDueDate" type="date" defaultValue={today} required />
               {err('firstDueDate')}
             </div>
@@ -184,9 +200,9 @@ export function SozlesmeDialog({
               <span className="text-muted-foreground">Net tutar</span>
               <span className="font-medium">{formatCurrency(net, currency)}</span>
             </div>
-            {Number(count) > 1 && (
+            {countValue > 1 && (
               <div className="mt-1 flex justify-between">
-                <span className="text-muted-foreground">Aylık taksit ({count}×)</span>
+                <span className="text-muted-foreground">Aylık taksit ({countValue}×)</span>
                 <span className="font-medium">{formatCurrency(per, currency)}</span>
               </div>
             )}

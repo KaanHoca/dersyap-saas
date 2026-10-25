@@ -40,6 +40,12 @@ type Staff = {
   status: string
 }
 
+/** Kurumda açık alan grupları; kapalı özelliğin alanı formda yer almaz. */
+export type PersonelFormOzellikleri = {
+  identity: boolean
+  employment: boolean
+}
+
 const STATUS_OPTS = [
   { value: 'active', label: 'Aktif' },
   { value: 'on_leave', label: 'İzinde' },
@@ -50,8 +56,10 @@ export function PersonelDialog({
   tenantSlug,
   staff,
   trigger,
+  ozellikler,
 }: {
   tenantSlug: string
+  ozellikler: PersonelFormOzellikleri
   staff?: Staff
   trigger?: 'button' | 'icon'
 }) {
@@ -118,7 +126,7 @@ export function PersonelDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={ozellikler.employment ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
             <div className="grid gap-2">
               <Label htmlFor="p-type">Görev *</Label>
               <Select name="staffType" defaultValue={staff?.staff_type ?? 'teacher'} items={Object.fromEntries(STAFF_TYPES.map((s) => [s.value, s.label]))}>
@@ -128,6 +136,7 @@ export function PersonelDialog({
                 </SelectContent>
               </Select>
             </div>
+            {ozellikler.employment && (
             <div className="grid gap-2">
               <Label htmlFor="p-emp">Çalışma şekli</Label>
               <Select name="employmentType" defaultValue={staff?.employment_type ?? 'full_time'} items={Object.fromEntries(EMPLOYMENT_TYPES.map((s) => [s.value, s.label]))}>
@@ -137,6 +146,7 @@ export function PersonelDialog({
                 </SelectContent>
               </Select>
             </div>
+            )}
           </div>
 
           <div className="grid gap-2">
@@ -156,17 +166,23 @@ export function PersonelDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="p-tc">T.C. Kimlik No</Label>
-              <Input id="p-tc" name="nationalId" inputMode="numeric" maxLength={11} defaultValue={staff?.national_id ?? ''} />
-              {err('nationalId')}
+          {(ozellikler.identity || ozellikler.employment) && (
+            <div className="grid grid-cols-2 gap-3">
+              {ozellikler.identity && (
+                <div className="grid gap-2">
+                  <Label htmlFor="p-tc">T.C. Kimlik No</Label>
+                  <Input id="p-tc" name="nationalId" inputMode="numeric" maxLength={11} defaultValue={staff?.national_id ?? ''} />
+                  {err('nationalId')}
+                </div>
+              )}
+              {ozellikler.employment && (
+                <div className="grid gap-2">
+                  <Label htmlFor="p-hire">İşe başlama</Label>
+                  <Input id="p-hire" name="hireDate" type="date" defaultValue={staff?.hire_date ?? ''} />
+                </div>
+              )}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="p-hire">İşe başlama</Label>
-              <Input id="p-hire" name="hireDate" type="date" defaultValue={staff?.hire_date ?? ''} />
-            </div>
-          </div>
+          )}
 
           <div className="grid gap-2">
             <Label htmlFor="p-status">Durum</Label>

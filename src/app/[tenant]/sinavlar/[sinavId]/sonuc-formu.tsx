@@ -26,7 +26,11 @@ function initials(name: string): string {
   return ((p[0]![0] ?? '') + (p.length > 1 ? p[p.length - 1]![0] : '')).toLocaleUpperCase('tr-TR')
 }
 
-/** Sınav sonucu giriş ızgarası. Doğru/yanlış/boş girildikçe net canlı hesaplanır. */
+/**
+ * Sınav sonucu giriş ızgarası. Doğru/yanlış/boş girildikçe net canlı
+ * hesaplanır. `penalty` yalnızca önizleme içindir (ceza kapalıysa 0); kayıtta
+ * net sunucuda sınavın saklı cezasıyla yeniden hesaplanır.
+ */
 export function SonucFormu({
   tenantSlug,
   sinavId,
@@ -63,7 +67,7 @@ export function SonucFormu({
         wrong: Number(r.wrong) || 0,
         blank: Number(r.blank) || 0,
       }))
-      const r = await sonuclariKaydet(tenantSlug, sinavId, penalty, JSON.stringify(marks))
+      const r = await sonuclariKaydet(tenantSlug, sinavId, JSON.stringify(marks))
       if (r.error) toast.error(r.error)
       else { toast.success(`${r.saved} sonuç kaydedildi.`); router.refresh() }
     })

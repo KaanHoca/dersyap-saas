@@ -27,9 +27,11 @@ export type Gorusme = {
 }
 
 export function RehberlikDialog({
-  tenantSlug, students, staffList, today, gorusme, trigger, defaultSessionType,
+  tenantSlug, students, staffList, today, gorusme, trigger, defaultSessionType, showCounselor,
 }: {
   tenantSlug: string
+  /** Rehber ataması özelliği açık mı; kapalıysa alan formda yer almaz. */
+  showCounselor: boolean
   students: { id: string; full_name: string }[]
   staffList: { id: string; full_name: string }[]
   today: string
@@ -96,21 +98,23 @@ export function RehberlikDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={showCounselor ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
             <div className="grid gap-2">
               <Label htmlFor="g-topic">Konu</Label>
               <Input id="g-topic" name="topic" defaultValue={gorusme?.topic ?? ''} />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="g-counselor">Rehber</Label>
-              <Select name="counselorId" defaultValue={gorusme?.counselor_id ?? 'none'} items={staffItems}>
-                <SelectTrigger id="g-counselor"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Belirtilmedi</SelectItem>
-                  {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
+            {showCounselor && (
+              <div className="grid gap-2">
+                <Label htmlFor="g-counselor">Rehber</Label>
+                <Select name="counselorId" defaultValue={gorusme?.counselor_id ?? 'none'} items={staffItems}>
+                  <SelectTrigger id="g-counselor"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Belirtilmedi</SelectItem>
+                    {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
 
           <div className="grid gap-2">

@@ -23,7 +23,13 @@ export type Arac = {
   notes: string | null
 }
 
-export function AracDialog({ tenantSlug, arac, trigger }: { tenantSlug: string; arac?: Arac; trigger?: 'button' | 'icon' }) {
+export function AracDialog({ tenantSlug, arac, trigger, showDriver }: {
+  tenantSlug: string
+  arac?: Arac
+  trigger?: 'button' | 'icon'
+  /** transport.driver_info kapalıysa sürücü alanları formda yer almaz. */
+  showDriver: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -53,6 +59,7 @@ export function AracDialog({ tenantSlug, arac, trigger }: { tenantSlug: string; 
             <Input id="v-plate" name="plate" defaultValue={arac?.plate ?? ''} required autoFocus />
             {err('plate')}
           </div>
+          {showDriver && (
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="v-driver">Sürücü</Label>
@@ -61,8 +68,10 @@ export function AracDialog({ tenantSlug, arac, trigger }: { tenantSlug: string; 
             <div className="grid gap-2">
               <Label htmlFor="v-phone">Sürücü telefonu</Label>
               <Input id="v-phone" name="driverPhone" type="tel" inputMode="tel" defaultValue={arac?.driver_phone ?? ''} />
+              {err('driverPhone')}
             </div>
           </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="v-cap">Kapasite</Label>
             <Input id="v-cap" name="capacity" type="number" min={1} defaultValue={arac?.capacity ?? ''} />

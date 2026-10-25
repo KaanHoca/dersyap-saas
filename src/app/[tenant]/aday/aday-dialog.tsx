@@ -38,14 +38,22 @@ export type Lead = {
   notes: string | null
 }
 
+/** Kurumda açık alan grupları; kapalı özelliğin alanı formda yer almaz. */
+export type AdayFormOzellikleri = {
+  assignment: boolean
+  followUp: boolean
+}
+
 export function AdayDialog({
   tenantSlug,
   staffList,
   lead,
   trigger,
   defaultNextAction,
+  ozellikler,
 }: {
   tenantSlug: string
+  ozellikler: AdayFormOzellikleri
   staffList: { id: string; full_name: string }[]
   lead?: Lead
   trigger?: 'button' | 'icon'
@@ -137,22 +145,28 @@ export function AdayDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="a-assigned">Atanan personel</Label>
-              <Select name="assignedTo" defaultValue={lead?.assigned_to ?? 'none'} items={staffItems}>
-                <SelectTrigger id="a-assigned"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Atanmadı</SelectItem>
-                  {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+          {(ozellikler.assignment || ozellikler.followUp) && (
+            <div className="grid grid-cols-2 gap-3">
+              {ozellikler.assignment && (
+                <div className="grid gap-2">
+                  <Label htmlFor="a-assigned">Atanan personel</Label>
+                  <Select name="assignedTo" defaultValue={lead?.assigned_to ?? 'none'} items={staffItems}>
+                    <SelectTrigger id="a-assigned"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Atanmadı</SelectItem>
+                      {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {ozellikler.followUp && (
+                <div className="grid gap-2">
+                  <Label htmlFor="a-next">Sonraki aksiyon</Label>
+                  <Input id="a-next" name="nextActionAt" type="date" defaultValue={lead?.next_action_at ?? defaultNextAction ?? ''} />
+                </div>
+              )}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="a-next">Sonraki aksiyon</Label>
-              <Input id="a-next" name="nextActionAt" type="date" defaultValue={lead?.next_action_at ?? defaultNextAction ?? ''} />
-            </div>
-          </div>
+          )}
 
           <div className="grid gap-2">
             <Label htmlFor="a-notes">Not</Label>

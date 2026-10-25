@@ -37,7 +37,13 @@ type Exam = {
   description: string | null
 }
 
-export function SinavDialog({ tenantSlug, exam, trigger }: { tenantSlug: string; exam?: Exam; trigger?: 'button' | 'icon' }) {
+export function SinavDialog({ tenantSlug, exam, trigger, showPenalty }: {
+  tenantSlug: string
+  exam?: Exam
+  trigger?: 'button' | 'icon'
+  /** performance.penalty kapalıysa yanlış cezası alanı formda yer almaz. */
+  showPenalty: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -104,11 +110,14 @@ export function SinavDialog({ tenantSlug, exam, trigger }: { tenantSlug: string;
               <Label htmlFor="e-total">Soru sayısı</Label>
               <Input id="e-total" name="totalQuestions" type="number" min={1} defaultValue={exam?.total_questions ?? ''} />
             </div>
+            {showPenalty && (
             <div className="grid gap-2">
               <Label htmlFor="e-pen">Yanlış cezası (payda)</Label>
               <Input id="e-pen" name="wrongPenalty" type="number" min={1} step="0.5" value={penalty} onChange={(e) => setPenalty(e.target.value)} />
               <p className="text-xs text-muted-foreground">Net = doğru − yanlış / {penalty || '4'}</p>
+              {err('wrongPenalty')}
             </div>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="e-desc">Açıklama</Label>

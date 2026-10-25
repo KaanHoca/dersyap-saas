@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { getCurrentUser, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type SozlesmeFormState = {
@@ -36,14 +37,19 @@ export async function sozlesmeOlustur(
   _p: SozlesmeFormState,
   fd: FormData,
 ): Promise<SozlesmeFormState> {
+  const context = await requireModuleContext(tenantSlug, 'finance')
+  // Kapalı özelliklerin alanı formda yoktur; gelen değer yok sayılır.
+  const discounts = hasFeature(context, 'finance.discounts')
+  const installments = hasFeature(context, 'finance.installments')
+
   const parsed = schema.safeParse({
     studentId: fd.get('studentId'),
     classGroupId: fd.get('classGroupId'),
     guardianId: fd.get('guardianId'),
     title: fd.get('title'),
     grossAmount: fd.get('grossAmount'),
-    discountAmount: fd.get('discountAmount') || '0',
-    installmentCount: fd.get('installmentCount'),
+    discountAmount: discounts ? fd.get('discountAmount') || '0' : '0',
+    installmentCount: installments ? fd.get('installmentCount') : '1',
     firstDueDate: fd.get('firstDueDate'),
   })
 
@@ -61,7 +67,6 @@ export async function sozlesmeOlustur(
     return { error: 'İndirim tutardan büyük olamaz.', fieldErrors: { discountAmount: 'İndirim tutardan büyük olamaz.' } }
   }
 
-  await requireModuleContext(tenantSlug, 'finance')
   const supabase = await createClient()
 
   const { data, error } = await supabase.rpc('create_fee_contract', {
@@ -76,6 +81,7 @@ export async function sozlesmeOlustur(
   })
 
   if (error || !data) {
+    if (error) console.error('create_fee_contract', error)
     if (error?.code === '42501' || error?.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
     return { error: 'Sözleşme oluşturulamadı. Lütfen tekrar deneyin.' }
   }
@@ -100,6 +106,9 @@ export async function tahsilatEkle(
   _p: SozlesmeFormState,
   fd: FormData,
 ): Promise<SozlesmeFormState> {
+  const context = await requireModuleContext(tenantSlug, 'finance')
+  const paymentDetails = hasFeature(context, 'finance.payment_details')
+
   const parsed = paymentSchema.safeParse({
     installmentId: fd.get('installmentId'),
     amount: fd.get('amount'),
@@ -117,21 +126,39 @@ export async function tahsilatEkle(
     return { error: 'Formu kontrol edin.', fieldErrors: out }
   }
 
-  const context = await requireModuleContext(tenantSlug, 'finance')
   const supabase = await createClient()
 
-  const { error } = await supabase.from('payments').insert({
-    tenant_id: context.tenant.id,
-    contract_id: contractId,
-    installment_id: parsed.data.installmentId,
-    student_id: studentId,
-    amount: parsed.data.amount,
-    paid_at: parsed.data.paidAt,
-    method: parsed.data.method,
-    reference: parsed.data.reference,
-  })
+  // Sözleşme bu kuruma ait mi? (RLS'e ek güvence; öğrenci de sözleşmeden alınır.)
+  const { data: contract } = await supabase
+    .from('fee_contracts')
+    .select('id, student_id')
+    .eq('id', contractId)
+    .eq('tenant_id', context.tenant.id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!contract) return { error: 'Sözleşme bulunamadı.' }
+
+  // Ödeme yöntemi/referans kapalıyken bu kolonlar yazılmaz; yöntem DB
+  // varsayılanına ('cash') düşer.
+  const row = ozellikKolonlari(
+    context,
+    {
+      tenant_id: context.tenant.id,
+      contract_id: contractId,
+      installment_id: parsed.data.installmentId,
+      student_id: contract.student_id ?? studentId,
+      amount: parsed.data.amount,
+      paid_at: parsed.data.paidAt,
+      method: parsed.data.method,
+      reference: parsed.data.reference,
+    },
+    { 'finance.payment_details': ['method', 'reference'] },
+  )
+
+  const { error } = await supabase.from('payments').insert(row)
 
   if (error) {
+    console.error('payments.insert', error)
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Tahsilat için yetkiniz yok.' }
     return { error: 'Tahsilat kaydedilemedi.' }
   }
@@ -146,7 +173,9 @@ export async function tahsilatEkle(
       action: 'payment.created',
       entity_type: 'contract',
       entity_id: contractId,
-      changes: { amount: parsed.data.amount, method: parsed.data.method },
+      changes: paymentDetails
+        ? { amount: parsed.data.amount, method: parsed.data.method }
+        : { amount: parsed.data.amount },
     })
   }
 
@@ -160,9 +189,16 @@ export async function tahsilatSil(
   contractId: string,
   paymentId: string,
 ): Promise<{ error?: string; success?: boolean }> {
+  const context = await requireModuleContext(tenantSlug, 'finance')
   const supabase = await createClient()
-  const { error } = await supabase.from('payments').delete().eq('id', paymentId)
+  const { error } = await supabase
+    .from('payments')
+    .delete()
+    .eq('id', paymentId)
+    .eq('contract_id', contractId)
+    .eq('tenant_id', context.tenant.id)
   if (error) {
+    console.error('payments.delete', error)
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Silme için yetkiniz yok.' }
     return { error: 'Tahsilat silinemedi.' }
   }

@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
 import { normalizePhone } from '@/lib/format'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type ServisFormState = {
@@ -25,6 +27,7 @@ function fieldErrors(e: z.ZodError): Record<string, string> {
   return out
 }
 
+/** Her aksiyon buradan geçer: modül kapısı (requireModuleContext) + yetki. */
 async function guard(tenantSlug: string) {
   const context = await requireModuleContext(tenantSlug, 'transport')
   if (!hasPermission(context, 'transport.route.manage')) return { context, denied: true as const }
@@ -40,8 +43,17 @@ const vehicleSchema = z.object({
   notes: z.preprocess(emptyNull, z.string().trim().max(1000).nullable()),
 })
 
-function vehicleRow(d: z.infer<typeof vehicleSchema>) {
-  return { plate: d.plate, driver_name: d.driverName, driver_phone: normalizePhone(d.driverPhone), capacity: d.capacity, notes: d.notes }
+/** Şoför bilgisi kapalıyken driver_* kolonları yazılmaz; gizli veri korunur. */
+function vehicleRow(context: TenantContext, d: z.infer<typeof vehicleSchema>) {
+  return ozellikKolonlari(context, {
+    plate: d.plate,
+    driver_name: d.driverName,
+    driver_phone: normalizePhone(d.driverPhone),
+    capacity: d.capacity,
+    notes: d.notes,
+  }, {
+    'transport.driver_info': ['driver_name', 'driver_phone'],
+  })
 }
 
 export async function aracEkle(tenantSlug: string, _p: ServisFormState, fd: FormData): Promise<ServisFormState> {
@@ -54,7 +66,7 @@ export async function aracEkle(tenantSlug: string, _p: ServisFormState, fd: Form
   if (denied) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('transport_vehicles').insert({
-    tenant_id: context.tenant.id, branch_id: context.membership.branch_id, ...vehicleRow(parsed.data),
+    tenant_id: context.tenant.id, branch_id: context.membership.branch_id, ...vehicleRow(context, parsed.data),
   })
   if (error) return { error: 'Araç eklenemedi.' }
   revalidatePath(`/${tenantSlug}/servisler`)
@@ -70,7 +82,7 @@ export async function aracGuncelle(tenantSlug: string, aracId: string, _p: Servi
   const { context, denied } = await guard(tenantSlug)
   if (denied) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
-  const { error } = await supabase.from('transport_vehicles').update(vehicleRow(parsed.data))
+  const { error } = await supabase.from('transport_vehicles').update(vehicleRow(context, parsed.data))
     .eq('id', aracId).eq('tenant_id', context.tenant.id)
   if (error) return { error: 'Araç güncellenemedi.' }
   revalidatePath(`/${tenantSlug}/servisler`)
@@ -144,15 +156,28 @@ export async function guzergahSil(tenantSlug: string, rotaId: string): Promise<{
 }
 
 /* ---- Öğrenci atama ---- */
+const assignSchema = z.object({
+  rotaId: z.uuid(),
+  studentId: z.uuid({ message: 'Öğrenci seçin.' }),
+  stopName: z.preprocess(emptyNull, z.string().trim().max(120).nullable()),
+  pickupTime: z.preprocess(emptyNull, z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Saat geçersiz.').nullable()),
+})
+
 export async function ogrenciAta(
   tenantSlug: string, rotaId: string, studentId: string, stopName: string | null, pickupTime: string | null,
 ): Promise<{ error?: string; success?: boolean }> {
+  const parsed = assignSchema.safeParse({ rotaId, studentId, stopName, pickupTime })
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Formu kontrol edin.' }
   const { context, denied } = await guard(tenantSlug)
   if (denied) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
+  const d = parsed.data
+  // Biniş noktası/saati kapalıyken bu kolonlar yazılmaz.
   const { error } = await supabase.from('transport_route_students').insert({
-    tenant_id: context.tenant.id, route_id: rotaId, student_id: studentId,
-    stop_name: stopName, pickup_time: pickupTime,
+    tenant_id: context.tenant.id, route_id: d.rotaId, student_id: d.studentId,
+    ...ozellikKolonlari(context, { stop_name: d.stopName, pickup_time: d.pickupTime }, {
+      'transport.pickup_details': ['stop_name', 'pickup_time'],
+    }),
   })
   if (error) {
     if (error.code === '23505') return { error: 'Bu öğrenci güzergaha zaten ekli.' }

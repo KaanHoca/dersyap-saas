@@ -3,9 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { computeNet } from '@/lib/exams'
+import { sinavCezasi } from './ceza'
 
 export type SinavFormState = {
   error?: string
@@ -50,27 +53,42 @@ function parse(fd: FormData) {
   })
 }
 
-export async function sinavEkle(tenantSlug: string, _p: SinavFormState, fd: FormData): Promise<SinavFormState> {
-  const parsed = parse(fd)
-  if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
+function dbErr(code: string | undefined, fallback: string): string {
+  if (code === '42501' || code === 'PGRST301') return 'Bu işlem için yetkiniz yok.'
+  return fallback
+}
 
-  const context = await requireModuleContext(tenantSlug, 'performance')
-  const supabase = await createClient()
-  const d = parsed.data
-  const { data, error } = await supabase.from('exams').insert({
-    tenant_id: context.tenant.id,
+/**
+ * Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. Yanlış cezası
+ * kapalıyken wrong_penalty hiç yazılmaz: yeni sınavda veritabanı varsayılanı,
+ * mevcut sınavda önceki değer kalır. Net hesabında ceza 0 sayılır.
+ */
+function toRow(context: TenantContext, d: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     name: d.name,
     exam_type: d.examType,
     exam_date: d.examDate,
     total_questions: d.totalQuestions,
     wrong_penalty: d.wrongPenalty,
     description: d.description,
+  }, {
+    'performance.penalty': ['wrong_penalty'],
+  })
+}
+
+export async function sinavEkle(tenantSlug: string, _p: SinavFormState, fd: FormData): Promise<SinavFormState> {
+  const parsed = parse(fd)
+  if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
+
+  const context = await requireModuleContext(tenantSlug, 'performance')
+  if (!hasPermission(context, 'performance.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('exams').insert({
+    tenant_id: context.tenant.id,
+    ...toRow(context, parsed.data),
   }).select('id').single()
 
-  if (error || !data) {
-    if (error?.code === '42501' || error?.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
-    return { error: 'Sınav oluşturulamadı.' }
-  }
+  if (error || !data) return { error: dbErr(error?.code, 'Sınav oluşturulamadı.') }
   revalidatePath(`/${tenantSlug}/sinavlar`)
   return { success: true, createdId: data.id }
 }
@@ -79,22 +97,28 @@ export async function sinavGuncelle(tenantSlug: string, sinavId: string, _p: Sin
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
+  const context = await requireModuleContext(tenantSlug, 'performance')
+  if (!hasPermission(context, 'performance.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
-  const d = parsed.data
-  const { error } = await supabase.from('exams').update({
-    name: d.name, exam_type: d.examType, exam_date: d.examDate,
-    total_questions: d.totalQuestions, wrong_penalty: d.wrongPenalty, description: d.description,
-  }).eq('id', sinavId)
-  if (error) return { error: 'Sınav güncellenemedi.' }
+  const { error } = await supabase.from('exams')
+    .update(toRow(context, parsed.data))
+    .eq('id', sinavId)
+    .eq('tenant_id', context.tenant.id)
+  if (error) return { error: dbErr(error.code, 'Sınav güncellenemedi.') }
   revalidatePath(`/${tenantSlug}/sinavlar`)
   revalidatePath(`/${tenantSlug}/sinavlar/${sinavId}`)
   return { success: true }
 }
 
 export async function sinavSil(tenantSlug: string, sinavId: string): Promise<{ error?: string }> {
+  const context = await requireModuleContext(tenantSlug, 'performance')
+  if (!hasPermission(context, 'performance.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
-  const { error } = await supabase.from('exams').update({ deleted_at: new Date().toISOString() }).eq('id', sinavId)
-  if (error) return { error: 'Sınav silinemedi.' }
+  const { error } = await supabase.from('exams')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', sinavId)
+    .eq('tenant_id', context.tenant.id)
+  if (error) return { error: dbErr(error.code, 'Sınav silinemedi.') }
   revalidatePath(`/${tenantSlug}/sinavlar`)
   return {}
 }
@@ -107,17 +131,28 @@ const resultSchema = z.object({
 })
 
 /**
- * Bir sınavın sonuçlarını toplu kaydeder. Net, sınavın yanlış cezasıyla
- * hesaplanır. Boş/sıfır girilen öğrenciler atlanır (girilmemiş sayılır).
+ * Bir sınavın sonuçlarını toplu kaydeder. Net, sınavın veritabanındaki yanlış
+ * cezasıyla hesaplanır (istemciden gelen değere güvenilmez). Boş/sıfır
+ * girilen öğrenciler atlanır (girilmemiş sayılır).
  */
 export async function sonuclariKaydet(
   tenantSlug: string,
   sinavId: string,
-  penalty: number,
   marksJson: string,
 ): Promise<{ error?: string; success?: boolean; saved?: number }> {
   const context = await requireModuleContext(tenantSlug, 'performance')
+  if (!hasPermission(context, 'performance.result.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
+
+  const { data: exam } = await supabase
+    .from('exams')
+    .select('wrong_penalty')
+    .eq('id', sinavId)
+    .eq('tenant_id', context.tenant.id)
+    .is('deleted_at', null)
+    .single()
+  if (!exam) return { error: 'Sınav bulunamadı.' }
+  const penalty = sinavCezasi(context, exam.wrong_penalty)
 
   let marks: Array<z.infer<typeof resultSchema>>
   try {
@@ -141,10 +176,7 @@ export async function sonuclariKaydet(
   }))
 
   const { error } = await supabase.from('exam_results').upsert(rows, { onConflict: 'exam_id,student_id' })
-  if (error) {
-    if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
-    return { error: 'Sonuçlar kaydedilemedi.' }
-  }
+  if (error) return { error: dbErr(error.code, 'Sonuçlar kaydedilemedi.') }
 
   revalidatePath(`/${tenantSlug}/sinavlar/${sinavId}`)
   return { success: true, saved: filled.length }

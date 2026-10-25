@@ -4,12 +4,13 @@ import { Briefcase, Mail, Phone } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone } from '@/lib/format'
 import { employmentTypeLabel, staffStatusMeta, staffTypeLabel } from '@/lib/staff'
 import { cn } from '@/lib/utils'
-import { PersonelDialog } from './personel-dialog'
+import { PersonelDialog, type PersonelFormOzellikleri } from './personel-dialog'
 
 function initials(name: string): string {
   const p = name.trim().split(/\s+/).filter(Boolean)
@@ -19,7 +20,7 @@ function initials(name: string): string {
 
 export default async function PersonelPage({ params }: PageProps<'/[tenant]/personel'>) {
   const { tenant: slug } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'hr')
 
   const canManage = hasPermission(context, 'hr.staff.manage')
   if (!canManage) {
@@ -34,7 +35,17 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
     .is('deleted_at', null)
     .order('full_name')
 
-  const staff = data ?? []
+  const ozellikler: PersonelFormOzellikleri = {
+    identity: hasFeature(context, 'hr.identity'),
+    employment: hasFeature(context, 'hr.employment'),
+  }
+
+  // Kapalı özelliğin verisi istemciye taşınmaz (silinmez, yalnızca gizlenir).
+  const staff = (data ?? []).map((s) => ({
+    ...s,
+    national_id: ozellikler.identity ? s.national_id : null,
+    hire_date: ozellikler.employment ? s.hire_date : null,
+  }))
 
   return (
     <div className="flex flex-col gap-5">
@@ -45,7 +56,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
             {staff.length > 0 ? `${staff.length} personel` : 'Henüz personel yok'}
           </p>
         </div>
-        <PersonelDialog tenantSlug={slug} />
+        <PersonelDialog tenantSlug={slug} ozellikler={ozellikler} />
       </div>
 
       {staff.length === 0 ? (
@@ -57,7 +68,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
           <p className="max-w-md text-sm text-muted-foreground">
             Öğretmen ve personel ekleyin; sınıf ve ders programında öğretmen olarak atayabilirsiniz.
           </p>
-          <PersonelDialog tenantSlug={slug} />
+          <PersonelDialog tenantSlug={slug} ozellikler={ozellikler} />
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,7 +87,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
                         {s.title || staffTypeLabel(s.staff_type)}
                       </div>
                     </div>
-                    <PersonelDialog tenantSlug={slug} staff={s} trigger="icon" />
+                    <PersonelDialog tenantSlug={slug} ozellikler={ozellikler} staff={s} trigger="icon" />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -86,9 +97,11 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
                     <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
                       {staffTypeLabel(s.staff_type)}
                     </Badge>
-                    <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
-                      {employmentTypeLabel(s.employment_type)}
-                    </Badge>
+                    {ozellikler.employment && (
+                      <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
+                        {employmentTypeLabel(s.employment_type)}
+                      </Badge>
+                    )}
                   </div>
 
                   {(s.phone || s.email) && (

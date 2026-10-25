@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type OdevFormState = {
@@ -43,15 +45,18 @@ function fieldErrors(e: z.ZodError): Record<string, string> {
   return out
 }
 
-function toRow(d: z.infer<typeof schema>) {
-  return {
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function toRow(context: TenantContext, d: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     title: d.title,
     description: d.description,
     class_group_id: d.classGroupId,
     subject_id: d.subjectId,
     assigned_date: d.assignedDate,
     due_date: d.dueDate,
-  }
+  }, {
+    'homework.subject_link': ['subject_id'],
+  })
 }
 
 export async function odevEkle(tenantSlug: string, _p: OdevFormState, fd: FormData): Promise<OdevFormState> {
@@ -63,7 +68,7 @@ export async function odevEkle(tenantSlug: string, _p: OdevFormState, fd: FormDa
   const { error } = await supabase.from('assignments').insert({
     tenant_id: context.tenant.id,
     branch_id: context.membership.branch_id,
-    ...toRow(parsed.data),
+    ...toRow(context, parsed.data),
   })
   if (error) {
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
@@ -81,7 +86,7 @@ export async function odevGuncelle(tenantSlug: string, odevId: string, _p: OdevF
   const supabase = await createClient()
   const { error } = await supabase
     .from('assignments')
-    .update(toRow(parsed.data))
+    .update(toRow(context, parsed.data))
     .eq('id', odevId)
     .eq('tenant_id', context.tenant.id)
   if (error) return { error: 'Ödev güncellenemedi.' }

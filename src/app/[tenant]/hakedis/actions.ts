@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 const schema = z.object({
@@ -23,7 +24,21 @@ export async function oranKaydet(
 
   const context = await requireModuleContext(tenantSlug, 'payroll')
   if (!hasPermission(context, 'payroll.rate.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
+  // Saatlik/aylık ücret ayrı bir özellik; kapalıyken yalnızca ders başı kabul edilir.
+  if (parsed.data.rateType !== 'per_session' && !hasFeature(context, 'payroll.rate_types')) {
+    return { error: 'Bu kurumda yalnızca ders başı ücret tanımlanabilir.' }
+  }
   const supabase = await createClient()
+
+  // staff_id FK'si kiracıyı kapsamaz; personelin bu kuruma ait olduğunu doğrula.
+  const { data: personel } = await supabase
+    .from('staff')
+    .select('id')
+    .eq('id', parsed.data.staffId)
+    .eq('tenant_id', context.tenant.id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!personel) return { error: 'Personel bulunamadı.' }
 
   const { error } = await supabase.from('payroll_rates').upsert(
     {

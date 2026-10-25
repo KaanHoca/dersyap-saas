@@ -4,7 +4,8 @@ import { FileText } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency } from '@/lib/format'
 import { contractStatusMeta } from '@/lib/finance'
@@ -24,7 +25,7 @@ type Contract = {
 
 export default async function SozlesmelerPage({ params }: PageProps<'/[tenant]/sozlesmeler'>) {
   const { tenant: slug } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'finance')
 
   if (!hasPermission(context, 'finance.contract.read')) {
     notFound()
@@ -47,6 +48,10 @@ export default async function SozlesmelerPage({ params }: PageProps<'/[tenant]/s
   }))
 
   const currency = context.tenant.currency
+  const ozellikler = {
+    installments: hasFeature(context, 'finance.installments'),
+    discounts: hasFeature(context, 'finance.discounts'),
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -58,7 +63,7 @@ export default async function SozlesmelerPage({ params }: PageProps<'/[tenant]/s
           </p>
         </div>
         {canManage && (
-          <SozlesmeDialog tenantSlug={slug} tenantId={context.tenant.id} currency={currency} />
+          <SozlesmeDialog tenantSlug={slug} tenantId={context.tenant.id} currency={currency} ozellikler={ozellikler} />
         )}
       </div>
 
@@ -71,7 +76,7 @@ export default async function SozlesmelerPage({ params }: PageProps<'/[tenant]/s
           <p className="max-w-md text-sm text-muted-foreground">
             Öğrenci için ücret ve taksit planı tanımlayın; tahsilatlar buradan takip edilir.
           </p>
-          {canManage && <SozlesmeDialog tenantSlug={slug} tenantId={context.tenant.id} currency={currency} />}
+          {canManage && <SozlesmeDialog tenantSlug={slug} tenantId={context.tenant.id} currency={currency} ozellikler={ozellikler} />}
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">

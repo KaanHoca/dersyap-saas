@@ -6,7 +6,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency } from '@/lib/format'
 import { istanbulDateKey } from '@/lib/schedule'
@@ -24,14 +25,18 @@ function monthBounds(ay: string): { start: string; end: string } {
 export default async function HakedisPage({ params, searchParams }: PageProps<'/[tenant]/hakedis'>) {
   const { tenant: slug } = await params
   const sp = await searchParams
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'payroll')
   if (!hasPermission(context, 'payroll.earning.read')) notFound()
 
   const canManage = hasPermission(context, 'payroll.rate.manage')
   const ay = typeof sp.ay === 'string' && /^\d{4}-\d{2}$/.test(sp.ay) ? sp.ay : istanbulDateKey(new Date()).slice(0, 7)
   const { start, end } = monthBounds(ay)
   const includeScheduled = moduleSetting<boolean>(context, 'payroll', 'count_scheduled')
-  const defaultRateType = moduleSetting<string>(context, 'payroll', 'default_rate_type')
+  const showRateTypes = hasFeature(context, 'payroll.rate_types')
+  // Ücret türü ayarı yalnızca saatlik/aylık özelliği açıkken uygulanır.
+  const defaultRateType = showRateTypes
+    ? moduleSetting<string>(context, 'payroll', 'default_rate_type')
+    : 'per_session'
 
   const supabase = await createClient()
   const [earningsRes, staffRes, ratesRes] = await Promise.all([
@@ -129,6 +134,7 @@ export default async function HakedisPage({ params, searchParams }: PageProps<'/
                           rateType={rate?.rate_type ?? null}
                           amount={rate?.amount ?? null}
                           defaultRateType={defaultRateType}
+                          showRateTypes={showRateTypes}
                         />
                       </TableCell>
                     )}

@@ -26,8 +26,10 @@ export type Deneme = {
   description: string | null
 }
 
-export function DenemeDialog({ tenantSlug, today, deneme, trigger, defaultType, defaultPenalty }: {
+export function DenemeDialog({ tenantSlug, today, deneme, trigger, defaultType, defaultPenalty, showPenalty }: {
   tenantSlug: string
+  /** mock_exams.penalty kapalıysa yanlış cezası alanı formda yer almaz. */
+  showPenalty: boolean
   today: string
   deneme?: Deneme
   trigger?: 'button' | 'icon'
@@ -88,11 +90,13 @@ export function DenemeDialog({ tenantSlug, today, deneme, trigger, defaultType, 
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="d-penalty">Yanlış cezası (böl.)</Label>
-              <Input id="d-penalty" name="wrongPenalty" type="number" step="0.01" min={0.01} value={penalty} onChange={(e) => setPenalty(e.target.value)} />
-              {err('wrongPenalty')}
-            </div>
+            {showPenalty && (
+              <div className="grid gap-2">
+                <Label htmlFor="d-penalty">Yanlış cezası (böl.)</Label>
+                <Input id="d-penalty" name="wrongPenalty" type="number" step="0.01" min={0.01} value={penalty} onChange={(e) => setPenalty(e.target.value)} />
+                {err('wrongPenalty')}
+              </div>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="d-total">Toplam soru</Label>
               <Input id="d-total" name="totalQuestions" type="number" min={1} defaultValue={deneme?.total_questions ?? ''} />

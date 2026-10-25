@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone } from '@/lib/format'
+import { hasFeature } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
 import { AracDialog } from './arac-dialog'
 import { GuzergahDialog } from './guzergah-dialog'
@@ -22,6 +23,7 @@ export default async function ServislerPage({ params }: PageProps<'/[tenant]/ser
 
   const canManage = hasPermission(context, 'transport.route.manage')
   const defaultDirection = moduleSetting<string>(context, 'transport', 'default_direction')
+  const showDriver = hasFeature(context, 'transport.driver_info')
 
   const supabase = await createClient()
   const [routesRes, vehiclesRes] = await Promise.all([
@@ -52,7 +54,7 @@ export default async function ServislerPage({ params }: PageProps<'/[tenant]/ser
         </div>
         {canManage && (
           <div className="flex gap-2">
-            <AracDialog tenantSlug={slug} />
+            <AracDialog tenantSlug={slug} showDriver={showDriver} />
             <GuzergahDialog tenantSlug={slug} vehicles={vehicleOpts} defaultDirection={defaultDirection} />
           </div>
         )}
@@ -110,12 +112,12 @@ export default async function ServislerPage({ params }: PageProps<'/[tenant]/ser
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{v.plate}</div>
                     <div className="text-xs text-muted-foreground">
-                      {[v.driver_name, v.driver_phone ? formatPhone(v.driver_phone) : null, v.capacity ? `${v.capacity} kişilik` : null].filter(Boolean).join(' · ') || '—'}
+                      {[showDriver ? v.driver_name : null, showDriver && v.driver_phone ? formatPhone(v.driver_phone) : null, v.capacity ? `${v.capacity} kişilik` : null].filter(Boolean).join(' · ') || '—'}
                     </div>
                   </div>
                   {canManage && (
                     <div className="flex items-center gap-0.5">
-                      <AracDialog tenantSlug={slug} arac={v} trigger="icon" />
+                      <AracDialog tenantSlug={slug} arac={v} trigger="icon" showDriver={showDriver} />
                       <AracSil tenantSlug={slug} aracId={v.id} />
                     </div>
                   )}

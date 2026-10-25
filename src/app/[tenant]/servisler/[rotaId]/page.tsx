@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { ButtonLink } from '@/components/ui/button-link'
 import { Card, CardContent } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatTime } from '@/lib/schedule'
 import { OgrenciAtaDialog, OgrenciCikar } from './ogrenci-ata'
@@ -18,6 +19,8 @@ export default async function RotaDetayPage({ params }: PageProps<'/[tenant]/ser
   if (!hasPermission(context, 'transport.route.read')) notFound()
 
   const canManage = hasPermission(context, 'transport.route.manage')
+  const showDriver = hasFeature(context, 'transport.driver_info')
+  const showPickup = hasFeature(context, 'transport.pickup_details')
 
   const supabase = await createClient()
   const { data: route } = await supabase
@@ -34,7 +37,8 @@ export default async function RotaDetayPage({ params }: PageProps<'/[tenant]/ser
   const [assignedRes, studentsRes] = await Promise.all([
     supabase.from('transport_route_students')
       .select('id, stop_name, pickup_time, students(full_name)')
-      .eq('route_id', rotaId).eq('tenant_id', context.tenant.id).order('pickup_time'),
+      .eq('route_id', rotaId).eq('tenant_id', context.tenant.id)
+      .order(showPickup ? 'pickup_time' : 'created_at'),
     supabase.from('students').select('id, full_name').eq('tenant_id', context.tenant.id).is('deleted_at', null).order('full_name'),
   ])
 
@@ -52,11 +56,11 @@ export default async function RotaDetayPage({ params }: PageProps<'/[tenant]/ser
             <h1 className="text-2xl font-semibold">{route.name}</h1>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">{dirLabel(route.direction)}</Badge>
-              {vehicle?.plate && <span className="inline-flex items-center gap-1"><Bus className="size-3.5" />{vehicle.plate}{vehicle.driver_name ? ` · ${vehicle.driver_name}` : ''}</span>}
+              {vehicle?.plate && <span className="inline-flex items-center gap-1"><Bus className="size-3.5" />{vehicle.plate}{showDriver && vehicle.driver_name ? ` · ${vehicle.driver_name}` : ''}</span>}
             </div>
           </div>
         </div>
-        {canManage && <OgrenciAtaDialog tenantSlug={slug} rotaId={rotaId} students={students} />}
+        {canManage && <OgrenciAtaDialog tenantSlug={slug} rotaId={rotaId} students={students} showPickup={showPickup} />}
       </div>
 
       <Card>
@@ -69,10 +73,12 @@ export default async function RotaDetayPage({ params }: PageProps<'/[tenant]/ser
                 <li key={a.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{a.students?.full_name ?? '—'}</div>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      {a.stop_name && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{a.stop_name}</span>}
-                      {a.pickup_time && <span className="inline-flex items-center gap-1"><Clock className="size-3" />{formatTime(a.pickup_time)}</span>}
-                    </div>
+                    {showPickup && (
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        {a.stop_name && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{a.stop_name}</span>}
+                        {a.pickup_time && <span className="inline-flex items-center gap-1"><Clock className="size-3" />{formatTime(a.pickup_time)}</span>}
+                      </div>
+                    )}
                   </div>
                   {canManage && <OgrenciCikar tenantSlug={slug} rotaId={rotaId} kayitId={a.id} />}
                 </li>

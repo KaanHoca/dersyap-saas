@@ -38,6 +38,7 @@ export function TahsilatDialog({
   presetInstallmentId,
   presetAmount,
   label = 'Tahsilat ekle',
+  paymentDetails,
 }: {
   tenantSlug: string
   contractId: string
@@ -47,6 +48,8 @@ export function TahsilatDialog({
   presetInstallmentId?: string
   presetAmount?: number
   label?: string
+  /** `finance.payment_details`: ödeme yöntemi ve referans alanları. */
+  paymentDetails: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -127,23 +130,25 @@ export function TahsilatDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="p-method">Yöntem</Label>
-              <Select name="method" defaultValue="cash" items={Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label]))}>
-                <SelectTrigger id="p-method"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_METHODS.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {paymentDetails && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-2">
+                <Label htmlFor="p-method">Yöntem</Label>
+                <Select name="method" defaultValue="cash" items={Object.fromEntries(PAYMENT_METHODS.map((m) => [m.value, m.label]))}>
+                  <SelectTrigger id="p-method"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_METHODS.map((m) => (
+                      <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="p-ref">Referans</Label>
+                <Input id="p-ref" name="reference" placeholder="Dekont no…" />
+              </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="p-ref">Referans</Label>
-              <Input id="p-ref" name="reference" placeholder="Dekont no…" />
-            </div>
-          </div>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>İptal</Button>

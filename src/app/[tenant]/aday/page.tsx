@@ -11,14 +11,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, isModuleEnabled, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone, formatDate } from '@/lib/format'
 import { leadStatusMeta, LEAD_STATUS_OPTIONS } from '@/lib/leads'
 import { moduleSetting } from '@/lib/modules/settings'
 import { istanbulDateKey, addDays } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
-import { AdayDialog } from './aday-dialog'
+import { AdayDialog, type AdayFormOzellikleri } from './aday-dialog'
 import { AdayAksiyonlar } from './aday-aksiyonlar'
 
 type LeadRow = {
@@ -39,14 +40,25 @@ type LeadRow = {
 export default async function AdayPage({ params, searchParams }: PageProps<'/[tenant]/aday'>) {
   const { tenant: slug } = await params
   const sp = await searchParams
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'crm')
 
   if (!hasPermission(context, 'crm.lead.read')) notFound()
 
   const durum = typeof sp.durum === 'string' ? sp.durum : ''
   const canManage = hasPermission(context, 'crm.lead.manage')
-  const canConvert = hasPermission(context, 'crm.lead.convert')
-  const nextDays = moduleSetting<number>(context, 'crm', 'default_next_action_days')
+  const ozellikler: AdayFormOzellikleri = {
+    assignment: hasFeature(context, 'crm.assignment'),
+    followUp: hasFeature(context, 'crm.follow_up'),
+  }
+  // Dönüştürme öğrenci kaydı açar: özellik ve Öğrenci modülü birlikte gerekli.
+  const canConvert =
+    hasPermission(context, 'crm.lead.convert') &&
+    hasFeature(context, 'crm.conversion') &&
+    isModuleEnabled(context, 'students')
+  // Takip ayarı yalnızca takip özelliği açıkken uygulanır.
+  const nextDays = ozellikler.followUp
+    ? moduleSetting<number>(context, 'crm', 'default_next_action_days')
+    : 0
   const defaultNextAction = nextDays > 0 ? istanbulDateKey(addDays(new Date(), nextDays)) : ''
 
   const supabase = await createClient()
@@ -57,16 +69,24 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
       .eq('tenant_id', context.tenant.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
-    supabase
-      .from('staff')
-      .select('id, full_name')
-      .eq('tenant_id', context.tenant.id)
-      .is('deleted_at', null)
-      .eq('status', 'active')
-      .order('full_name'),
+    ozellikler.assignment
+      ? supabase
+          .from('staff')
+          .select('id, full_name')
+          .eq('tenant_id', context.tenant.id)
+          .is('deleted_at', null)
+          .eq('status', 'active')
+          .order('full_name')
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
   ])
 
-  const allLeads = (leadsRes.data ?? []) as unknown as LeadRow[]
+  // Kapalı özelliğin verisi istemciye taşınmaz (silinmez, yalnızca gizlenir).
+  const allLeads = ((leadsRes.data ?? []) as unknown as LeadRow[]).map((l) => ({
+    ...l,
+    assigned_to: ozellikler.assignment ? l.assigned_to : null,
+    staff: ozellikler.assignment ? l.staff : null,
+    next_action_at: ozellikler.followUp ? l.next_action_at : null,
+  }))
   const staffList = (staffRes.data ?? []).map((s) => ({ id: s.id, full_name: s.full_name ?? '—' }))
 
   // Durum sayıları (filtre çipleri)
@@ -86,7 +106,7 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
             {allLeads.length > 0 ? `${allLeads.length} aday` : 'Henüz aday yok'}
           </p>
         </div>
-        {canManage && <AdayDialog tenantSlug={slug} staffList={staffList} defaultNextAction={defaultNextAction} />}
+        {canManage && <AdayDialog tenantSlug={slug} staffList={staffList} defaultNextAction={defaultNextAction} ozellikler={ozellikler} />}
       </div>
 
       {/* Durum filtresi */}
@@ -123,7 +143,7 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
           <p className="max-w-md text-sm text-muted-foreground">
             Aday öğrencileri ekleyin, görüşme sürecini takip edin ve kazandıklarınızı tek tıkla öğrenciye dönüştürün.
           </p>
-          {canManage && <AdayDialog tenantSlug={slug} staffList={staffList} defaultNextAction={defaultNextAction} />}
+          {canManage && <AdayDialog tenantSlug={slug} staffList={staffList} defaultNextAction={defaultNextAction} ozellikler={ozellikler} />}
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border shadow-xs">
@@ -132,8 +152,8 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
               <TableRow className="bg-muted/40">
                 <TableHead>Aday</TableHead>
                 <TableHead className="hidden md:table-cell">Kaynak / Program</TableHead>
-                <TableHead className="hidden lg:table-cell">Atanan</TableHead>
-                <TableHead className="hidden sm:table-cell">Sonraki</TableHead>
+                {ozellikler.assignment && <TableHead className="hidden lg:table-cell">Atanan</TableHead>}
+                {ozellikler.followUp && <TableHead className="hidden sm:table-cell">Sonraki</TableHead>}
                 <TableHead className="text-right">Durum</TableHead>
               </TableRow>
             </TableHeader>
@@ -161,19 +181,23 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
                           )}
                         </div>
                         {canManage && (
-                          <AdayDialog tenantSlug={slug} staffList={staffList} lead={l} trigger="icon" defaultNextAction={defaultNextAction} />
+                          <AdayDialog tenantSlug={slug} staffList={staffList} lead={l} trigger="icon" defaultNextAction={defaultNextAction} ozellikler={ozellikler} />
                         )}
                       </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                       {[l.source, l.interested_program].filter(Boolean).join(' · ') || '—'}
                     </TableCell>
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
-                      {l.staff?.full_name ?? '—'}
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
-                      {l.next_action_at ? formatDate(l.next_action_at) : '—'}
-                    </TableCell>
+                    {ozellikler.assignment && (
+                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+                        {l.staff?.full_name ?? '—'}
+                      </TableCell>
+                    )}
+                    {ozellikler.followUp && (
+                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
+                        {l.next_action_at ? formatDate(l.next_action_at) : '—'}
+                      </TableCell>
+                    )}
                     <TableCell className="text-right">
                       {canManage ? (
                         <AdayAksiyonlar

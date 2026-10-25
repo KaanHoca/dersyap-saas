@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { istanbulDateKey } from '@/lib/schedule'
@@ -28,10 +29,11 @@ type GorusmeRow = {
 
 export default async function RehberlikPage({ params }: PageProps<'/[tenant]/rehberlik'>) {
   const { tenant: slug } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'guidance')
   if (!hasPermission(context, 'guidance.session.read')) notFound()
 
   const canManage = hasPermission(context, 'guidance.session.manage')
+  const showCounselor = hasFeature(context, 'guidance.counselor')
 
   const supabase = await createClient()
   const [gorusmeRes, studentsRes, staffRes] = await Promise.all([
@@ -42,10 +44,17 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
       .is('deleted_at', null)
       .order('session_date', { ascending: false }),
     supabase.from('students').select('id, full_name').eq('tenant_id', context.tenant.id).is('deleted_at', null).order('full_name'),
-    supabase.from('staff').select('id, full_name').eq('tenant_id', context.tenant.id).is('deleted_at', null).eq('status', 'active').order('full_name'),
+    showCounselor
+      ? supabase.from('staff').select('id, full_name').eq('tenant_id', context.tenant.id).is('deleted_at', null).eq('status', 'active').order('full_name')
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
   ])
 
-  const gorusmeler = (gorusmeRes.data ?? []) as unknown as GorusmeRow[]
+  // Kapalı özelliğin verisi istemciye taşınmaz (silinmez, yalnızca gizlenir).
+  const gorusmeler = ((gorusmeRes.data ?? []) as unknown as GorusmeRow[]).map((g) => ({
+    ...g,
+    counselor_id: showCounselor ? g.counselor_id : null,
+    staff: showCounselor ? g.staff : null,
+  }))
   const students = (studentsRes.data ?? []).map((s) => ({ id: s.id, full_name: s.full_name ?? '—' }))
   const staffList = (staffRes.data ?? []).map((s) => ({ id: s.id, full_name: s.full_name ?? '—' }))
   const today = istanbulDateKey(new Date())
@@ -61,7 +70,7 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
           </p>
         </div>
         {canManage && students.length > 0 && (
-          <RehberlikDialog tenantSlug={slug} students={students} staffList={staffList} today={today} defaultSessionType={defaultSessionType} />
+          <RehberlikDialog tenantSlug={slug} students={students} staffList={staffList} showCounselor={showCounselor} today={today} defaultSessionType={defaultSessionType} />
         )}
       </div>
 
@@ -75,7 +84,7 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
             Öğrenci ve veli görüşmelerini, gözlemleri ve anketleri kaydederek rehberlik geçmişini tek yerde tutun.
           </p>
           {canManage && students.length > 0 && (
-            <RehberlikDialog tenantSlug={slug} students={students} staffList={staffList} today={today} defaultSessionType={defaultSessionType} />
+            <RehberlikDialog tenantSlug={slug} students={students} staffList={staffList} showCounselor={showCounselor} today={today} defaultSessionType={defaultSessionType} />
           )}
           {students.length === 0 && (
             <p className="text-xs text-muted-foreground">Önce öğrenci eklemelisiniz.</p>
@@ -89,7 +98,7 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
                 <TableHead>Öğrenci</TableHead>
                 <TableHead>Tür</TableHead>
                 <TableHead className="hidden md:table-cell">Konu</TableHead>
-                <TableHead className="hidden lg:table-cell">Rehber</TableHead>
+                {showCounselor && <TableHead className="hidden lg:table-cell">Rehber</TableHead>}
                 <TableHead>Tarih</TableHead>
                 {canManage && <TableHead className="w-10" />}
               </TableRow>
@@ -102,7 +111,7 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
                       <span className="font-medium">{g.students?.full_name ?? '—'}</span>
                       {canManage && (
                         <RehberlikDialog tenantSlug={slug} students={students} staffList={staffList}
-                          today={today} gorusme={g} trigger="icon" />
+                          showCounselor={showCounselor} today={today} gorusme={g} trigger="icon" />
                       )}
                     </div>
                   </TableCell>
@@ -114,9 +123,11 @@ export default async function RehberlikPage({ params }: PageProps<'/[tenant]/reh
                   <TableCell className="hidden md:table-cell text-sm text-muted-foreground max-w-xs truncate">
                     {g.topic || '—'}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
-                    {g.staff?.full_name ?? '—'}
-                  </TableCell>
+                  {showCounselor && (
+                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+                      {g.staff?.full_name ?? '—'}
+                    </TableCell>
+                  )}
                   <TableCell className="text-sm text-muted-foreground">{formatDate(g.session_date)}</TableCell>
                   {canManage && <TableCell><GorusmeSil tenantSlug={slug} gorusmeId={g.id} /></TableCell>}
                 </TableRow>

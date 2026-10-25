@@ -15,6 +15,9 @@ import {
 } from '@/lib/attendance'
 import { cn } from '@/lib/utils'
 
+/** Geç/izinli özelliği kapalıyken sunulan durumlar. */
+const BASIC_ORDER: AttendanceStatus[] = ['present', 'absent']
+
 type Row = {
   studentId: string
   fullName: string
@@ -36,10 +39,13 @@ export function YoklamaFormu({
   tenantSlug,
   sessionId,
   initialRows,
+  extended,
 }: {
   tenantSlug: string
   sessionId: string
   initialRows: Row[]
+  /** `scheduling.attendance_extended`: geç ve izinli durumları. */
+  extended: boolean
 }) {
   const router = useRouter()
   const [rows, setRows] = useState<Row[]>(initialRows)
@@ -59,6 +65,19 @@ export function YoklamaFormu({
     return c
   }, [rows])
 
+  // Özellik kapalıyken geç/izinli seçilemez; daha önce girilmiş olanlar
+  // yalnızca o öğrencinin satırında görünür kalır (veri gizlenir, silinmez).
+  const order = extended ? ATTENDANCE_ORDER : BASIC_ORDER
+  const initialStatus = useMemo(
+    () => new Map(initialRows.map((r) => [r.studentId, r.status])),
+    [initialRows],
+  )
+  function rowOrder(studentId: string): AttendanceStatus[] {
+    if (extended) return ATTENDANCE_ORDER
+    const first = initialStatus.get(studentId)
+    return first && !BASIC_ORDER.includes(first) ? [...BASIC_ORDER, first] : BASIC_ORDER
+  }
+
   function kaydet() {
     startTransition(async () => {
       const marks = rows.map((r) => ({ studentId: r.studentId, status: r.status }))
@@ -77,7 +96,7 @@ export function YoklamaFormu({
       {/* Özet + toplu işaretle */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
         <div className="flex flex-wrap gap-3 text-sm">
-          {ATTENDANCE_ORDER.map((s) => (
+          {ATTENDANCE_ORDER.filter((s) => order.includes(s) || (counts[s] ?? 0) > 0).map((s) => (
             <span key={s} className={cn('inline-flex items-center gap-1.5', ATTENDANCE_STATUS[s].className)}>
               <span className="font-semibold tabular-nums">{counts[s] ?? 0}</span>
               {ATTENDANCE_STATUS[s].label}
@@ -98,7 +117,7 @@ export function YoklamaFormu({
             </Avatar>
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.fullName}</span>
             <div className="flex gap-1">
-              {ATTENDANCE_ORDER.map((s) => {
+              {rowOrder(r.studentId).map((s) => {
                 const meta = ATTENDANCE_STATUS[s]
                 const active = r.status === s
                 return (

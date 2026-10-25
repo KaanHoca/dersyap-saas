@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type RehberlikFormState = {
@@ -44,15 +46,18 @@ function fieldErrors(e: z.ZodError): Record<string, string> {
   return out
 }
 
-function toRow(d: z.infer<typeof schema>) {
-  return {
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function toRow(context: TenantContext, d: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     student_id: d.studentId,
     session_date: d.sessionDate,
     session_type: d.sessionType,
     topic: d.topic,
     notes: d.notes,
     counselor_id: d.counselorId,
-  }
+  }, {
+    'guidance.counselor': ['counselor_id'],
+  })
 }
 
 export async function gorusmeEkle(tenantSlug: string, _p: RehberlikFormState, fd: FormData): Promise<RehberlikFormState> {
@@ -64,7 +69,7 @@ export async function gorusmeEkle(tenantSlug: string, _p: RehberlikFormState, fd
   const { error } = await supabase.from('guidance_sessions').insert({
     tenant_id: context.tenant.id,
     branch_id: context.membership.branch_id,
-    ...toRow(parsed.data),
+    ...toRow(context, parsed.data),
   })
   if (error) {
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
@@ -82,7 +87,7 @@ export async function gorusmeGuncelle(tenantSlug: string, gorusmeId: string, _p:
   const supabase = await createClient()
   const { error } = await supabase
     .from('guidance_sessions')
-    .update(toRow(parsed.data))
+    .update(toRow(context, parsed.data))
     .eq('id', gorusmeId)
     .eq('tenant_id', context.tenant.id)
   if (error) return { error: 'Görüşme güncellenemedi.' }

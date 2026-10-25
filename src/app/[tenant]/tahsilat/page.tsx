@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { AlertTriangle, ArrowUpRight, CalendarClock, Receipt, TrendingUp, Wallet } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { istanbulDateKey } from '@/lib/schedule'
@@ -20,7 +21,7 @@ type Summary = {
 
 export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahsilat'>) {
   const { tenant: slug } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'finance')
 
   if (!hasPermission(context, 'finance.payment.read')) {
     notFound()
@@ -29,17 +30,22 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
   const supabase = await createClient()
   const currency = context.tenant.currency
   const todayKey = istanbulDateKey(new Date())
+  const overdueTracking = hasFeature(context, 'finance.overdue_tracking')
+  const paymentDetails = hasFeature(context, 'finance.payment_details')
 
   const [summaryRes, overdueRes, recentRes] = await Promise.all([
     supabase.rpc('get_finance_summary', { p_tenant_id: context.tenant.id }),
-    // Vadesi geçmiş taksitler (paid<amount JS'te filtrelenir)
-    supabase
-      .from('installments')
-      .select('id, sequence, due_date, amount, paid_amount, contract_id, fee_contracts(student_id, students(full_name))')
-      .eq('tenant_id', context.tenant.id)
-      .lt('due_date', todayKey)
-      .order('due_date')
-      .limit(50),
+    // Vadesi geçmiş taksitler (paid<amount JS'te filtrelenir). Gecikme takibi
+    // kapalıysa hiç sorgulanmaz.
+    overdueTracking
+      ? supabase
+          .from('installments')
+          .select('id, sequence, due_date, amount, paid_amount, contract_id, fee_contracts(student_id, students(full_name))')
+          .eq('tenant_id', context.tenant.id)
+          .lt('due_date', todayKey)
+          .order('due_date')
+          .limit(50)
+      : Promise.resolve({ data: null }),
     supabase
       .from('payments')
       .select('id, amount, paid_at, method, contract_id, students(full_name)')
@@ -68,10 +74,13 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
     ? Math.round((summary.total_collected / summary.total_billed) * 100)
     : 0
 
-  const tiles = [
+  type Tile = { label: string; value: string; icon: typeof Wallet; tone?: string; hint?: string }
+  const tiles: Tile[] = [
     { label: 'Bu ay tahsilat', value: formatCurrency(summary.month_collected, currency), icon: TrendingUp, tone: 'text-emerald-600 dark:text-emerald-400' },
     { label: 'Toplam tahsilat', value: formatCurrency(summary.total_collected, currency), icon: Wallet, hint: `%${collectionRate} tahsil edildi` },
-    { label: 'Gecikmiş alacak', value: formatCurrency(summary.overdue_amount, currency), icon: AlertTriangle, tone: summary.overdue_amount > 0 ? 'text-rose-600 dark:text-rose-400' : undefined, hint: summary.overdue_count > 0 ? `${summary.overdue_count} taksit` : 'Yok' },
+    ...(overdueTracking
+      ? [{ label: 'Gecikmiş alacak', value: formatCurrency(summary.overdue_amount, currency), icon: AlertTriangle, tone: summary.overdue_amount > 0 ? 'text-rose-600 dark:text-rose-400' : undefined, hint: summary.overdue_count > 0 ? `${summary.overdue_count} taksit` : 'Yok' }]
+      : []),
     { label: 'Toplam tahakkuk', value: formatCurrency(summary.total_billed, currency), icon: Receipt },
   ]
 
@@ -88,7 +97,7 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
       </div>
 
       {/* Özet kartları */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={cn('grid gap-3 sm:grid-cols-2', overdueTracking ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         {tiles.map((t) => (
           <Card key={t.label}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -103,40 +112,42 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className={cn('grid gap-5', overdueTracking && 'lg:grid-cols-2')}>
         {/* Gecikmiş alacaklar */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-rose-500" />
-            <h2 className="text-sm font-medium">Gecikmiş alacaklar</h2>
-          </div>
-          {overdue.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              Gecikmiş alacak yok. 👍
+        {overdueTracking && (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-4 text-rose-500" />
+              <h2 className="text-sm font-medium">Gecikmiş alacaklar</h2>
             </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {overdue.map((o) => (
-                <Link key={o.id} href={`/${slug}/sozlesmeler/${o.contractId}`}>
-                  <Card className="transition-colors hover:border-primary/40">
-                    <CardContent className="flex items-center justify-between gap-3 p-3">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">{o.studentName}</div>
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <CalendarClock className="size-3" />
-                          {o.sequence}. taksit · vade {formatDate(o.due_date)}
+            {overdue.length === 0 ? (
+              <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                Gecikmiş alacak yok. 👍
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {overdue.map((o) => (
+                  <Link key={o.id} href={`/${slug}/sozlesmeler/${o.contractId}`}>
+                    <Card className="transition-colors hover:border-primary/40">
+                      <CardContent className="flex items-center justify-between gap-3 p-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium">{o.studentName}</div>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarClock className="size-3" />
+                            {o.sequence}. taksit · vade {formatDate(o.due_date)}
+                          </div>
                         </div>
-                      </div>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                        {formatCurrency(o.remaining, currency)}
-                      </span>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                          {formatCurrency(o.remaining, currency)}
+                        </span>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Son tahsilatlar */}
         <section className="flex flex-col gap-3">
@@ -159,7 +170,8 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
                           {p.studentName}
                         </Link>
                         <div className="text-xs text-muted-foreground">
-                          {formatDate(p.paid_at)} · {paymentMethodLabel(p.method)}
+                          {formatDate(p.paid_at)}
+                          {paymentDetails && ` · ${paymentMethodLabel(p.method)}`}
                         </div>
                       </div>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">

@@ -16,8 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RATE_TYPES } from '@/lib/payroll'
 import { oranKaydet } from './actions'
 
-export function OranDialog({ tenantSlug, staffId, staffName, rateType, amount, defaultRateType }: {
+export function OranDialog({ tenantSlug, staffId, staffName, rateType, amount, defaultRateType, showRateTypes }: {
   tenantSlug: string
+  /** Saatlik/aylık ücret özelliği açık mı; kapalıysa yalnızca ders başı sunulur. */
+  showRateTypes: boolean
   staffId: string
   staffName: string
   rateType: string | null
@@ -27,11 +29,15 @@ export function OranDialog({ tenantSlug, staffId, staffName, rateType, amount, d
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
-  const [type, setType] = useState(rateType ?? defaultRateType ?? 'per_session')
+  const rateTypes = showRateTypes ? RATE_TYPES : RATE_TYPES.filter((t) => t.value === 'per_session')
+  const initialType = rateType ?? defaultRateType ?? 'per_session'
+  const [type, setType] = useState(
+    rateTypes.some((t) => t.value === initialType) ? initialType : 'per_session',
+  )
   const [value, setValue] = useState(amount != null ? String(amount) : '')
   const [error, setError] = useState('')
 
-  const items = Object.fromEntries(RATE_TYPES.map((t) => [t.value, t.label]))
+  const items = Object.fromEntries(rateTypes.map((t) => [t.value, t.label]))
   const hasRate = rateType != null
 
   function kaydet() {
@@ -58,7 +64,7 @@ export function OranDialog({ tenantSlug, staffId, staffName, rateType, amount, d
             <Select items={items} value={type} onValueChange={(v) => setType(v ?? 'per_session')}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {RATE_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                {rateTypes.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

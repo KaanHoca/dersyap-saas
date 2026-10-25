@@ -13,6 +13,7 @@ import {
   weekdayLabel,
   weekRangeLabel,
 } from '@/lib/schedule'
+import { hasFeature } from '@/lib/modules/features'
 import { cn } from '@/lib/utils'
 
 type Session = {
@@ -152,14 +153,16 @@ export default async function TakvimPage({ params, searchParams }: PageProps<'/[
         })}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        <CalendarDays className="mr-1 inline size-3.5" />
-        Yoklama almak için{' '}
-        <Link href={`/${slug}/yoklama`} className="font-medium text-primary-accent underline underline-offset-4">
-          Yoklama
-        </Link>{' '}
-        ekranını kullanın.
-      </p>
+      {hasFeature(context, 'scheduling.attendance') && (
+        <p className="text-xs text-muted-foreground">
+          <CalendarDays className="mr-1 inline size-3.5" />
+          Yoklama almak için{' '}
+          <Link href={`/${slug}/yoklama`} className="font-medium text-primary-accent underline underline-offset-4">
+            Yoklama
+          </Link>{' '}
+          ekranını kullanın.
+        </p>
+      )}
     </div>
   )
 }

@@ -42,7 +42,7 @@ export function SonucFormu({ tenantSlug, denemeId, penalty, initialRows }: {
       const marks = rows.map((r) => ({
         studentId: r.studentId, correct: Number(r.correct) || 0, wrong: Number(r.wrong) || 0, blank: Number(r.blank) || 0,
       }))
-      const r = await sonuclariKaydet(tenantSlug, denemeId, penalty, JSON.stringify(marks))
+      const r = await sonuclariKaydet(tenantSlug, denemeId, JSON.stringify(marks))
       if (r.error) toast.error(r.error)
       else { toast.success(`${r.saved} sonuç kaydedildi.`); router.refresh() }
     })

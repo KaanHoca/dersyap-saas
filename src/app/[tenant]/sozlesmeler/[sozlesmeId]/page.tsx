@@ -13,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { istanbulDateKey } from '@/lib/schedule'
@@ -29,7 +30,11 @@ import { TahsilatSil } from './tahsilat-sil'
 
 export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]/sozlesmeler/[sozlesmeId]'>) {
   const { tenant: slug, sozlesmeId } = await params
-  const context = await requireTenantContext(slug)
+  const context = await requireModuleContext(slug, 'finance')
+  const showDiscount = hasFeature(context, 'finance.discounts')
+  const showInstallments = hasFeature(context, 'finance.installments')
+  const paymentDetails = hasFeature(context, 'finance.payment_details')
+  const overdueTracking = hasFeature(context, 'finance.overdue_tracking')
 
   if (!hasPermission(context, 'finance.contract.read')) {
     notFound()
@@ -50,8 +55,8 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
   if (!contract) notFound()
 
   const [installmentsRes, paymentsRes] = await Promise.all([
-    supabase.from('installments').select('id, sequence, due_date, amount, paid_amount').eq('contract_id', sozlesmeId).order('sequence'),
-    supabase.from('payments').select('id, amount, paid_at, method, reference, installment_id').eq('contract_id', sozlesmeId).order('paid_at', { ascending: false }),
+    supabase.from('installments').select('id, sequence, due_date, amount, paid_amount').eq('tenant_id', context.tenant.id).eq('contract_id', sozlesmeId).order('sequence'),
+    supabase.from('payments').select('id, amount, paid_at, method, reference, installment_id').eq('tenant_id', context.tenant.id).eq('contract_id', sozlesmeId).order('paid_at', { ascending: false }),
   ])
 
   const installments = installmentsRes.data ?? []
@@ -101,6 +106,7 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
             studentId={contract.student_id}
             currency={currency}
             openInstallments={openInstallments}
+            paymentDetails={paymentDetails}
           />
         )}
       </div>
@@ -110,7 +116,7 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
         <Card><CardContent className="p-4">
           <div className="text-xs text-muted-foreground">Net tutar</div>
           <div className="mt-1 text-xl font-semibold tabular-nums">{formatCurrency(contract.net_amount, currency)}</div>
-          {Number(contract.discount_amount) > 0 && (
+          {showDiscount && Number(contract.discount_amount) > 0 && (
             <div className="text-xs text-muted-foreground">İndirim: {formatCurrency(contract.discount_amount, currency)}</div>
           )}
         </CardContent></Card>
@@ -134,7 +140,7 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40">
-                  <TableHead className="w-12">#</TableHead>
+                  <TableHead className="w-12">{showInstallments ? '#' : ''}</TableHead>
                   <TableHead>Vade</TableHead>
                   <TableHead className="text-right">Tutar</TableHead>
                   <TableHead className="text-right">Ödenen</TableHead>
@@ -144,7 +150,11 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
               </TableHeader>
               <TableBody>
                 {installments.map((i) => {
-                  const st = installmentState(Number(i.amount), Number(i.paid_amount), i.due_date, todayKey)
+                  const durum = installmentState(Number(i.amount), Number(i.paid_amount), i.due_date, todayKey)
+                  // Gecikme takibi kapalıyken vadesi geçmiş taksit gecikme olarak vurgulanmaz.
+                  const st = !overdueTracking && durum === 'overdue'
+                    ? (Number(i.paid_amount) > 0 ? 'partial' : 'upcoming')
+                    : durum
                   const sm = INSTALLMENT_STATE_META[st]
                   const rem = Number(i.amount) - Number(i.paid_amount)
                   return (
@@ -163,6 +173,7 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
                               studentId={contract.student_id}
                               currency={currency}
                               openInstallments={openInstallments}
+                              paymentDetails={paymentDetails}
                               presetInstallmentId={i.id}
                               presetAmount={rem}
                               label="Öde"
@@ -195,8 +206,9 @@ export default async function SozlesmeDetayPage({ params }: PageProps<'/[tenant]
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium tabular-nums">{formatCurrency(p.amount, currency)}</div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDate(p.paid_at)} · {paymentMethodLabel(p.method)}
-                      {p.reference ? ` · ${p.reference}` : ''}
+                      {formatDate(p.paid_at)}
+                      {paymentDetails && ` · ${paymentMethodLabel(p.method)}`}
+                      {paymentDetails && p.reference ? ` · ${p.reference}` : ''}
                     </div>
                   </div>
                   {canDeletePay && <TahsilatSil tenantSlug={slug} contractId={sozlesmeId} paymentId={p.id} />}

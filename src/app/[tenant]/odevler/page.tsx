@@ -9,6 +9,7 @@ import { hasPermission, requireTenantContext, term } from '@/lib/auth/tenant-con
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { istanbulDateKey, addDays } from '@/lib/schedule'
+import { hasFeature } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
 import { OdevDialog } from './odev-dialog'
 import { OdevSil } from './odev-sil'
@@ -33,6 +34,9 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
   const canManage = hasPermission(context, 'homework.assignment.manage')
   const groupTerm = term(context, 'class_group', 'Grup')
 
+  const showSubject = hasFeature(context, 'homework.subject_link')
+  const showOverdue = hasFeature(context, 'homework.overdue_badge')
+
   const supabase = await createClient()
   const [odevRes, groupsRes, subjectsRes] = await Promise.all([
     supabase
@@ -42,7 +46,9 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
       .is('deleted_at', null)
       .order('assigned_date', { ascending: false }),
     supabase.from('class_groups').select('id, name').eq('tenant_id', context.tenant.id).is('deleted_at', null).order('name'),
-    supabase.from('subjects').select('id, name').eq('tenant_id', context.tenant.id).eq('is_active', true).order('name'),
+    showSubject
+      ? supabase.from('subjects').select('id, name').eq('tenant_id', context.tenant.id).eq('is_active', true).order('name')
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
   ])
 
   const odevler = (odevRes.data ?? []) as unknown as OdevRow[]
@@ -51,7 +57,6 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
   const today = istanbulDateKey(new Date())
   const dueDays = moduleSetting<number>(context, 'homework', 'default_due_days')
   const defaultDue = dueDays > 0 ? istanbulDateKey(addDays(new Date(), dueDays)) : ''
-  const showOverdue = moduleSetting<boolean>(context, 'homework', 'show_overdue_badge')
 
   return (
     <div className="flex flex-col gap-5">
@@ -62,7 +67,7 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
             {odevler.length > 0 ? `${odevler.length} ödev` : 'Henüz ödev yok'}
           </p>
         </div>
-        {canManage && <OdevDialog tenantSlug={slug} groups={groups} subjects={subjects} today={today} defaultDue={defaultDue} />}
+        {canManage && <OdevDialog tenantSlug={slug} groups={groups} subjects={subjects} today={today} defaultDue={defaultDue} showSubject={showSubject} />}
       </div>
 
       {odevler.length === 0 ? (
@@ -74,7 +79,7 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
           <p className="max-w-md text-sm text-muted-foreground">
             {groupTerm.toLocaleLowerCase('tr-TR')}lara ödev oluşturun, teslim tarihlerini takip edin.
           </p>
-          {canManage && <OdevDialog tenantSlug={slug} groups={groups} subjects={subjects} today={today} defaultDue={defaultDue} />}
+          {canManage && <OdevDialog tenantSlug={slug} groups={groups} subjects={subjects} today={today} defaultDue={defaultDue} showSubject={showSubject} />}
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border shadow-xs">
@@ -83,7 +88,7 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
               <TableRow className="bg-muted/40">
                 <TableHead>Ödev</TableHead>
                 <TableHead className="hidden md:table-cell">{groupTerm}</TableHead>
-                <TableHead className="hidden sm:table-cell">Branş</TableHead>
+                {showSubject && <TableHead className="hidden sm:table-cell">Branş</TableHead>}
                 <TableHead>Teslim</TableHead>
                 {canManage && <TableHead className="w-10" />}
               </TableRow>
@@ -103,16 +108,18 @@ export default async function OdevlerPage({ params }: PageProps<'/[tenant]/odevl
                         </div>
                         {canManage && (
                           <OdevDialog tenantSlug={slug} groups={groups} subjects={subjects} today={today} defaultDue={defaultDue}
-                            odev={o} trigger="icon" />
+                            showSubject={showSubject} odev={o} trigger="icon" />
                         )}
                       </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                       {o.class_groups?.name ?? '—'}
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
-                      {o.subjects?.name ?? '—'}
-                    </TableCell>
+                    {showSubject && (
+                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
+                        {o.subjects?.name ?? '—'}
+                      </TableCell>
+                    )}
                     <TableCell>
                       {o.due_date ? (
                         <span className="inline-flex items-center gap-1.5 text-sm">

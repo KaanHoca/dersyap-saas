@@ -42,6 +42,7 @@ export function OdevDialog({
   subjects,
   today,
   defaultDue,
+  showSubject,
   odev,
   trigger,
 }: {
@@ -50,6 +51,8 @@ export function OdevDialog({
   subjects: { id: string; name: string }[]
   today: string
   defaultDue?: string
+  /** homework.subject_link kapalıysa branş alanı formda yer almaz. */
+  showSubject: boolean
   odev?: Odev
   trigger?: 'button' | 'icon'
 }) {
@@ -95,7 +98,7 @@ export function OdevDialog({
             {err('title')}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={showSubject ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
             <div className="grid gap-2">
               <Label htmlFor="o-group">Grup / Sınıf</Label>
               <Select name="classGroupId" defaultValue={odev?.class_group_id ?? 'none'} items={groupItems}>
@@ -106,6 +109,7 @@ export function OdevDialog({
                 </SelectContent>
               </Select>
             </div>
+            {showSubject && (
             <div className="grid gap-2">
               <Label htmlFor="o-subject">Branş</Label>
               <Select name="subjectId" defaultValue={odev?.subject_id ?? 'none'} items={subjectItems}>
@@ -116,6 +120,7 @@ export function OdevDialog({
                 </SelectContent>
               </Select>
             </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

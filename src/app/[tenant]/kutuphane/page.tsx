@@ -10,6 +10,7 @@ import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { istanbulDateKey, addDays } from '@/lib/schedule'
+import { hasFeature } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
 import { cn } from '@/lib/utils'
 import { KitapDialog } from './kitap-dialog'
@@ -42,6 +43,7 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
 
   const canManageBooks = hasPermission(context, 'library.book.manage')
   const canLoan = hasPermission(context, 'library.loan.manage')
+  const showCatalog = hasFeature(context, 'library.catalog_details')
 
   const supabase = await createClient()
   const [booksRes, loansRes, studentsRes] = await Promise.all([
@@ -73,7 +75,7 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
             {books.length > 0 ? `${books.length} kitap · ${activeLoans.length} ödünçte` : 'Henüz kitap yok'}
           </p>
         </div>
-        {canManageBooks && <KitapDialog tenantSlug={slug} />}
+        {canManageBooks && <KitapDialog tenantSlug={slug} showCatalog={showCatalog} />}
       </div>
 
       {books.length === 0 ? (
@@ -85,7 +87,7 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
           <p className="max-w-md text-sm text-muted-foreground">
             Kütüphane envanterinizi oluşturun; öğrencilere ödünç verip iade takibi yapın.
           </p>
-          {canManageBooks && <KitapDialog tenantSlug={slug} />}
+          {canManageBooks && <KitapDialog tenantSlug={slug} showCatalog={showCatalog} />}
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border shadow-xs">
@@ -93,7 +95,7 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
             <TableHeader>
               <TableRow className="bg-muted/40">
                 <TableHead>Kitap</TableHead>
-                <TableHead className="hidden sm:table-cell">Kategori</TableHead>
+                {showCatalog && <TableHead className="hidden sm:table-cell">Kategori</TableHead>}
                 <TableHead className="text-center">Müsait</TableHead>
                 {(canLoan || canManageBooks) && <TableHead className="text-right">İşlem</TableHead>}
               </TableRow>
@@ -115,7 +117,9 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{b.category || '—'}</TableCell>
+                    {showCatalog && (
+                      <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{b.category || '—'}</TableCell>
+                    )}
                     <TableCell className="text-center">
                       <Badge variant="outline" className={cn('tabular-nums', available > 0 ? 'text-emerald-600 dark:text-emerald-400 border-emerald-500/20 bg-emerald-500/10' : 'text-muted-foreground')}>
                         {available} / {b.total_copies}
@@ -125,7 +129,7 @@ export default async function KutuphanePage({ params }: PageProps<'/[tenant]/kut
                       <TableCell>
                         <div className="flex items-center justify-end gap-1.5">
                           {canLoan && <OduncVerDialog tenantSlug={slug} bookId={b.id} students={students} available={available} defaultDueDate={defaultDueDate} />}
-                          {canManageBooks && <KitapDialog tenantSlug={slug} kitap={b} trigger="icon" />}
+                          {canManageBooks && <KitapDialog tenantSlug={slug} kitap={b} trigger="icon" showCatalog={showCatalog} />}
                           {canManageBooks && <KitapSil tenantSlug={slug} kitapId={b.id} />}
                         </div>
                       </TableCell>

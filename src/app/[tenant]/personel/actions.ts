@@ -7,7 +7,9 @@ import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
+import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
+import type { TenantContext } from '@/lib/auth/types'
 import { isValidTcKimlik } from '@/lib/validation/tc-kimlik'
 
 export type PersonelFormState = {
@@ -58,8 +60,9 @@ function fieldErrors(e: z.ZodError): Record<string, string> {
   return out
 }
 
-function toRow(d: z.infer<typeof schema>) {
-  return {
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function toRow(context: TenantContext, d: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     first_name: d.firstName,
     last_name: d.lastName,
     staff_type: d.staffType,
@@ -70,7 +73,19 @@ function toRow(d: z.infer<typeof schema>) {
     national_id: d.nationalId,
     hire_date: d.hireDate,
     status: d.status,
-  }
+  }, {
+    'hr.identity': ['national_id'],
+    'hr.employment': ['employment_type', 'hire_date'],
+  })
+}
+
+/** Kimlik numarası zorunluluğu yalnızca kimlik özelliği açıkken uygulanır. */
+function kimlikEksik(context: TenantContext, d: z.infer<typeof schema>): boolean {
+  return (
+    hasFeature(context, 'hr.identity') &&
+    moduleSetting<boolean>(context, 'hr', 'require_national_id') &&
+    !d.nationalId
+  )
 }
 
 export async function personelEkle(
@@ -84,7 +99,7 @@ export async function personelEkle(
   const context = await requireModuleContext(tenantSlug, 'hr')
   if (!hasPermission(context, 'hr.staff.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
-  if (moduleSetting<boolean>(context, 'hr', 'require_national_id') && !parsed.data.nationalId) {
+  if (kimlikEksik(context, parsed.data)) {
     return { error: 'Formu kontrol edin.', fieldErrors: { nationalId: 'T.C. Kimlik No zorunlu.' } }
   }
 
@@ -93,7 +108,7 @@ export async function personelEkle(
   const limitMesaji = await planLimitiAsildiMi(supabase, context.tenant.id, 'staff')
   if (limitMesaji) return { error: limitMesaji }
 
-  const { error } = await supabase.from('staff').insert({ tenant_id: context.tenant.id, ...toRow(parsed.data) })
+  const { error } = await supabase.from('staff').insert({ tenant_id: context.tenant.id, ...toRow(context, parsed.data) })
   if (error) {
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }
     return { error: 'Personel eklenemedi.' }
@@ -114,14 +129,14 @@ export async function personelGuncelle(
   const context = await requireModuleContext(tenantSlug, 'hr')
   if (!hasPermission(context, 'hr.staff.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
-  if (moduleSetting<boolean>(context, 'hr', 'require_national_id') && !parsed.data.nationalId) {
+  if (kimlikEksik(context, parsed.data)) {
     return { error: 'Formu kontrol edin.', fieldErrors: { nationalId: 'T.C. Kimlik No zorunlu.' } }
   }
 
   const supabase = await createClient()
   const { error } = await supabase
     .from('staff')
-    .update(toRow(parsed.data))
+    .update(toRow(context, parsed.data))
     .eq('id', personelId)
     .eq('tenant_id', context.tenant.id)
   if (error) {

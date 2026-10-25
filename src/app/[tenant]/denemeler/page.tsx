@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { istanbulDateKey } from '@/lib/schedule'
 import { mockExamTypeLabel } from '@/lib/mock-exams'
+import { hasFeature } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
 import { DenemeDialog } from './deneme-dialog'
 
@@ -31,7 +32,9 @@ export default async function DenemelerPage({ params }: PageProps<'/[tenant]/den
   const canManage = hasPermission(context, 'mock_exams.exam.manage')
   const today = istanbulDateKey(new Date())
   const defaultType = moduleSetting<string>(context, 'mock_exams', 'default_exam_type')
-  const defaultPenalty = moduleSetting<number>(context, 'mock_exams', 'default_penalty')
+  const showPenalty = hasFeature(context, 'mock_exams.penalty')
+  // default_penalty ayarı mock_exams.penalty'ye bağlı; kapalıyken alan zaten yok.
+  const defaultPenalty = showPenalty ? moduleSetting<number>(context, 'mock_exams', 'default_penalty') : undefined
 
   const supabase = await createClient()
   const { data } = await supabase
@@ -52,7 +55,7 @@ export default async function DenemelerPage({ params }: PageProps<'/[tenant]/den
             {denemeler.length > 0 ? `${denemeler.length} deneme` : 'Henüz deneme yok'}
           </p>
         </div>
-        {canManage && <DenemeDialog tenantSlug={slug} today={today} defaultType={defaultType} defaultPenalty={defaultPenalty} />}
+        {canManage && <DenemeDialog tenantSlug={slug} today={today} defaultType={defaultType} defaultPenalty={defaultPenalty} showPenalty={showPenalty} />}
       </div>
 
       {denemeler.length === 0 ? (
@@ -64,7 +67,7 @@ export default async function DenemelerPage({ params }: PageProps<'/[tenant]/den
           <p className="max-w-md text-sm text-muted-foreground">
             Deneme sınavı oluşturun, öğrenci sonuçlarını girin; net ve sıralama otomatik hesaplanır.
           </p>
-          {canManage && <DenemeDialog tenantSlug={slug} today={today} defaultType={defaultType} defaultPenalty={defaultPenalty} />}
+          {canManage && <DenemeDialog tenantSlug={slug} today={today} defaultType={defaultType} defaultPenalty={defaultPenalty} showPenalty={showPenalty} />}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

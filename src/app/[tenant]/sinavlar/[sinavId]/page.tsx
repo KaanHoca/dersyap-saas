@@ -8,9 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
-import { examTypeLabel } from '@/lib/exams'
+import { computeNet, examTypeLabel } from '@/lib/exams'
+import { hasFeature } from '@/lib/modules/features'
 import { cn } from '@/lib/utils'
 import { SinavDialog } from '../sinav-dialog'
+import { sinavCezasi } from '../ceza'
 import { SonucFormu } from './sonuc-formu'
 
 function initials(name: string | null): string {
@@ -28,6 +30,8 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/si
   }
   const canManage = hasPermission(context, 'performance.exam.manage')
   const canEnter = hasPermission(context, 'performance.result.manage')
+  const showPenalty = hasFeature(context, 'performance.penalty')
+  const showRanking = hasFeature(context, 'performance.ranking')
 
   const supabase = await createClient()
 
@@ -40,6 +44,10 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/si
     .single()
 
   if (!exam) notFound()
+
+  // Ceza özelliği kapalıyken 0: net = doğru. Saklı net, kayıt anındaki cezayla
+  // hesaplanmış olabilir; tutarlılık için gösterimde yeniden hesaplanır.
+  const penalty = sinavCezasi(context, exam.wrong_penalty)
 
   const [studentsRes, resultsRes] = await Promise.all([
     supabase.from('students').select('id, full_name').eq('tenant_id', context.tenant.id).eq('status', 'active').is('deleted_at', null).order('full_name'),
@@ -68,7 +76,7 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/si
       correct: r.correct,
       wrong: r.wrong,
       blank: r.blank,
-      net: Number(r.net),
+      net: computeNet(r.correct, r.wrong, penalty),
     }))
     .sort((a, b) => b.net - a.net)
 
@@ -91,17 +99,17 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/si
             <p className="text-sm text-muted-foreground">
               {formatDate(exam.exam_date)}
               {exam.total_questions ? ` · ${exam.total_questions} soru` : ''}
-              {` · net = doğru − yanlış/${exam.wrong_penalty}`}
+              {showPenalty ? ` · net = doğru − yanlış/${exam.wrong_penalty}` : ' · net = doğru'}
             </p>
           </div>
         </div>
         {canManage && (
-          <SinavDialog tenantSlug={slug} exam={exam} trigger="icon" />
+          <SinavDialog tenantSlug={slug} exam={exam} trigger="icon" showPenalty={showPenalty} />
         )}
       </div>
 
       {/* Sıralama */}
-      {ranking.length > 0 && (
+      {showRanking && ranking.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Sıralama</CardTitle>
@@ -149,7 +157,7 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/si
                 Aktif öğrenci yok. Önce öğrenci ekleyin.
               </div>
             ) : (
-              <SonucFormu tenantSlug={slug} sinavId={sinavId} penalty={Number(exam.wrong_penalty)} initialRows={rows} />
+              <SonucFormu tenantSlug={slug} sinavId={sinavId} penalty={penalty} initialRows={rows} />
             )}
           </CardContent>
         </Card>

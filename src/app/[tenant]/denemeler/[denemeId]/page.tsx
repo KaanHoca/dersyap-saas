@@ -8,9 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
+import { computeNet } from '@/lib/exams'
 import { mockExamTypeLabel } from '@/lib/mock-exams'
+import { hasFeature } from '@/lib/modules/features'
 import { cn } from '@/lib/utils'
 import { DenemeDialog } from '../deneme-dialog'
+import { denemeCezasi } from '../ceza'
 import { SonucFormu } from './sonuc-formu'
 
 function initials(name: string | null): string {
@@ -26,6 +29,8 @@ export default async function DenemeDetayPage({ params }: PageProps<'/[tenant]/d
 
   const canManage = hasPermission(context, 'mock_exams.exam.manage')
   const canEnter = hasPermission(context, 'mock_exams.result.manage')
+  const showPenalty = hasFeature(context, 'mock_exams.penalty')
+  const showRanking = hasFeature(context, 'mock_exams.ranking')
 
   const supabase = await createClient()
   const { data: exam } = await supabase
@@ -33,6 +38,10 @@ export default async function DenemeDetayPage({ params }: PageProps<'/[tenant]/d
     .select('id, name, exam_type, exam_date, total_questions, wrong_penalty, description')
     .eq('id', denemeId).eq('tenant_id', context.tenant.id).is('deleted_at', null).single()
   if (!exam) notFound()
+
+  // Ceza özelliği kapalıyken 0: net = doğru. Saklı net, kayıt anındaki cezayla
+  // hesaplanmış olabilir; tutarlılık için gösterimde yeniden hesaplanır.
+  const penalty = denemeCezasi(context, exam.wrong_penalty)
 
   const [studentsRes, resultsRes] = await Promise.all([
     supabase.from('students').select('id, full_name').eq('tenant_id', context.tenant.id).eq('status', 'active').is('deleted_at', null).order('full_name'),
@@ -51,7 +60,7 @@ export default async function DenemeDetayPage({ params }: PageProps<'/[tenant]/d
   const ranking = (resultsRes.data ?? [])
     .map((r) => ({
       fullName: (r.students as unknown as { full_name: string } | null)?.full_name ?? '—',
-      correct: r.correct, wrong: r.wrong, blank: r.blank, net: Number(r.net),
+      correct: r.correct, wrong: r.wrong, blank: r.blank, net: computeNet(r.correct, r.wrong, penalty),
     }))
     .sort((a, b) => b.net - a.net)
 
@@ -73,10 +82,11 @@ export default async function DenemeDetayPage({ params }: PageProps<'/[tenant]/d
             </p>
           </div>
         </div>
-        {canManage && <DenemeDialog tenantSlug={slug} today={exam.exam_date} deneme={exam} trigger="icon" />}
+        {canManage && <DenemeDialog tenantSlug={slug} today={exam.exam_date} deneme={exam} trigger="icon" showPenalty={showPenalty} />}
       </div>
 
       {/* Sıralama */}
+      {showRanking && (
       <Card>
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><Award className="size-4 text-muted-foreground" />Sıralama</CardTitle></CardHeader>
         <CardContent>
@@ -105,12 +115,13 @@ export default async function DenemeDetayPage({ params }: PageProps<'/[tenant]/d
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Sonuç girişi */}
       {canEnter && rows.length > 0 && (
         <div className="flex flex-col gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">Sonuç girişi</h2>
-          <SonucFormu tenantSlug={slug} denemeId={denemeId} penalty={Number(exam.wrong_penalty)} initialRows={rows} />
+          <SonucFormu tenantSlug={slug} denemeId={denemeId} penalty={penalty} initialRows={rows} />
         </div>
       )}
     </div>

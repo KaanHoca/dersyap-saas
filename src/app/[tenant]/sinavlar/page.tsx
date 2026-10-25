@@ -5,6 +5,7 @@ import { TrendingUp, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { examTypeLabel } from '@/lib/exams'
@@ -27,6 +28,7 @@ export default async function SinavlarPage({ params }: PageProps<'/[tenant]/sina
     notFound()
   }
   const canManage = hasPermission(context, 'performance.exam.manage')
+  const showPenalty = hasFeature(context, 'performance.penalty')
 
   const supabase = await createClient()
   const { data } = await supabase
@@ -50,7 +52,7 @@ export default async function SinavlarPage({ params }: PageProps<'/[tenant]/sina
             {exams.length > 0 ? `${exams.length} sınav` : 'Henüz sınav yok'}
           </p>
         </div>
-        {canManage && <SinavDialog tenantSlug={slug} />}
+        {canManage && <SinavDialog tenantSlug={slug} showPenalty={showPenalty} />}
       </div>
 
       {exams.length === 0 ? (
@@ -63,7 +65,7 @@ export default async function SinavlarPage({ params }: PageProps<'/[tenant]/sina
             Deneme veya gerçek sınav tanımlayın, ardından öğrenci sonuçlarını girip net ve
             sıralamayı takip edin.
           </p>
-          {canManage && <SinavDialog tenantSlug={slug} />}
+          {canManage && <SinavDialog tenantSlug={slug} showPenalty={showPenalty} />}
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
