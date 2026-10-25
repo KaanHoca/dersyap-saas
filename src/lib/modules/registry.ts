@@ -1,0 +1,330 @@
+import {
+  BarChart3,
+  Banknote,
+  BookOpen,
+  Briefcase,
+  Bus,
+  ClipboardList,
+  HeartHandshake,
+  Building2,
+  CalendarDays,
+  ClipboardCheck,
+  GraduationCap,
+  Layers,
+  Library,
+  Megaphone,
+  MonitorSmartphone,
+  Receipt,
+  Settings,
+  Target,
+  UserPlus,
+  TrendingUp,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+
+import type { TenantContext } from '@/lib/auth/types'
+
+export type NavItem = {
+  label: string
+  /** Kurum slug'ından sonraki yol. Boş string kurum ana sayfası demek. */
+  path: string
+  icon: LucideIcon
+  /** Bu izinlerden en az biri yoksa menüde görünmez. */
+  permissions?: string[]
+  /** Kurum tipine göre değişen etiket için terminoloji anahtarı. */
+  termKey?: keyof TenantContext['terminology']
+}
+
+export type ModuleDefinition = {
+  code: string
+  label: string
+  icon: LucideIcon
+  items: NavItem[]
+}
+
+/**
+ * Kod tarafındaki modül kaydı.
+ *
+ * Veritabanındaki `modules` tablosu hangi modülün açık olduğunu söyler; burası
+ * o modülün hangi ekranlardan oluştuğunu söyler. İkisi `code` üzerinden
+ * eşleşir. Yeni bir modül eklemek: migration'a bir satır, buraya bir tanım.
+ */
+export const MODULE_REGISTRY: ModuleDefinition[] = [
+  {
+    code: 'crm',
+    label: 'Aday',
+    icon: UserPlus,
+    items: [
+      {
+        label: 'Aday ve Ön Kayıt',
+        path: '/aday',
+        icon: UserPlus,
+        permissions: ['crm.lead.read'],
+      },
+    ],
+  },
+  {
+    code: 'students',
+    label: 'Öğrenciler',
+    icon: Users,
+    items: [
+      {
+        label: 'Öğrenci Listesi',
+        path: '/ogrenciler',
+        icon: Users,
+        permissions: ['students.student.read'],
+      },
+      {
+        label: 'Veliler',
+        path: '/veliler',
+        icon: UserRound,
+        permissions: ['students.guardian.read'],
+      },
+    ],
+  },
+  {
+    code: 'academics',
+    label: 'Eğitim',
+    icon: Library,
+    items: [
+      {
+        label: 'Sınıf ve Gruplar',
+        path: '/gruplar',
+        icon: Layers,
+        termKey: 'class_group',
+        permissions: ['academics.class_group.manage', 'students.student.read'],
+      },
+      {
+        label: 'Programlar',
+        path: '/programlar',
+        icon: GraduationCap,
+        permissions: ['academics.course.manage'],
+      },
+      {
+        label: 'Branşlar',
+        path: '/branslar',
+        icon: Library,
+        permissions: ['academics.subject.manage'],
+      },
+      {
+        label: 'Derslikler',
+        path: '/derslikler',
+        icon: Building2,
+        permissions: ['academics.classroom.manage'],
+      },
+    ],
+  },
+  {
+    code: 'scheduling',
+    label: 'Takvim',
+    icon: CalendarDays,
+    items: [
+      {
+        label: 'Ders Programı',
+        path: '/takvim',
+        icon: CalendarDays,
+        permissions: ['scheduling.session.read'],
+      },
+      {
+        label: 'Yoklama',
+        path: '/yoklama',
+        icon: ClipboardCheck,
+        permissions: ['scheduling.attendance.read', 'scheduling.attendance.record'],
+      },
+    ],
+  },
+  {
+    code: 'finance',
+    label: 'Finans',
+    icon: Wallet,
+    items: [
+      {
+        label: 'Tahsilat',
+        path: '/tahsilat',
+        icon: Receipt,
+        permissions: ['finance.payment.read'],
+      },
+      {
+        label: 'Sözleşmeler',
+        path: '/sozlesmeler',
+        icon: Wallet,
+        permissions: ['finance.contract.read'],
+      },
+    ],
+  },
+  {
+    code: 'performance',
+    label: 'Değerlendirme',
+    icon: TrendingUp,
+    items: [
+      {
+        label: 'Sınavlar',
+        path: '/sinavlar',
+        icon: TrendingUp,
+        permissions: ['performance.exam.manage', 'performance.result.read'],
+      },
+    ],
+  },
+  {
+    code: 'communication',
+    label: 'İletişim',
+    icon: Megaphone,
+    items: [
+      {
+        label: 'Duyurular',
+        path: '/duyurular',
+        icon: Megaphone,
+        permissions: ['communication.announcement.manage'],
+      },
+    ],
+  },
+  {
+    code: 'portal',
+    label: 'Portal',
+    icon: MonitorSmartphone,
+    items: [
+      {
+        label: 'Portal Erişimleri',
+        path: '/portal-erisimleri',
+        icon: MonitorSmartphone,
+        permissions: ['portal.access.manage'],
+      },
+    ],
+  },
+  {
+    code: 'reports',
+    label: 'Raporlar',
+    icon: BarChart3,
+    items: [
+      {
+        label: 'Raporlar',
+        path: '/raporlar',
+        icon: BarChart3,
+        permissions: ['reports.dashboard.read'],
+      },
+    ],
+  },
+  {
+    code: 'hr',
+    label: 'Personel',
+    icon: Briefcase,
+    items: [
+      {
+        label: 'Personel',
+        path: '/personel',
+        icon: Briefcase,
+        permissions: ['hr.staff.manage'],
+      },
+    ],
+  },
+  {
+    code: 'homework',
+    label: 'Ödevler',
+    icon: ClipboardList,
+    items: [
+      { label: 'Ödevler', path: '/odevler', icon: ClipboardList, permissions: ['homework.assignment.read'] },
+    ],
+  },
+  {
+    code: 'mock_exams',
+    label: 'Denemeler',
+    icon: Target,
+    items: [
+      { label: 'Deneme Analizi', path: '/denemeler', icon: Target, permissions: ['mock_exams.result.read'] },
+    ],
+  },
+  {
+    code: 'transport',
+    label: 'Servis',
+    icon: Bus,
+    items: [
+      { label: 'Servis ve Ulaşım', path: '/servisler', icon: Bus, permissions: ['transport.route.read'] },
+    ],
+  },
+  {
+    code: 'library',
+    label: 'Kütüphane',
+    icon: BookOpen,
+    items: [
+      { label: 'Kütüphane', path: '/kutuphane', icon: BookOpen, permissions: ['library.book.read'] },
+    ],
+  },
+  {
+    code: 'guidance',
+    label: 'Rehberlik',
+    icon: HeartHandshake,
+    items: [
+      { label: 'Rehberlik', path: '/rehberlik', icon: HeartHandshake, permissions: ['guidance.session.read'] },
+    ],
+  },
+  {
+    code: 'payroll',
+    label: 'Hak Ediş',
+    icon: Banknote,
+    items: [
+      { label: 'Öğretmen Hak Ediş', path: '/hakedis', icon: Banknote, permissions: ['payroll.earning.read'] },
+    ],
+  },
+  {
+    code: 'core',
+    label: 'Kurum',
+    icon: Settings,
+    items: [
+      {
+        label: 'Ayarlar',
+        path: '/ayarlar',
+        icon: Settings,
+        permissions: [
+          'core.tenant.update',
+          'core.member.manage',
+          'core.role.manage',
+          'core.module.manage',
+        ],
+      },
+    ],
+  },
+]
+
+export type NavGroup = {
+  code: string
+  label: string
+  icon: LucideIcon
+  items: Array<NavItem & { href: string; label: string }>
+}
+
+/**
+ * Kullanıcının göreceği menüyü üretir.
+ *
+ * İki filtre uygulanır: modül kurumda açık mı, kullanıcının o ekran için izni
+ * var mı. İkisi de sağlanmayan hiçbir bağlantı menüde görünmez — kullanıcıya
+ * tıklayınca "yetkiniz yok" diyen bir menü göstermek kötü bir deneyim.
+ */
+export function buildNavigation(context: TenantContext): NavGroup[] {
+  const enabledModules = new Set(context.modules.map((module) => module.code))
+  const permissions = new Set(context.permissions)
+
+  return MODULE_REGISTRY.filter((module) => enabledModules.has(module.code))
+    .map((module) => {
+      const items = module.items
+        .filter(
+          (item) =>
+            !item.permissions ||
+            item.permissions.some((permission) => permissions.has(permission)),
+        )
+        .map((item) => ({
+          ...item,
+          // Kurum tipine göre etiket: "Sınıf ve Gruplar" yerine spor okulunda
+          // "Takımlar" yazması ürünün o sektöre ait hissettirmesini sağlıyor.
+          label: item.termKey
+            ? (context.terminology[item.termKey] ?? item.label)
+            : item.label,
+          href: `/${context.tenant.slug}${item.path}`,
+        }))
+
+      return { code: module.code, label: module.label, icon: module.icon, items }
+    })
+    .filter((group) => group.items.length > 0)
+}

@@ -1,0 +1,173 @@
+import type { TenantContext } from '@/lib/auth/types'
+
+/**
+ * Modül kişiselleştirme çerçevesi.
+ *
+ * Her modülün kurum bazında açılıp kapatılabilen özellikleri ve
+ * değiştirilebilen ayarları burada deklaratif olarak tanımlanır. Değerler
+ * `tenant_modules.settings` (jsonb) içinde saklanır ve get_tenant_context ile
+ * `context.modules[].settings` olarak taşınır. UI bu tanımlardan üretilir,
+ * ekranlar/aksiyonlar `moduleSetting()` ile değeri okuyup davranışı ayarlar.
+ *
+ * Yeni ayar eklemek = buraya bir satır + ilgili ekranda moduleSetting() okuması.
+ */
+
+export type SettingType = 'boolean' | 'select' | 'number' | 'text'
+
+export type SettingDef = {
+  key: string
+  type: SettingType
+  label: string
+  description?: string
+  default: boolean | string | number
+  /** select için seçenekler */
+  options?: { value: string; label: string }[]
+  /** number için sınırlar */
+  min?: number
+  max?: number
+}
+
+export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
+  students: [
+    { key: 'require_national_id', type: 'boolean', default: false,
+      label: 'T.C. Kimlik No zorunlu', description: 'Öğrenci kaydında kimlik numarası boş bırakılamaz.' },
+    { key: 'show_school_field', type: 'boolean', default: true,
+      label: 'Okul bilgisi alanı', description: 'Öğrenci formunda "Okul" alanını göster.' },
+    { key: 'default_student_status', type: 'select', default: 'active',
+      label: 'Varsayılan öğrenci durumu', description: 'Yeni kayıtta seçili gelecek durum.',
+      options: [
+        { value: 'active', label: 'Aktif' },
+        { value: 'passive', label: 'Pasif' },
+      ] },
+  ],
+  hr: [
+    { key: 'require_national_id', type: 'boolean', default: false,
+      label: 'T.C. Kimlik No zorunlu', description: 'Personel kaydında kimlik numarası boş bırakılamaz.' },
+  ],
+  academics: [
+    { key: 'default_group_capacity', type: 'number', default: 20, min: 1, max: 500,
+      label: 'Varsayılan kontenjan', description: 'Yeni sınıf/grup oluştururken öntanımlı kontenjan.' },
+  ],
+  crm: [
+    { key: 'require_phone', type: 'boolean', default: false,
+      label: 'Telefon zorunlu', description: 'Aday kaydında telefon boş bırakılamaz.' },
+    { key: 'default_next_action_days', type: 'number', default: 3, min: 0, max: 90,
+      label: 'Sonraki aksiyon (gün)', description: 'Yeni adayda sonraki aksiyon tarihi öntanımı (bugünden itibaren).' },
+  ],
+  homework: [
+    { key: 'default_due_days', type: 'number', default: 7, min: 0, max: 180,
+      label: 'Varsayılan teslim süresi (gün)', description: 'Yeni ödevde teslim tarihi öntanımı.' },
+    { key: 'show_overdue_badge', type: 'boolean', default: true,
+      label: 'Gecikme rozeti', description: 'Teslim tarihi geçen ödevlerde "Gecikti" rozeti göster.' },
+  ],
+  mock_exams: [
+    { key: 'default_exam_type', type: 'select', default: 'tyt',
+      label: 'Varsayılan sınav türü',
+      options: [
+        { value: 'tyt', label: 'TYT' },
+        { value: 'ayt', label: 'AYT' },
+        { value: 'ydt', label: 'YDT' },
+        { value: 'lgs', label: 'LGS' },
+        { value: 'practice', label: 'Genel Deneme' },
+      ] },
+    { key: 'default_penalty', type: 'number', default: 4, min: 1, max: 100,
+      label: 'Varsayılan yanlış cezası', description: 'Yeni denemede net hesabında yanlış bölme katsayısı.' },
+  ],
+  transport: [
+    { key: 'default_direction', type: 'select', default: 'both',
+      label: 'Varsayılan yön',
+      options: [
+        { value: 'both', label: 'Alış + Bırakış' },
+        { value: 'pickup', label: 'Alış' },
+        { value: 'dropoff', label: 'Bırakış' },
+      ] },
+  ],
+  library: [
+    { key: 'default_loan_days', type: 'number', default: 14, min: 1, max: 365,
+      label: 'Varsayılan ödünç süresi (gün)', description: 'Ödünç verirken son teslim tarihi öntanımı.' },
+    { key: 'max_active_loans', type: 'number', default: 3, min: 1, max: 50,
+      label: 'Öğrenci başına aktif ödünç', description: 'Bir öğrenci aynı anda en fazla kaç kitap alabilir.' },
+  ],
+  guidance: [
+    { key: 'default_session_type', type: 'select', default: 'student',
+      label: 'Varsayılan görüşme türü',
+      options: [
+        { value: 'student', label: 'Öğrenci görüşmesi' },
+        { value: 'parent', label: 'Veli görüşmesi' },
+        { value: 'survey', label: 'Anket' },
+        { value: 'observation', label: 'Gözlem' },
+      ] },
+  ],
+  payroll: [
+    { key: 'default_rate_type', type: 'select', default: 'per_session',
+      label: 'Varsayılan ücret türü',
+      options: [
+        { value: 'per_session', label: 'Ders başı' },
+        { value: 'hourly', label: 'Saatlik' },
+        { value: 'monthly', label: 'Aylık maaş' },
+      ] },
+    { key: 'count_scheduled', type: 'boolean', default: false,
+      label: 'Planlanan dersleri de say', description: 'Hak edişte yalnız tamamlanan değil, planlanan dersler de dahil edilsin.' },
+  ],
+}
+
+/** Bir modülün ayar tanımları (yoksa boş dizi). */
+export function getModuleSettingDefs(code: string): SettingDef[] {
+  return MODULE_SETTINGS[code] ?? []
+}
+
+/** Modülün özelleştirilebilir ayarı var mı? */
+export function hasModuleSettings(code: string): boolean {
+  return (MODULE_SETTINGS[code]?.length ?? 0) > 0
+}
+
+/** Kiracının bir modül için sakladığı ham ayarlar (context'ten). */
+function storedSettings(context: TenantContext, code: string): Record<string, unknown> {
+  return (context.modules.find((m) => m.code === code)?.settings as Record<string, unknown>) ?? {}
+}
+
+/**
+ * Tek bir ayarın değeri: kiracı değeri varsa o, yoksa tanımdaki varsayılan.
+ * Tip, çağıran tarafça belirtilir (boolean/number/string).
+ */
+export function moduleSetting<T = unknown>(context: TenantContext, code: string, key: string): T {
+  const def = getModuleSettingDefs(code).find((d) => d.key === key)
+  const stored = storedSettings(context, code)[key]
+  const val = stored !== undefined && stored !== null ? stored : def?.default
+  return val as T
+}
+
+/** Modülün tüm ayarları: varsayılanlar üzerine kiracı değerleri uygulanmış. */
+export function resolveModuleSettings(context: TenantContext, code: string): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  const stored = storedSettings(context, code)
+  for (const def of getModuleSettingDefs(code)) {
+    const v = stored[def.key]
+    out[def.key] = v !== undefined && v !== null ? v : def.default
+  }
+  return out
+}
+
+/** Kaydetmeden önce ham form değerlerini tanımlara göre doğrula/normalize et. */
+export function normalizeSettings(code: string, input: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const def of getModuleSettingDefs(code)) {
+    const raw = input[def.key]
+    if (raw === undefined) continue
+    if (def.type === 'boolean') {
+      out[def.key] = raw === true || raw === 'true' || raw === 'on' || raw === 1
+    } else if (def.type === 'number') {
+      let n = Number(raw)
+      if (!Number.isFinite(n)) n = Number(def.default)
+      if (def.min !== undefined) n = Math.max(def.min, n)
+      if (def.max !== undefined) n = Math.min(def.max, n)
+      out[def.key] = n
+    } else if (def.type === 'select') {
+      const allowed = (def.options ?? []).map((o) => o.value)
+      out[def.key] = allowed.includes(String(raw)) ? String(raw) : String(def.default)
+    } else {
+      out[def.key] = String(raw).slice(0, 500)
+    }
+  }
+  return out
+}

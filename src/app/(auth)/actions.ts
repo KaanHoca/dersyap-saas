@@ -1,0 +1,172 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+
+import { env } from '@/lib/env'
+import { createClient } from '@/lib/supabase/server'
+
+export type ActionState = {
+  error?: string
+  success?: string
+}
+
+const girisSchema = z.object({
+  email: z.email({ message: 'Geçerli bir e-posta adresi girin.' }),
+  password: z.string().min(1, 'Şifrenizi girin.'),
+})
+
+const kayitSchema = z.object({
+  firstName: z.string().trim().min(2, 'Adınızı girin.'),
+  lastName: z.string().trim().min(2, 'Soyadınızı girin.'),
+  email: z.email({ message: 'Geçerli bir e-posta adresi girin.' }),
+  password: z
+    .string()
+    .min(8, 'Şifre en az 8 karakter olmalı.')
+    .regex(/[a-zA-ZğüşıöçĞÜŞİÖÇ]/, 'Şifre en az bir harf içermeli.')
+    .regex(/[0-9]/, 'Şifre en az bir rakam içermeli.'),
+})
+
+/**
+ * Supabase hata mesajlarını Türkçeleştirir.
+ *
+ * Ham mesajları kullanıcıya göstermek iki sorun yaratır: İngilizce olmaları ve
+ * bazılarının gereğinden fazla bilgi vermesi. "User already registered"
+ * mesajı, bir e-postanın sistemde kayıtlı olduğunu doğrular; bu kayıt
+ * ekranında bilinçli olarak sızdırılmaz.
+ */
+function translateAuthError(message: string): string {
+  const normalized = message.toLowerCase()
+
+  if (normalized.includes('invalid login credentials')) {
+    return 'E-posta veya şifre hatalı.'
+  }
+  if (normalized.includes('email not confirmed')) {
+    return 'E-posta adresinizi doğrulamanız gerekiyor. Gelen kutunuzu kontrol edin.'
+  }
+  if (normalized.includes('user already registered')) {
+    return 'Bu e-posta adresiyle işlem tamamlanamadı. Şifrenizi hatırlamıyorsanız sıfırlayabilirsiniz.'
+  }
+  if (normalized.includes('rate limit') || normalized.includes('too many')) {
+    return 'Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.'
+  }
+  if (normalized.includes('password')) {
+    return 'Şifre gereksinimleri karşılanmıyor.'
+  }
+  return 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+}
+
+export async function girisYap(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = girisSchema.safeParse({
+    email: formData.get('email'),
+    password: formData.get('password'),
+  })
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+
+  if (error) {
+    return { error: translateAuthError(error.message) }
+  }
+
+  // Açık yönlendirmeyi önle: yalnız site-içi mutlak yol kabul edilir.
+  // '//evil.com' (protokol-göreli) ve '/\evil.com' (ters bölü hilesi) dış
+  // adreslere kaçış sağladığından reddedilir.
+  const devam = formData.get('devam')
+  const guvenliDevam =
+    typeof devam === 'string' &&
+    devam.startsWith('/') &&
+    !devam.startsWith('//') &&
+    !devam.startsWith('/\\')
+      ? devam
+      : '/panel'
+  revalidatePath('/', 'layout')
+  redirect(guvenliDevam)
+}
+
+export async function kayitOl(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = kayitSchema.safeParse({
+    firstName: formData.get('firstName'),
+    lastName: formData.get('lastName'),
+    email: formData.get('email'),
+    password: formData.get('password'),
+  })
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      // Bu alanlar auth.users.raw_user_meta_data'ya yazılır; veritabanındaki
+      // tetikleyici profiles kaydını buradan doldurur.
+      data: {
+        first_name: parsed.data.firstName,
+        last_name: parsed.data.lastName,
+      },
+      emailRedirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/kurum-olustur`,
+    },
+  })
+
+  if (error) {
+    return { error: translateAuthError(error.message) }
+  }
+
+  // E-posta doğrulaması kapalıysa signUp doğrudan oturum döner: kullanıcıyı
+  // "e-postanı kontrol et" ekranında bekletmek yerine onboarding'e alıyoruz.
+  // Doğrulama açıksa (oturum yok) klasik doğrulama mesajı gösterilir.
+  if (data.session) {
+    revalidatePath('/', 'layout')
+    redirect('/kurum-olustur')
+  }
+
+  return {
+    success:
+      'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın.',
+  }
+}
+
+export async function sifreSifirlamaGonder(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = formData.get('email')
+  const parsed = z.email().safeParse(email)
+
+  if (!parsed.success) {
+    return { error: 'Geçerli bir e-posta adresi girin.' }
+  }
+
+  const supabase = await createClient()
+  await supabase.auth.resetPasswordForEmail(parsed.data, {
+    redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/sifre-sifirla`,
+  })
+
+  // Hata olsa da aynı mesaj dönüyor: aksi halde bu ekran, bir e-postanın
+  // sistemde kayıtlı olup olmadığını sorgulamak için kullanılabilirdi.
+  return {
+    success:
+      'Eğer bu adresle kayıtlı bir hesap varsa, şifre sıfırlama bağlantısı gönderildi.',
+  }
+}
+
+export async function cikisYap() {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  revalidatePath('/', 'layout')
+  redirect('/giris')
+}

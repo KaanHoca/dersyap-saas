@@ -1,0 +1,118 @@
+import { notFound } from 'next/navigation'
+import { Briefcase, Mail, Phone } from 'lucide-react'
+
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { createClient } from '@/lib/supabase/server'
+import { formatPhone } from '@/lib/format'
+import { employmentTypeLabel, staffStatusMeta, staffTypeLabel } from '@/lib/staff'
+import { cn } from '@/lib/utils'
+import { PersonelDialog } from './personel-dialog'
+
+function initials(name: string): string {
+  const p = name.trim().split(/\s+/).filter(Boolean)
+  if (!p.length) return '?'
+  return ((p[0]![0] ?? '') + (p.length > 1 ? p[p.length - 1]![0] : '')).toLocaleUpperCase('tr-TR')
+}
+
+export default async function PersonelPage({ params }: PageProps<'/[tenant]/personel'>) {
+  const { tenant: slug } = await params
+  const context = await requireTenantContext(slug)
+
+  const canManage = hasPermission(context, 'hr.staff.manage')
+  if (!canManage) {
+    notFound()
+  }
+
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('staff')
+    .select('id, first_name, last_name, full_name, staff_type, employment_type, title, phone, email, national_id, hire_date, status')
+    .eq('tenant_id', context.tenant.id)
+    .is('deleted_at', null)
+    .order('full_name')
+
+  const staff = data ?? []
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Personel</h1>
+          <p className="text-sm text-muted-foreground">
+            {staff.length > 0 ? `${staff.length} personel` : 'Henüz personel yok'}
+          </p>
+        </div>
+        <PersonelDialog tenantSlug={slug} />
+      </div>
+
+      {staff.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+            <Briefcase className="size-6 text-muted-foreground" />
+          </span>
+          <p className="font-medium">Henüz personel yok</p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Öğretmen ve personel ekleyin; sınıf ve ders programında öğretmen olarak atayabilirsiniz.
+          </p>
+          <PersonelDialog tenantSlug={slug} />
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {staff.map((s) => {
+            const meta = staffStatusMeta(s.status)
+            return (
+              <Card key={s.id} className="transition-shadow hover:shadow-md">
+                <CardContent className="flex flex-col gap-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <Avatar className="size-10">
+                      <AvatarFallback>{initials(s.full_name ?? '')}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium">{s.full_name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {s.title || staffTypeLabel(s.staff_type)}
+                      </div>
+                    </div>
+                    <PersonelDialog tenantSlug={slug} staff={s} trigger="icon" />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" className={cn('text-[0.65rem] font-medium', meta.className)}>
+                      {meta.label}
+                    </Badge>
+                    <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
+                      {staffTypeLabel(s.staff_type)}
+                    </Badge>
+                    <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
+                      {employmentTypeLabel(s.employment_type)}
+                    </Badge>
+                  </div>
+
+                  {(s.phone || s.email) && (
+                    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                      {s.phone && (
+                        <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
+                          <Phone className="size-3.5" />
+                          {formatPhone(s.phone)}
+                        </a>
+                      )}
+                      {s.email && (
+                        <a href={`mailto:${s.email}`} className="inline-flex items-center gap-1.5 truncate hover:text-foreground">
+                          <Mail className="size-3.5 shrink-0" />
+                          <span className="truncate">{s.email}</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
