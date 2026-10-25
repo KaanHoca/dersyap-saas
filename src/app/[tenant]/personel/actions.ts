@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
@@ -81,7 +81,7 @@ export async function personelEkle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'hr')
   if (!hasPermission(context, 'hr.staff.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
   if (moduleSetting<boolean>(context, 'hr', 'require_national_id') && !parsed.data.nationalId) {
@@ -111,7 +111,7 @@ export async function personelGuncelle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'hr')
   if (!hasPermission(context, 'hr.staff.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
   if (moduleSetting<boolean>(context, 'hr', 'require_national_id') && !parsed.data.nationalId) {
@@ -136,7 +136,7 @@ export async function personelArsivle(
   tenantSlug: string,
   personelId: string,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'hr')
   if (!hasPermission(context, 'hr.staff.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase

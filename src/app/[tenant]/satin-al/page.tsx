@@ -57,6 +57,9 @@ export default async function SatinAlPage({ params, searchParams }: PageProps<'/
   const requestedPlan = typeof sp.plan === 'string' ? sp.plan : ''
   const validPlan = plans.some((p) => p.code === requestedPlan)
   const initialPlan = validPlan ? requestedPlan : (t?.plan_code ?? 'profesyonel')
+  // Ayarlar → Modüller'deki "Ekle" düğmesi eklentiyi önceden seçili getirir.
+  const requestedAddon = typeof sp.eklenti === 'string' ? sp.eklenti : ''
+  const initialAddons = addons.some((a) => a.code === requestedAddon) ? [requestedAddon] : []
 
   const billingPrefill = {
     type: t?.tax_number ? 'corporate' : 'individual',
@@ -78,6 +81,7 @@ export default async function SatinAlPage({ params, searchParams }: PageProps<'/
         plans={plans}
         addons={addons}
         initialPlan={initialPlan}
+        initialAddons={initialAddons}
         currentPlan={t?.plan_code ?? null}
         currentStatus={t?.status ?? 'trial'}
         billingPrefill={billingPrefill}

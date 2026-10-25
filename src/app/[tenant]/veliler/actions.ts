@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 
@@ -53,19 +54,28 @@ export async function veliGuncelle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'students')
+  if (!hasPermission(context, 'students.guardian.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
+
   const supabase = await createClient()
   const { error } = await supabase
     .from('guardians')
-    .update({
-      first_name: parsed.data.firstName,
-      last_name: parsed.data.lastName,
-      phone: normalizePhone(parsed.data.phone),
-      phone_alt: normalizePhone(parsed.data.phoneAlt),
-      email: parsed.data.email,
-      occupation: parsed.data.occupation,
-    })
+    .update(
+      ozellikKolonlari(
+        context,
+        {
+          first_name: parsed.data.firstName,
+          last_name: parsed.data.lastName,
+          phone: normalizePhone(parsed.data.phone),
+          phone_alt: normalizePhone(parsed.data.phoneAlt),
+          email: parsed.data.email,
+          occupation: parsed.data.occupation,
+        },
+        { 'students.guardian_details': ['phone_alt', 'occupation'] },
+      ),
+    )
     .eq('id', veliId)
+    .eq('tenant_id', context.tenant.id)
 
   if (error) {
     if (error.code === '42501' || error.code === 'PGRST301') return { error: 'Bu işlem için yetkiniz yok.' }

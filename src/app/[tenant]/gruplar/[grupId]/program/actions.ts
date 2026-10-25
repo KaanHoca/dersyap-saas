@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type SeriFormState = {
@@ -56,7 +56,7 @@ export async function seriEkle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
 
   const { data: group } = await supabase

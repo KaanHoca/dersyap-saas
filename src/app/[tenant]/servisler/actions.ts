@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 
@@ -26,7 +26,7 @@ function fieldErrors(e: z.ZodError): Record<string, string> {
 }
 
 async function guard(tenantSlug: string) {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'transport')
   if (!hasPermission(context, 'transport.route.manage')) return { context, denied: true as const }
   return { context, denied: false as const }
 }

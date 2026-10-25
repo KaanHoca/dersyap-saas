@@ -11,7 +11,7 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { ogrenciGuncelle } from '../../actions'
 import { OgrenciFormu } from '../../ogrenci-formu'
-import { moduleSetting } from '@/lib/modules/settings'
+import { kimlikNoZorunlu, ogrenciFormOzellikleri } from '../../ozellikler'
 
 export const metadata: Metadata = { title: 'Öğrenci Düzenle' }
 
@@ -76,7 +76,8 @@ export default async function OgrenciDuzenlePage({
         submitLabel="Değişiklikleri Kaydet"
         studentTerm={studentTerm}
         defaults={student}
-        showSchoolField={moduleSetting<boolean>(context, 'students', 'show_school_field')}
+        ozellikler={ogrenciFormOzellikleri(context)}
+        nationalIdRequired={kimlikNoZorunlu(context)}
       />
     </div>
   )

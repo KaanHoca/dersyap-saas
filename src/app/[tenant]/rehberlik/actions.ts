@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type RehberlikFormState = {
@@ -58,7 +58,7 @@ function toRow(d: z.infer<typeof schema>) {
 export async function gorusmeEkle(tenantSlug: string, _p: RehberlikFormState, fd: FormData): Promise<RehberlikFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'guidance')
   if (!hasPermission(context, 'guidance.session.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('guidance_sessions').insert({
@@ -77,7 +77,7 @@ export async function gorusmeEkle(tenantSlug: string, _p: RehberlikFormState, fd
 export async function gorusmeGuncelle(tenantSlug: string, gorusmeId: string, _p: RehberlikFormState, fd: FormData): Promise<RehberlikFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'guidance')
   if (!hasPermission(context, 'guidance.session.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase
@@ -91,7 +91,7 @@ export async function gorusmeGuncelle(tenantSlug: string, gorusmeId: string, _p:
 }
 
 export async function gorusmeSil(tenantSlug: string, gorusmeId: string): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'guidance')
   if (!hasPermission(context, 'guidance.session.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase

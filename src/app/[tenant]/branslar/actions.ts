@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type BransFormState = {
@@ -63,7 +63,7 @@ export async function bransEkle(
     return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
   }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
   const { error } = await supabase.from('subjects').insert({

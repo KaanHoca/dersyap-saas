@@ -18,9 +18,11 @@ import { ButtonLink } from '@/components/ui/button-link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   hasPermission,
+  isModuleEnabled,
   requireTenantContext,
   term,
 } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate, formatPhone } from '@/lib/format'
 import { studentStatusMeta } from '@/lib/students'
@@ -89,7 +91,12 @@ export default async function OgrenciDetayPage({
 
   const canEdit = hasPermission(context, 'students.student.update')
   const canDelete = hasPermission(context, 'students.student.delete')
-  const canReadGuardian = hasPermission(context, 'students.guardian.read')
+  const veliler = hasFeature(context, 'students.guardians')
+  const canReadGuardian = veliler && hasPermission(context, 'students.guardian.read')
+  const gruplar = isModuleEnabled(context, 'academics')
+  const kimlik = hasFeature(context, 'students.identity')
+  const okulBilgisi = hasFeature(context, 'students.school_info')
+  const adres = hasFeature(context, 'students.address')
   const studentTerm = term(context, 'student', 'Öğrenci')
   const meta = studentStatusMeta(student.status)
 
@@ -103,12 +110,14 @@ export default async function OgrenciDetayPage({
           )
           .eq('student_id', ogrenciId)
       : Promise.resolve({ data: [] as never[] }),
-    supabase
-      .from('enrollments')
-      .select('id, status, enrolled_at, class_groups(id, name, courses(name))')
-      .eq('student_id', ogrenciId)
-      .eq('status', 'active')
-      .order('enrolled_at', { ascending: false }),
+    gruplar
+      ? supabase
+          .from('enrollments')
+          .select('id, status, enrolled_at, class_groups(id, name, courses(name))')
+          .eq('student_id', ogrenciId)
+          .eq('status', 'active')
+          .order('enrolled_at', { ascending: false })
+      : Promise.resolve({ data: [] as never[] }),
   ])
 
   const guardians = (guardiansRes.data ?? []) as Array<{
@@ -149,7 +158,10 @@ export default async function OgrenciDetayPage({
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground">
-              {[student.student_no, student.grade_level].filter(Boolean).join(' · ') ||
+              {[
+                hasFeature(context, 'students.student_no') && student.student_no,
+                okulBilgisi && student.grade_level,
+              ].filter(Boolean).join(' · ') ||
                 `${studentTerm} kaydı`}
             </p>
           </div>
@@ -181,15 +193,23 @@ export default async function OgrenciDetayPage({
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Satir icon={Phone} label="Telefon" value={formatPhone(student.phone)} />
               <Satir icon={Mail} label="E-posta" value={student.email} />
-              <Satir icon={School} label="Okul" value={student.school_name} />
-              <Satir icon={GraduationCap} label="Sınıf / seviye" value={student.grade_level} />
-              <Satir
-                icon={MapPin}
-                label="Adres"
-                value={[student.address, student.district, student.city].filter(Boolean).join(', ') || null}
-              />
-              <Satir icon={CalendarDays} label="Doğum tarihi" value={formatDate(student.birth_date)} />
-              {student.national_id && (
+              {okulBilgisi && (
+                <>
+                  <Satir icon={School} label="Okul" value={student.school_name} />
+                  <Satir icon={GraduationCap} label="Sınıf / seviye" value={student.grade_level} />
+                </>
+              )}
+              {adres && (
+                <Satir
+                  icon={MapPin}
+                  label="Adres"
+                  value={[student.address, student.district, student.city].filter(Boolean).join(', ') || null}
+                />
+              )}
+              {kimlik && (
+                <Satir icon={CalendarDays} label="Doğum tarihi" value={formatDate(student.birth_date)} />
+              )}
+              {kimlik && student.national_id && (
                 <Satir icon={UserRound} label="T.C. Kimlik No" value={maskTcKimlik(student.national_id)} />
               )}
               <Satir icon={CalendarDays} label="Kayıt tarihi" value={formatDate(student.enrolled_at)} />
@@ -207,93 +227,97 @@ export default async function OgrenciDetayPage({
             </Card>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Kayıtlı {groupTerm.toLocaleLowerCase('tr-TR')}lar</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {enrollments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Henüz bir {groupTerm.toLocaleLowerCase('tr-TR')}a kayıtlı değil.
-                </p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {enrollments.map((e) => (
-                    <li
-                      key={e.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary-accent ring-1 ring-primary/10">
-                          <Layers className="size-4" />
-                        </span>
-                        <div>
-                          <div className="text-sm font-medium">
-                            {e.class_groups?.name ?? '—'}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {e.class_groups?.courses?.name ?? ''}
+          {gruplar && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Kayıtlı {groupTerm.toLocaleLowerCase('tr-TR')}lar</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {enrollments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Henüz bir {groupTerm.toLocaleLowerCase('tr-TR')}a kayıtlı değil.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {enrollments.map((e) => (
+                      <li
+                        key={e.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary-accent ring-1 ring-primary/10">
+                            <Layers className="size-4" />
+                          </span>
+                          <div>
+                            <div className="text-sm font-medium">
+                              {e.class_groups?.name ?? '—'}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {e.class_groups?.courses?.name ?? ''}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(e.enrolled_at)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                        <span className="text-xs text-muted-foreground">
+                          {formatDate(e.enrolled_at)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Sağ: veliler */}
-        <div className="flex flex-col gap-5">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Veliler</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!canReadGuardian ? (
-                <p className="text-sm text-muted-foreground">
-                  Veli bilgilerini görme yetkiniz yok.
-                </p>
-              ) : guardians.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Veli eklenmemiş.</p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {guardians.map((g, i) => (
-                    <li key={g.guardians?.id ?? i} className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">
-                          {g.guardians?.full_name ?? '—'}
+        {veliler && (
+          <div className="flex flex-col gap-5">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Veliler</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {!canReadGuardian ? (
+                  <p className="text-sm text-muted-foreground">
+                    Veli bilgilerini görme yetkiniz yok.
+                  </p>
+                ) : guardians.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Veli eklenmemiş.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {guardians.map((g, i) => (
+                      <li key={g.guardians?.id ?? i} className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium">
+                            {g.guardians?.full_name ?? '—'}
+                          </span>
+                          {g.is_primary && (
+                            <Badge variant="outline" className="border-primary/20 bg-primary/15 text-primary-accent text-[0.65rem]">
+                              Birincil
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {iliskiEtiketi(g.relationship)}
+                          {g.is_financially_responsible ? ' · Ücretten sorumlu' : ''}
                         </span>
-                        {g.is_primary && (
-                          <Badge variant="outline" className="border-primary/20 bg-primary/15 text-primary-accent text-[0.65rem]">
-                            Birincil
-                          </Badge>
+                        {g.guardians?.phone && (
+                          <a
+                            href={`tel:${g.guardians.phone}`}
+                            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                          >
+                            <Phone className="size-3.5" />
+                            {formatPhone(g.guardians.phone)}
+                          </a>
                         )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {iliskiEtiketi(g.relationship)}
-                        {g.is_financially_responsible ? ' · Ücretten sorumlu' : ''}
-                      </span>
-                      {g.guardians?.phone && (
-                        <a
-                          href={`tel:${g.guardians.phone}`}
-                          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                          <Phone className="size-3.5" />
-                          {formatPhone(g.guardians.phone)}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   )

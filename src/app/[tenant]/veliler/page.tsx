@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { ButtonLink } from '@/components/ui/button-link'
 import { Card, CardContent } from '@/components/ui/card'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone } from '@/lib/format'
 import { VeliArama } from './veli-arama'
@@ -20,6 +21,7 @@ type Guardian = {
   phone: string | null
   email: string | null
   occupation: string | null
+  phone_alt?: string | null
   student_count: number
   student_names: string | null
   total_count: number
@@ -52,7 +54,20 @@ export default async function VelilerPage({ params, searchParams }: PageProps<'/
     p_offset: (page - 1) * PER_PAGE,
   })
 
+  const ekBilgiler = hasFeature(context, 'students.guardian_details')
   const guardians = (data ?? []) as Guardian[]
+
+  // search_guardians ikinci telefonu döndürmüyor; düzenleme penceresi mevcut
+  // değeri göstermezse kayıtta silinirdi.
+  if (ekBilgiler && canManage && guardians.length) {
+    const { data: ek } = await supabase
+      .from('guardians')
+      .select('id, phone_alt')
+      .eq('tenant_id', context.tenant.id)
+      .in('id', guardians.map((g) => g.id))
+    const phoneAlt = new Map((ek ?? []).map((g) => [g.id, g.phone_alt]))
+    for (const g of guardians) g.phone_alt = phoneAlt.get(g.id) ?? null
+  }
   const total = guardians[0]?.total_count ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
 
@@ -91,11 +106,11 @@ export default async function VelilerPage({ params, searchParams }: PageProps<'/
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{g.full_name}</div>
-                      {g.occupation && (
+                      {ekBilgiler && g.occupation && (
                         <div className="truncate text-xs text-muted-foreground">{g.occupation}</div>
                       )}
                     </div>
-                    {canManage && <VeliDialog tenantSlug={slug} guardian={g} />}
+                    {canManage && <VeliDialog tenantSlug={slug} guardian={g} ekBilgiler={ekBilgiler} />}
                   </div>
 
                   <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 const ATTENDANCE_STATUS = ['present', 'absent', 'late', 'excused'] as const
@@ -23,7 +23,7 @@ export async function yoklamaKaydet(
   sessionId: string,
   marksJson: string,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
 
   let marks: Array<z.infer<typeof markSchema>>

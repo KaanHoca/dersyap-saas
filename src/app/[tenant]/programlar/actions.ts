@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type ProgramFormState = {
@@ -93,7 +93,7 @@ export async function programEkle(
     return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
   }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
   const { error } = await supabase.from('courses').insert(toRow(parsed.data, context.tenant.id))
@@ -114,7 +114,7 @@ export async function programGuncelle(
     return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
   }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
   const row = toRow(parsed.data, context.tenant.id)

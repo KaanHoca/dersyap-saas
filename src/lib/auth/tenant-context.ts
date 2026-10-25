@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { notFound, redirect } from 'next/navigation'
 
+import { hasFeature, type FeatureCode } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import type { TenantContext, TenantSummary } from './types'
 
@@ -74,6 +75,29 @@ export function hasAnyPermission(
 
 export function isModuleEnabled(context: TenantContext, code: string): boolean {
   return context.modules.some((module) => module.code === code)
+}
+
+/**
+ * Kurum bağlamı + modül kapısı. Modül kapalıysa (ya da plan kapsamıyorsa)
+ * 404. Modül rotalarının layout'ları ve o modülün server action'ları bunu
+ * kullanır: menüden gizlemek yetmez, URL ile de erişilememeli.
+ */
+export async function requireModuleContext(
+  slug: string,
+  moduleCode: string,
+): Promise<TenantContext> {
+  const context = await requireTenantContext(slug)
+  if (!isModuleEnabled(context, moduleCode)) {
+    notFound()
+  }
+  return context
+}
+
+/** Özellik kapalıysa 404. Yalnızca bir özelliğe ait ekranlar için. */
+export function requireFeature(context: TenantContext, feature: FeatureCode): void {
+  if (!hasFeature(context, feature)) {
+    notFound()
+  }
 }
 
 /**

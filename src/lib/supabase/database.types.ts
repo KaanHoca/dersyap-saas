@@ -1660,6 +1660,60 @@ export type Database = {
           },
         ]
       }
+      module_features: {
+        Row: {
+          default_enabled: boolean
+          depends_on: string[]
+          description: string | null
+          is_active: boolean
+          key: string
+          min_plan: string | null
+          module_code: string
+          name: string
+          requires_modules: string[]
+          sort_order: number
+        }
+        Insert: {
+          default_enabled?: boolean
+          depends_on?: string[]
+          description?: string | null
+          is_active?: boolean
+          key: string
+          min_plan?: string | null
+          module_code: string
+          name: string
+          requires_modules?: string[]
+          sort_order?: number
+        }
+        Update: {
+          default_enabled?: boolean
+          depends_on?: string[]
+          description?: string | null
+          is_active?: boolean
+          key?: string
+          min_plan?: string | null
+          module_code?: string
+          name?: string
+          requires_modules?: string[]
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_features_min_plan_fkey"
+            columns: ["min_plan"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "module_features_module_code_fkey"
+            columns: ["module_code"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       modules: {
         Row: {
           base_route: string | null
@@ -2801,6 +2855,7 @@ export type Database = {
       tenant_modules: {
         Row: {
           enabled_at: string
+          features: Json
           is_enabled: boolean
           module_code: string
           settings: Json
@@ -2809,6 +2864,7 @@ export type Database = {
         }
         Insert: {
           enabled_at?: string
+          features?: Json
           is_enabled?: boolean
           module_code: string
           settings?: Json
@@ -2817,6 +2873,7 @@ export type Database = {
         }
         Update: {
           enabled_at?: string
+          features?: Json
           is_enabled?: boolean
           module_code?: string
           settings?: Json
@@ -3337,6 +3394,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: undefined
       }
+      remove_tenant_addon: {
+        Args: { p_module: string; p_tenant_id: string }
+        Returns: undefined
+      }
       search_guardians: {
         Args: {
           p_limit?: number
@@ -3386,6 +3447,19 @@ export type Database = {
           student_no: string
           total_count: number
         }[]
+      }
+      set_module_config: {
+        Args: {
+          p_features?: Json
+          p_module: string
+          p_settings?: Json
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
+      set_module_enabled: {
+        Args: { p_enabled: boolean; p_module: string; p_tenant_id: string }
+        Returns: undefined
       }
       slugify: { Args: { input: string }; Returns: string }
       uuid_generate_v7: { Args: never; Returns: string }

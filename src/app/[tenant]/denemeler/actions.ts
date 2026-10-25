@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { computeNet } from '@/lib/exams'
 
@@ -58,7 +58,7 @@ function toRow(d: z.infer<typeof schema>) {
 export async function denemeEkle(tenantSlug: string, _p: DenemeFormState, fd: FormData): Promise<DenemeFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'mock_exams')
   if (!hasPermission(context, 'mock_exams.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('mock_exams').insert({
@@ -72,7 +72,7 @@ export async function denemeEkle(tenantSlug: string, _p: DenemeFormState, fd: Fo
 export async function denemeGuncelle(tenantSlug: string, denemeId: string, _p: DenemeFormState, fd: FormData): Promise<DenemeFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'mock_exams')
   if (!hasPermission(context, 'mock_exams.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('mock_exams').update(toRow(parsed.data))
@@ -84,7 +84,7 @@ export async function denemeGuncelle(tenantSlug: string, denemeId: string, _p: D
 }
 
 export async function denemeSil(tenantSlug: string, denemeId: string): Promise<{ error?: string }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'mock_exams')
   if (!hasPermission(context, 'mock_exams.exam.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('mock_exams').update({ deleted_at: new Date().toISOString() })
@@ -100,7 +100,7 @@ export async function sonuclariKaydet(
   penalty: number,
   marksJson: string,
 ): Promise<{ error?: string; saved?: number }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'mock_exams')
   if (!hasPermission(context, 'mock_exams.result.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
   let marks: { studentId: string; correct: number; wrong: number; blank: number }[]

@@ -15,9 +15,11 @@ import {
 } from '@/components/ui/table'
 import {
   hasPermission,
+  isModuleEnabled,
   requireTenantContext,
   term,
 } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone } from '@/lib/format'
 import { studentStatusMeta } from '@/lib/students'
@@ -61,6 +63,11 @@ export default async function OgrencilerPage({
   if (!hasPermission(context, 'students.student.read')) {
     notFound()
   }
+
+  const veliler = hasFeature(context, 'students.guardians')
+  const gruplar = isModuleEnabled(context, 'academics')
+  const ogrenciNo = hasFeature(context, 'students.student_no')
+  const okulBilgisi = hasFeature(context, 'students.school_info')
 
   const query = typeof sp.q === 'string' ? sp.q : ''
   const status = typeof sp.durum === 'string' ? sp.durum : ''
@@ -123,14 +130,15 @@ export default async function OgrencilerPage({
               <TableHeader>
                 <TableRow className="bg-muted/40">
                   <TableHead>{studentTerm}</TableHead>
-                  <TableHead className="hidden md:table-cell">Veli</TableHead>
+                  {veliler && <TableHead className="hidden md:table-cell">Veli</TableHead>}
                   <TableHead className="hidden lg:table-cell">İletişim</TableHead>
-                  <TableHead className="hidden sm:table-cell text-center">Grup</TableHead>
+                  {gruplar && <TableHead className="hidden sm:table-cell text-center">Grup</TableHead>}
                   <TableHead className="text-right">Durum</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((s) => {
+                  const telefon = s.phone ?? (veliler ? s.guardian_phone : null)
                   const meta = studentStatusMeta(s.status)
                   return (
                     <TableRow key={s.id} className="group">
@@ -149,46 +157,50 @@ export default async function OgrencilerPage({
                               {s.full_name}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {[s.student_no, s.grade_level, s.branch_name]
+                              {[ogrenciNo && s.student_no, okulBilgisi && s.grade_level, s.branch_name]
                                 .filter(Boolean)
                                 .join(' · ') || '—'}
                             </div>
                           </div>
                         </Link>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        {s.guardian_name ? (
-                          <div className="flex items-center gap-1.5 text-sm">
-                            <UserRound className="size-3.5 text-muted-foreground" />
-                            {s.guardian_name}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
+                      {veliler && (
+                        <TableCell className="hidden md:table-cell">
+                          {s.guardian_name ? (
+                            <div className="flex items-center gap-1.5 text-sm">
+                              <UserRound className="size-3.5 text-muted-foreground" />
+                              {s.guardian_name}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="hidden lg:table-cell">
-                        {s.phone || s.guardian_phone ? (
+                        {telefon ? (
                           <a
-                            href={`tel:${s.phone ?? s.guardian_phone}`}
+                            href={`tel:${telefon}`}
                             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                           >
                             <Phone className="size-3.5" />
-                            {formatPhone(s.phone ?? s.guardian_phone)}
+                            {formatPhone(telefon)}
                           </a>
                         ) : (
                           <span className="text-sm text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell text-center tabular-nums">
-                        {s.group_count > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-sm">
-                            <Users className="size-3.5 text-muted-foreground" />
-                            {s.group_count}
-                          </span>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
+                      {gruplar && (
+                        <TableCell className="hidden sm:table-cell text-center tabular-nums">
+                          {s.group_count > 0 ? (
+                            <span className="inline-flex items-center gap-1 text-sm">
+                              <Users className="size-3.5 text-muted-foreground" />
+                              {s.group_count}
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="text-right">
                         <Badge variant="outline" className={cn('font-medium', meta.className)}>
                           {meta.label}

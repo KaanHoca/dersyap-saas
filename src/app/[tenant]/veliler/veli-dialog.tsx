@@ -25,9 +25,19 @@ type Guardian = {
   phone: string | null
   email: string | null
   occupation: string | null
+  phone_alt?: string | null
 }
 
-export function VeliDialog({ tenantSlug, guardian }: { tenantSlug: string; guardian: Guardian }) {
+export function VeliDialog({
+  tenantSlug,
+  guardian,
+  ekBilgiler,
+}: {
+  tenantSlug: string
+  guardian: Guardian
+  /** students.guardian_details: ikinci telefon ve meslek alanları */
+  ekBilgiler: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -77,25 +87,29 @@ export function VeliDialog({ tenantSlug, guardian }: { tenantSlug: string; guard
               {err('lastName')}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className={ekBilgiler ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
             <div className="grid gap-2">
               <Label htmlFor="v-phone">Telefon</Label>
               <Input id="v-phone" name="phone" type="tel" inputMode="tel" defaultValue={guardian.phone ?? ''} />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="v-phone2">İkinci telefon</Label>
-              <Input id="v-phone2" name="phoneAlt" type="tel" inputMode="tel" />
-            </div>
+            {ekBilgiler && (
+              <div className="grid gap-2">
+                <Label htmlFor="v-phone2">İkinci telefon</Label>
+                <Input id="v-phone2" name="phoneAlt" type="tel" inputMode="tel" defaultValue={guardian.phone_alt ?? ''} />
+              </div>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="v-email">E-posta</Label>
             <Input id="v-email" name="email" type="email" defaultValue={guardian.email ?? ''} />
             {err('email')}
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="v-occ">Meslek</Label>
-            <Input id="v-occ" name="occupation" defaultValue={guardian.occupation ?? ''} />
-          </div>
+          {ekBilgiler && (
+            <div className="grid gap-2">
+              <Label htmlFor="v-occ">Meslek</Label>
+              <Input id="v-occ" name="occupation" defaultValue={guardian.occupation ?? ''} />
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>İptal</Button>
             <Button type="submit" disabled={isPending}>

@@ -11,7 +11,9 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { ogrenciEkle } from '../actions'
 import { OgrenciFormu } from '../ogrenci-formu'
+import { hasFeature } from '@/lib/modules/features'
 import { moduleSetting } from '@/lib/modules/settings'
+import { kimlikNoZorunlu, ogrenciFormOzellikleri } from '../ozellikler'
 
 export const metadata: Metadata = { title: 'Yeni Öğrenci' }
 
@@ -64,8 +66,9 @@ export default async function YeniOgrenciPage({
         cancelHref={`/${slug}/ogrenciler`}
         submitLabel={`${studentTerm} Kaydet`}
         studentTerm={studentTerm}
-        showGuardian
-        showSchoolField={moduleSetting<boolean>(context, 'students', 'show_school_field')}
+        showGuardian={hasFeature(context, 'students.guardians')}
+        ozellikler={ogrenciFormOzellikleri(context)}
+        nationalIdRequired={kimlikNoZorunlu(context)}
         newDefaultStatus={moduleSetting<string>(context, 'students', 'default_student_status')}
       />
     </div>

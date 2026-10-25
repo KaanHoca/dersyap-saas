@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type GrupFormState = {
@@ -99,7 +99,7 @@ export async function grupEkle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -152,7 +152,7 @@ export async function ogrenciKaydet(
   grupId: string,
   studentId: string,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
   // Kapasite kontrolü: doluysa uyar. DB'de sabit kısıt değil, iş kuralı.

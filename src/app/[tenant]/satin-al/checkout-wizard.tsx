@@ -35,13 +35,14 @@ type Addon = { code: string; name: string; description: string | null; monthly_p
 const STEPS = ['Plan', 'Fatura Bilgileri', 'Özet', 'Ödeme']
 
 export function CheckoutWizard({
-  tenantSlug, currency, plans, addons, initialPlan, currentPlan, currentStatus, billingPrefill,
+  tenantSlug, currency, plans, addons, initialPlan, initialAddons, currentPlan, currentStatus, billingPrefill,
 }: {
   tenantSlug: string
   currency: string
   plans: CheckoutPlan[]
   addons: Addon[]
   initialPlan: string
+  initialAddons: string[]
   currentPlan: string | null
   currentStatus: string
   billingPrefill: CheckoutBilling
@@ -50,7 +51,7 @@ export function CheckoutWizard({
   const [step, setStep] = useState(1)
   const [planCode, setPlanCode] = useState(initialPlan)
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
-  const [addonCodes, setAddonCodes] = useState<string[]>([])
+  const [addonCodes, setAddonCodes] = useState<string[]>(initialAddons)
   const [billing, setBilling] = useState<CheckoutBilling>(billingPrefill)
   const [accepted, setAccepted] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -398,7 +399,7 @@ function StepReview({
         <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground">Mesafeli Satış Sözleşmesi</span> ve{' '}
-          <span className="font-medium text-foreground">Ön Bilgilendirme Formu</span>'nu okudum, onaylıyorum.
+          <span className="font-medium text-foreground">Ön Bilgilendirme Formu</span>&rsquo;nu okudum, onaylıyorum.
         </span>
       </label>
     </div>
@@ -413,7 +414,7 @@ function StepPayment({ total, currency }: { total: number; currency: string }) {
 
       <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
         <ShieldCheck className="size-4 shrink-0" />
-        Ödeme entegrasyonu yakında eklenecek. Şu an <strong>demo modu</strong>: "Siparişi Tamamla"ya bastığınızda tahsilat yapılmaz, aboneliğiniz doğrudan etkinleşir.
+        Ödeme entegrasyonu yakında eklenecek. Şu an <strong>demo modu</strong>: &ldquo;Siparişi Tamamla&rdquo;ya bastığınızda tahsilat yapılmaz, aboneliğiniz doğrudan etkinleşir.
       </div>
 
       {/* Görsel kart (devre dışı — sadece akışı gösterir) */}

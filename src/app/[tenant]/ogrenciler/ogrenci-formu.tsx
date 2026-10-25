@@ -52,6 +52,14 @@ export type OgrenciFormValues = {
   notes?: string | null
 }
 
+export type OgrenciFormOzellikleri = {
+  identity: boolean
+  studentNo: boolean
+  schoolInfo: boolean
+  address: boolean
+  source: boolean
+}
+
 type Props = {
   action: (state: OgrenciFormState, formData: FormData) => Promise<OgrenciFormState>
   branches: Branch[]
@@ -62,8 +70,10 @@ type Props = {
   defaults?: OgrenciFormValues
   /** Ekleme ekranında veli alanları gösterilir; düzenlemede veliler ayrı yönetilir. */
   showGuardian?: boolean
-  /** Okul bilgisi alanı gösterilsin mi (students.show_school_field). */
-  showSchoolField?: boolean
+  /** Kurumun açık özellikleri; kapalı özelliğin alanları formda yer almaz. */
+  ozellikler: OgrenciFormOzellikleri
+  /** T.C. Kimlik No zorunlu mu (students.require_national_id). */
+  nationalIdRequired?: boolean
   /** Yeni kayıtta varsayılan durum (students.default_student_status). */
   newDefaultStatus?: string
 }
@@ -83,7 +93,8 @@ export function OgrenciFormu({
   studentTerm,
   defaults = {},
   showGuardian = false,
-  showSchoolField = true,
+  ozellikler,
+  nationalIdRequired = false,
   newDefaultStatus = 'active',
 }: Props) {
   const [isPending, startTransition] = useTransition()
@@ -131,41 +142,48 @@ export function OgrenciFormu({
             <Input id="lastName" name="lastName" defaultValue={defaults.last_name ?? ''} required />
             <FieldError name="lastName" errors={fe} />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="nationalId">T.C. Kimlik No</Label>
-            <Input
-              id="nationalId"
-              name="nationalId"
-              inputMode="numeric"
-              maxLength={11}
-              defaultValue={defaults.national_id ?? ''}
-              placeholder="11 haneli"
-            />
-            <FieldError name="nationalId" errors={fe} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="birthDate">Doğum tarihi</Label>
-            <Input id="birthDate" name="birthDate" type="date" defaultValue={defaults.birth_date ?? ''} />
-            <FieldError name="birthDate" errors={fe} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="gender">Cinsiyet</Label>
-            <Select name="gender" defaultValue={defaults.gender ?? ''} items={{ female: 'Kız', male: 'Erkek', other: 'Diğer' }}>
-              <SelectTrigger id="gender">
-                <SelectValue placeholder="Seçin" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="female">Kız</SelectItem>
-                <SelectItem value="male">Erkek</SelectItem>
-                <SelectItem value="other">Diğer</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="studentNo">Öğrenci No</Label>
-            <Input id="studentNo" name="studentNo" defaultValue={defaults.student_no ?? ''} />
-            <FieldError name="studentNo" errors={fe} />
-          </div>
+          {ozellikler.identity && (
+            <>
+            <div className="grid gap-2">
+              <Label htmlFor="nationalId">T.C. Kimlik No{nationalIdRequired && ' *'}</Label>
+              <Input
+                id="nationalId"
+                name="nationalId"
+                inputMode="numeric"
+                maxLength={11}
+                defaultValue={defaults.national_id ?? ''}
+                placeholder="11 haneli"
+                required={nationalIdRequired}
+              />
+              <FieldError name="nationalId" errors={fe} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="birthDate">Doğum tarihi</Label>
+              <Input id="birthDate" name="birthDate" type="date" defaultValue={defaults.birth_date ?? ''} />
+              <FieldError name="birthDate" errors={fe} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="gender">Cinsiyet</Label>
+              <Select name="gender" defaultValue={defaults.gender ?? ''} items={{ female: 'Kız', male: 'Erkek', other: 'Diğer' }}>
+                <SelectTrigger id="gender">
+                  <SelectValue placeholder="Seçin" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">Kız</SelectItem>
+                  <SelectItem value="male">Erkek</SelectItem>
+                  <SelectItem value="other">Diğer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            </>
+          )}
+          {ozellikler.studentNo && (
+            <div className="grid gap-2">
+              <Label htmlFor="studentNo">Öğrenci No</Label>
+              <Input id="studentNo" name="studentNo" defaultValue={defaults.student_no ?? ''} />
+              <FieldError name="studentNo" errors={fe} />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -184,37 +202,43 @@ export function OgrenciFormu({
             <Input id="email" name="email" type="email" defaultValue={defaults.email ?? ''} />
             <FieldError name="email" errors={fe} />
           </div>
-          {showSchoolField && (
+          {ozellikler.schoolInfo && (
+            <>
             <div className="grid gap-2">
               <Label htmlFor="schoolName">Okul</Label>
               <Input id="schoolName" name="schoolName" defaultValue={defaults.school_name ?? ''} />
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="gradeLevel">Sınıf / seviye</Label>
+              <Select name="gradeLevel" defaultValue={defaults.grade_level ?? ''} items={Object.fromEntries(GRADE_LEVELS.map((g) => [g, g]))}>
+                <SelectTrigger id="gradeLevel">
+                  <SelectValue placeholder="Seçin" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GRADE_LEVELS.map((g) => (
+                    <SelectItem key={g} value={g}>{g}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            </>
           )}
-          <div className="grid gap-2">
-            <Label htmlFor="gradeLevel">Sınıf / seviye</Label>
-            <Select name="gradeLevel" defaultValue={defaults.grade_level ?? ''} items={Object.fromEntries(GRADE_LEVELS.map((g) => [g, g]))}>
-              <SelectTrigger id="gradeLevel">
-                <SelectValue placeholder="Seçin" />
-              </SelectTrigger>
-              <SelectContent>
-                {GRADE_LEVELS.map((g) => (
-                  <SelectItem key={g} value={g}>{g}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="address">Adres</Label>
-            <Input id="address" name="address" defaultValue={defaults.address ?? ''} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="city">İl</Label>
-            <Input id="city" name="city" defaultValue={defaults.city ?? ''} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="district">İlçe</Label>
-            <Input id="district" name="district" defaultValue={defaults.district ?? ''} />
-          </div>
+          {ozellikler.address && (
+            <>
+            <div className="grid gap-2 sm:col-span-2">
+              <Label htmlFor="address">Adres</Label>
+              <Input id="address" name="address" defaultValue={defaults.address ?? ''} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="city">İl</Label>
+              <Input id="city" name="city" defaultValue={defaults.city ?? ''} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="district">İlçe</Label>
+              <Input id="district" name="district" defaultValue={defaults.district ?? ''} />
+            </div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -277,19 +301,21 @@ export function OgrenciFormu({
               </SelectContent>
             </Select>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="source">Nereden geldi?</Label>
-            <Select name="source" defaultValue={defaults.source ?? ''} items={Object.fromEntries(STUDENT_SOURCES.map((s) => [s, s]))}>
-              <SelectTrigger id="source">
-                <SelectValue placeholder="Seçin" />
-              </SelectTrigger>
-              <SelectContent>
-                {STUDENT_SOURCES.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {ozellikler.source && (
+            <div className="grid gap-2">
+              <Label htmlFor="source">Nereden geldi?</Label>
+              <Select name="source" defaultValue={defaults.source ?? ''} items={Object.fromEntries(STUDENT_SOURCES.map((s) => [s, s]))}>
+                <SelectTrigger id="source">
+                  <SelectValue placeholder="Seçin" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STUDENT_SOURCES.map((s) => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {branches.length > 1 && (
             <div className="grid gap-2">
               <Label htmlFor="branchId">Şube</Label>

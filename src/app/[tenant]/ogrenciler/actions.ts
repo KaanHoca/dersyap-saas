@@ -4,11 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
-import { moduleSetting } from '@/lib/modules/settings'
+import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
+import type { TenantContext } from '@/lib/auth/types'
+import { kimlikNoZorunlu } from './ozellikler'
 import { isValidTcKimlik } from '@/lib/validation/tc-kimlik'
 
 export type OgrenciFormState = {
@@ -108,6 +110,17 @@ function collectFieldErrors(error: z.ZodError): Record<string, string> {
   return fieldErrors
 }
 
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function ogrenciKolonlari<T extends Record<string, unknown>>(context: TenantContext, row: T) {
+  return ozellikKolonlari(context, row, {
+    'students.identity': ['national_id', 'birth_date', 'gender'],
+    'students.student_no': ['student_no'],
+    'students.school_info': ['school_name', 'grade_level'],
+    'students.address': ['address', 'city', 'district'],
+    'students.source': ['source'],
+  })
+}
+
 /** Yinelenen öğrenci numarası gibi kısıt ihlallerini kullanıcı diline çevirir. */
 function translateDbError(code: string | undefined, message: string): string {
   if (code === '23505' && message.includes('students_student_no_unique')) {
@@ -133,8 +146,8 @@ export async function ogrenciEkle(
     }
   }
 
-  const context = await requireTenantContext(tenantSlug)
-  if (moduleSetting<boolean>(context, 'students', 'require_national_id') && !parsed.data.nationalId) {
+  const context = await requireModuleContext(tenantSlug, 'students')
+  if (kimlikNoZorunlu(context) && !parsed.data.nationalId) {
     return { error: 'Formda eksik alanlar var.', fieldErrors: { nationalId: 'T.C. Kimlik No zorunlu.' } }
   }
   const supabase = await createClient()
@@ -152,23 +165,25 @@ export async function ogrenciEkle(
     .from('students')
     .insert({
       tenant_id: context.tenant.id,
-      branch_id: data.branchId ?? context.membership.branch_id,
-      student_no: data.studentNo,
       first_name: data.firstName,
       last_name: data.lastName,
-      national_id: data.nationalId,
-      birth_date: data.birthDate,
-      gender: data.gender,
-      phone: normalizePhone(data.phone),
-      email: data.email,
-      school_name: data.schoolName,
-      grade_level: data.gradeLevel,
-      address: data.address,
-      city: data.city,
-      district: data.district,
       status: data.status,
-      source: data.source,
-      notes: data.notes,
+      ...ogrenciKolonlari(context, {
+        branch_id: data.branchId ?? context.membership.branch_id,
+        student_no: data.studentNo,
+        national_id: data.nationalId,
+        birth_date: data.birthDate,
+        gender: data.gender,
+        phone: normalizePhone(data.phone),
+        email: data.email,
+        school_name: data.schoolName,
+        grade_level: data.gradeLevel,
+        address: data.address,
+        city: data.city,
+        district: data.district,
+        source: data.source,
+        notes: data.notes,
+      }),
     })
     .select('id')
     .single()
@@ -179,7 +194,7 @@ export async function ogrenciEkle(
   }
 
   // Veli adı girildiyse veli kaydını ve ilişkiyi de oluştur.
-  if (data.guardianFirstName && data.guardianLastName) {
+  if (hasFeature(context, 'students.guardians') && data.guardianFirstName && data.guardianLastName) {
     const { data: guardian, error: guardianError } = await supabase
       .from('guardians')
       .insert({
@@ -226,11 +241,11 @@ export async function ogrenciGuncelle(
     }
   }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'students')
   if (!hasPermission(context, 'students.student.update')) {
     return { error: 'Bu işlem için yetkiniz yok.' }
   }
-  if (moduleSetting<boolean>(context, 'students', 'require_national_id') && !parsed.data.nationalId) {
+  if (kimlikNoZorunlu(context) && !parsed.data.nationalId) {
     return { error: 'Formda eksik alanlar var.', fieldErrors: { nationalId: 'T.C. Kimlik No zorunlu.' } }
   }
   const supabase = await createClient()
@@ -249,7 +264,7 @@ export async function ogrenciGuncelle(
 
   const { error } = await supabase
     .from('students')
-    .update({
+    .update(ogrenciKolonlari(context, {
       branch_id: data.branchId,
       student_no: data.studentNo,
       first_name: data.firstName,
@@ -267,7 +282,7 @@ export async function ogrenciGuncelle(
       status: data.status,
       source: data.source,
       notes: data.notes,
-    })
+    }))
     .eq('id', ogrenciId)
     .eq('tenant_id', context.tenant.id)
 
@@ -287,7 +302,7 @@ export async function ogrenciGuncelle(
  * verisini de siler.
  */
 export async function ogrenciArsivle(tenantSlug: string, ogrenciId: string) {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'students')
   if (!hasPermission(context, 'students.student.delete')) {
     return { error: 'Bu işlem için yetkiniz yok.' }
   }

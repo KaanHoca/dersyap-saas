@@ -60,4 +60,6 @@ export type TenantContext = {
     category: string
     settings: Record<string, unknown>
   }>
+  /** Etkin özellikler ("modül.anahtar"); bkz. src/lib/modules/features.ts */
+  features: string[]
 }

@@ -7,7 +7,8 @@ import { Plus, X } from 'lucide-react'
 
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
-import { modulDegistir, eklentiDegistir } from '../actions'
+import { ButtonLink } from '@/components/ui/button-link'
+import { eklentiKaldir, modulDegistir } from '../actions'
 
 export type ModulDurum = {
   code: string
@@ -25,7 +26,8 @@ export type ModulDurum = {
  * Modülün hak durumuna göre doğru kontrolü gösterir:
  * - Çekirdek: her zaman açık (kilitli anahtar)
  * - Kapsamda (dahil/eklenti-ekli/deneme): aç-kapa anahtarı
- * - Kapsam dışı eklenti: "Ekle" düğmesi; eklendikten sonra anahtar + "Kaldır"
+ * - Kapsam dışı eklenti: "Ekle" → eklenti seçili olarak satın alma akışına;
+ *   satın alındıktan sonra anahtar + "Kaldır"
  */
 export function ModulKontrol({
   tenantSlug,
@@ -52,13 +54,13 @@ export function ModulKontrol({
     })
   }
 
-  function eklentiyiDegistir(add: boolean) {
+  function eklentiyiKaldir() {
     startTransition(async () => {
-      const r = await eklentiDegistir(tenantSlug, durum.code, add)
+      const r = await eklentiKaldir(tenantSlug, durum.code)
       if (r.error) {
         toast.error(r.error)
       } else {
-        toast.success(add ? 'Eklenti eklendi.' : 'Eklenti kaldırıldı.')
+        toast.success('Eklenti kaldırıldı.')
         router.refresh()
       }
     })
@@ -69,13 +71,13 @@ export function ModulKontrol({
     return <Switch checked disabled aria-label="Çekirdek modül" />
   }
 
-  // Kapsam dışı eklenti: satın al / ekle
+  // Kapsam dışı eklenti: satın alma akışına yönlendir
   if (durum.isAddon && !durum.entitled && !durum.added) {
     return (
-      <Button size="sm" variant="outline" disabled={isPending} onClick={() => eklentiyiDegistir(true)}>
+      <ButtonLink href={`/${tenantSlug}/satin-al?eklenti=${durum.code}`} size="sm" variant="outline">
         <Plus className="size-4" />
         Ekle
-      </Button>
+      </ButtonLink>
     )
   }
 
@@ -88,7 +90,7 @@ export function ModulKontrol({
           variant="ghost"
           className="text-muted-foreground hover:text-destructive"
           disabled={isPending}
-          onClick={() => eklentiyiDegistir(false)}
+          onClick={eklentiyiKaldir}
           aria-label="Eklentiyi kaldır"
           title="Eklentiyi kaldır"
         >

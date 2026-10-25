@@ -10,7 +10,7 @@ import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AyarlarNav } from '../ayarlar-nav'
 import { ModulKontrol, type ModulDurum } from './modul-kontrol'
-import { ModulAyarDialog } from './modul-ayar-dialog'
+import { ModulAyarDialog, type OzellikSecimi } from './modul-ayar-dialog'
 import { hasModuleSettings } from '@/lib/modules/settings'
 import { PlanSecici, type PlanKarti } from './plan-secici'
 
@@ -62,6 +62,7 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
   const [
     modulesRes,
     tenantModulesRes,
+    featuresRes,
     plansRes,
     planModulesRes,
     addonsRes,
@@ -71,7 +72,8 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
     branchesCount,
   ] = await Promise.all([
     supabase.from('modules').select('code, name, description, icon, is_core, is_addon, monthly_price, depends_on, sort_order').eq('is_active', true).order('sort_order'),
-    supabase.from('tenant_modules').select('module_code, is_enabled, settings').eq('tenant_id', tenantId),
+    supabase.from('tenant_modules').select('module_code, is_enabled, settings, features').eq('tenant_id', tenantId),
+    supabase.from('module_features').select('module_code, key, name, description, default_enabled, depends_on, requires_modules').order('sort_order'),
     supabase.from('plans').select('code, name, description, monthly_price, yearly_price, max_students, max_branches, max_staff, sort_order').eq('is_active', true).eq('is_public', true).order('sort_order'),
     supabase.from('plan_modules').select('plan_code, module_code'),
     supabase.from('tenant_addons').select('module_code').eq('tenant_id', tenantId),
@@ -85,12 +87,15 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
   const settingsByCode = new Map(
     (tenantModulesRes.data ?? []).map((t) => [t.module_code, (t.settings ?? {}) as Record<string, unknown>]),
   )
-  const enabledSet = new Set(
-    (tenantModulesRes.data ?? []).filter((t) => t.is_enabled).map((t) => t.module_code),
+  const storedFeaturesByCode = new Map(
+    (tenantModulesRes.data ?? []).map((t) => [t.module_code, (t.features ?? {}) as Record<string, unknown>]),
   )
+  // Etkin = açık ve hak edilmiş; bağlam bunu veritabanında çözülmüş getiriyor.
+  const enabledSet = new Set(context.modules.map((m) => m.code))
   const addedSet = new Set((addonsRes.data ?? []).map((a) => a.module_code))
   const status = tenantRes.data?.status ?? 'active'
-  const isTrial = status === 'trial'
+  // Süresi dolmuş deneme "deneme" sayılmaz: hak çözümü de böyle davranıyor.
+  const isTrial = status === 'trial' && (context.tenant.trial_days_left ?? 0) > 0
   const currentPlanCode = tenantRes.data?.plan_code ?? 'baslangic'
 
   // Plan -> modül kodları eşlemesi
@@ -101,6 +106,23 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
   }
   const currentPlanModules = planModulesByPlan.get(currentPlanCode) ?? new Set<string>()
   const moduleNameByCode = new Map(modules.map((m) => [m.code, m.name]))
+
+  // Modül → özellik seçimleri (kayıtlı değer, yoksa katalog varsayılanı).
+  function ozelliklerFor(code: string): OzellikSecimi[] {
+    const stored = storedFeaturesByCode.get(code) ?? {}
+    return (featuresRes.data ?? [])
+      .filter((f) => f.module_code === code)
+      .map((f) => ({
+        key: f.key,
+        name: f.name,
+        description: f.description,
+        enabled: typeof stored[f.key] === 'boolean' ? (stored[f.key] as boolean) : f.default_enabled,
+        dependsOn: f.depends_on,
+        missingModules: f.requires_modules
+          .filter((r) => !enabledSet.has(r))
+          .map((r) => moduleNameByCode.get(r) ?? r),
+      }))
+  }
 
   // Plan kartları için modül adları
   const planCards: PlanKarti[] = (plansRes.data ?? []).map((p) => ({
@@ -147,6 +169,7 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
     const Icon = iconFor(m.icon)
     const durum = durumFor(m)
     const inPlan = currentPlanModules.has(m.code)
+    const ozellikler = ozelliklerFor(m.code)
     return (
       <Card>
         <CardContent className="flex items-center gap-4 p-4">
@@ -175,12 +198,13 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
               <p className="mt-0.5 text-xs text-muted-foreground">{m.description}</p>
             )}
           </div>
-          {durum.enabled && hasModuleSettings(m.code) && (
+          {durum.enabled && (hasModuleSettings(m.code) || ozellikler.length > 0) && (
             <ModulAyarDialog
               tenantSlug={slug}
               moduleCode={m.code}
               moduleName={m.name}
               current={settingsByCode.get(m.code) ?? {}}
+              features={ozellikler}
             />
           )}
           <ModulKontrol tenantSlug={slug} durum={durum} />

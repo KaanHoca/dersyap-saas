@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 
 import type { TenantContext } from '@/lib/auth/types'
+import type { FeatureCode } from '@/lib/modules/features'
 
 export type NavItem = {
   label: string
@@ -36,6 +37,8 @@ export type NavItem = {
   permissions?: string[]
   /** Kurum tipine göre değişen etiket için terminoloji anahtarı. */
   termKey?: keyof TenantContext['terminology']
+  /** Bu özellik kapalıysa menüde görünmez. */
+  feature?: FeatureCode
 }
 
 export type ModuleDefinition = {
@@ -82,6 +85,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         path: '/veliler',
         icon: UserRound,
         permissions: ['students.guardian.read'],
+        feature: 'students.guardians',
       },
     ],
   },
@@ -108,12 +112,14 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         path: '/branslar',
         icon: Library,
         permissions: ['academics.subject.manage'],
+        feature: 'academics.subjects',
       },
       {
         label: 'Derslikler',
         path: '/derslikler',
         icon: Building2,
         permissions: ['academics.classroom.manage'],
+        feature: 'academics.classrooms',
       },
     ],
   },
@@ -133,6 +139,7 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
         path: '/yoklama',
         icon: ClipboardCheck,
         permissions: ['scheduling.attendance.read', 'scheduling.attendance.record'],
+        feature: 'scheduling.attendance',
       },
     ],
   },
@@ -298,21 +305,24 @@ export type NavGroup = {
 /**
  * Kullanıcının göreceği menüyü üretir.
  *
- * İki filtre uygulanır: modül kurumda açık mı, kullanıcının o ekran için izni
- * var mı. İkisi de sağlanmayan hiçbir bağlantı menüde görünmez — kullanıcıya
+ * Üç filtre uygulanır: modül kurumda açık mı, ekranın bağlı olduğu özellik
+ * açık mı, kullanıcının o ekran için izni var mı. Biri sağlanmayan hiçbir
+ * bağlantı menüde görünmez — kullanıcıya
  * tıklayınca "yetkiniz yok" diyen bir menü göstermek kötü bir deneyim.
  */
 export function buildNavigation(context: TenantContext): NavGroup[] {
   const enabledModules = new Set(context.modules.map((module) => module.code))
   const permissions = new Set(context.permissions)
+  const features = new Set<string>(context.features)
 
   return MODULE_REGISTRY.filter((module) => enabledModules.has(module.code))
     .map((module) => {
       const items = module.items
         .filter(
           (item) =>
-            !item.permissions ||
-            item.permissions.some((permission) => permissions.has(permission)),
+            (!item.feature || features.has(item.feature)) &&
+            (!item.permissions ||
+              item.permissions.some((permission) => permissions.has(permission))),
         )
         .map((item) => ({
           ...item,

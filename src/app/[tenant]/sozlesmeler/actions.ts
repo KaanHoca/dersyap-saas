@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { getCurrentUser, requireTenantContext } from '@/lib/auth/tenant-context'
+import { getCurrentUser, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type SozlesmeFormState = {
@@ -61,7 +61,7 @@ export async function sozlesmeOlustur(
     return { error: 'İndirim tutardan büyük olamaz.', fieldErrors: { discountAmount: 'İndirim tutardan büyük olamaz.' } }
   }
 
-  await requireTenantContext(tenantSlug)
+  await requireModuleContext(tenantSlug, 'finance')
   const supabase = await createClient()
 
   const { data, error } = await supabase.rpc('create_fee_contract', {
@@ -117,7 +117,7 @@ export async function tahsilatEkle(
     return { error: 'Formu kontrol edin.', fieldErrors: out }
   }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'finance')
   const supabase = await createClient()
 
   const { error } = await supabase.from('payments').insert({

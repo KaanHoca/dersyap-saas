@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 export type OdevFormState = {
@@ -57,7 +57,7 @@ function toRow(d: z.infer<typeof schema>) {
 export async function odevEkle(tenantSlug: string, _p: OdevFormState, fd: FormData): Promise<OdevFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'homework')
   if (!hasPermission(context, 'homework.assignment.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('assignments').insert({
@@ -76,7 +76,7 @@ export async function odevEkle(tenantSlug: string, _p: OdevFormState, fd: FormDa
 export async function odevGuncelle(tenantSlug: string, odevId: string, _p: OdevFormState, fd: FormData): Promise<OdevFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'homework')
   if (!hasPermission(context, 'homework.assignment.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase
@@ -90,7 +90,7 @@ export async function odevGuncelle(tenantSlug: string, odevId: string, _p: OdevF
 }
 
 export async function odevSil(tenantSlug: string, odevId: string): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'homework')
   if (!hasPermission(context, 'homework.assignment.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase

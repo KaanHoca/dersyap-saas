@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 
 const schema = z.object({
@@ -21,7 +21,7 @@ export async function oranKaydet(
   const parsed = schema.safeParse({ staffId, rateType, amount })
   if (!parsed.success) return { error: 'Geçersiz değer.' }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'payroll')
   if (!hasPermission(context, 'payroll.rate.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
 

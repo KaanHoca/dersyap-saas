@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireTenantContext } from '@/lib/auth/tenant-context'
+import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { computeNet } from '@/lib/exams'
 
@@ -54,7 +54,7 @@ export async function sinavEkle(tenantSlug: string, _p: SinavFormState, fd: Form
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'performance')
   const supabase = await createClient()
   const d = parsed.data
   const { data, error } = await supabase.from('exams').insert({
@@ -116,7 +116,7 @@ export async function sonuclariKaydet(
   penalty: number,
   marksJson: string,
 ): Promise<{ error?: string; success?: boolean; saved?: number }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'performance')
   const supabase = await createClient()
 
   let marks: Array<z.infer<typeof resultSchema>>

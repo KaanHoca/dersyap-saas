@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { moduleSetting } from '@/lib/modules/settings'
@@ -70,7 +70,7 @@ export async function adayEkle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'crm')
   if (!hasPermission(context, 'crm.lead.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
   if (moduleSetting<boolean>(context, 'crm', 'require_phone') && !parsed.data.phone) {
@@ -101,7 +101,7 @@ export async function adayGuncelle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'crm')
   if (!hasPermission(context, 'crm.lead.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
 
   if (moduleSetting<boolean>(context, 'crm', 'require_phone') && !parsed.data.phone) {
@@ -126,7 +126,7 @@ export async function adayDurumGuncelle(
   adayId: string,
   status: string,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'crm')
   if (!hasPermission(context, 'crm.lead.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
 
@@ -145,7 +145,7 @@ export async function adaySil(
   tenantSlug: string,
   adayId: string,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'crm')
   if (!hasPermission(context, 'crm.lead.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
 
@@ -164,7 +164,7 @@ export async function adayDonustur(
   tenantSlug: string,
   adayId: string,
 ): Promise<{ error?: string; success?: boolean; studentId?: string }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'crm')
   if (!hasPermission(context, 'crm.lead.convert')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
 

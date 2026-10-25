@@ -1,0 +1,96 @@
+import type { TenantContext } from '@/lib/auth/types'
+
+/**
+ * Özellik katmanı: modül → özellik → ayar.
+ *
+ * Bir modülün içinde kurumun açıp kapatabildiği alt yetenekler. Katalog
+ * (ad, açıklama, varsayılan, bağımlılık, plan) veritabanındaki
+ * `module_features` tablosunda; burası yalnızca kodun başvurduğu anahtarları
+ * tipli tutar ki yazım hatası derlemede yakalansın.
+ *
+ * Hangi özelliğin etkin olduğunu veritabanı çözer (modül açık mı, plan
+ * kapsıyor mu, bağımlılıklar açık mı) ve `context.features` olarak taşır.
+ *
+ * Yeni özellik eklemek:
+ *   1. Migration'da module_features'a bir satır.
+ *   2. Buraya anahtarı ekle.
+ *   3. İlgili ekranda/aksiyonda hasFeature() ile koşulla.
+ */
+export const FEATURES = [
+  'students.guardians',
+  'students.guardian_details',
+  'students.identity',
+  'students.student_no',
+  'students.school_info',
+  'students.address',
+  'students.source',
+
+  'academics.subjects',
+  'academics.classrooms',
+  'academics.teacher_assignment',
+  'academics.capacity',
+  'academics.group_dates',
+  'academics.course_fee',
+
+  'scheduling.attendance',
+  'scheduling.attendance_extended',
+
+  'finance.installments',
+  'finance.discounts',
+  'finance.payment_details',
+  'finance.overdue_tracking',
+
+  'hr.identity',
+  'hr.employment',
+
+  'crm.assignment',
+  'crm.follow_up',
+  'crm.conversion',
+
+  'homework.subject_link',
+  'homework.overdue_badge',
+
+  'performance.penalty',
+  'performance.ranking',
+
+  'mock_exams.penalty',
+  'mock_exams.ranking',
+
+  'transport.driver_info',
+  'transport.pickup_details',
+
+  'library.catalog_details',
+  'library.loan_limit',
+
+  'guidance.counselor',
+
+  'payroll.rate_types',
+] as const
+
+export type FeatureCode = (typeof FEATURES)[number]
+
+/** Özellik etkin mi? Modülü kapalıysa özellik de kapalı sayılır. */
+export function hasFeature(context: TenantContext, feature: FeatureCode): boolean {
+  return context.features.includes(feature)
+}
+
+/**
+ * Yazılacak satırdan kapalı özelliklere ait kolonları çıkarır.
+ *
+ * Kapalı özelliğin alanı formda yoktur; güncellemede o kolonu null yazmak
+ * mevcut veriyi silerdi. Özellik kapanınca veri gizlenir, silinmez — bu
+ * yüzden insert ve update satırları her zaman buradan geçer.
+ */
+export function ozellikKolonlari<T extends Record<string, unknown>>(
+  context: TenantContext,
+  row: T,
+  map: Partial<Record<FeatureCode, ReadonlyArray<keyof T>>>,
+): Partial<T> {
+  const out: Partial<T> = { ...row }
+  for (const [feature, columns] of Object.entries(map) as [FeatureCode, ReadonlyArray<keyof T>][]) {
+    if (!hasFeature(context, feature)) {
+      for (const column of columns) delete out[column]
+    }
+  }
+  return out
+}

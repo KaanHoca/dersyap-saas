@@ -1,4 +1,5 @@
 import type { TenantContext } from '@/lib/auth/types'
+import type { FeatureCode } from '@/lib/modules/features'
 
 /**
  * Modül kişiselleştirme çerçevesi.
@@ -10,6 +11,11 @@ import type { TenantContext } from '@/lib/auth/types'
  * ekranlar/aksiyonlar `moduleSetting()` ile değeri okuyup davranışı ayarlar.
  *
  * Yeni ayar eklemek = buraya bir satır + ilgili ekranda moduleSetting() okuması.
+ *
+ * Bir ekran parçasını göster/gizle türü seçimler ayar değil özelliktir
+ * (src/lib/modules/features.ts). Ayar, açık bir özelliğin nasıl davranacağını
+ * belirler; bağlı olduğu özellik `feature` ile belirtilir ve o özellik
+ * kapalıyken ayar gösterilmez.
  */
 
 export type SettingType = 'boolean' | 'select' | 'number' | 'text'
@@ -25,14 +31,14 @@ export type SettingDef = {
   /** number için sınırlar */
   min?: number
   max?: number
+  /** Bu ayar yalnızca bu özellik açıkken anlamlı. */
+  feature?: FeatureCode
 }
 
 export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
   students: [
-    { key: 'require_national_id', type: 'boolean', default: false,
+    { key: 'require_national_id', type: 'boolean', default: false, feature: 'students.identity',
       label: 'T.C. Kimlik No zorunlu', description: 'Öğrenci kaydında kimlik numarası boş bırakılamaz.' },
-    { key: 'show_school_field', type: 'boolean', default: true,
-      label: 'Okul bilgisi alanı', description: 'Öğrenci formunda "Okul" alanını göster.' },
     { key: 'default_student_status', type: 'select', default: 'active',
       label: 'Varsayılan öğrenci durumu', description: 'Yeni kayıtta seçili gelecek durum.',
       options: [
@@ -41,24 +47,22 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       ] },
   ],
   hr: [
-    { key: 'require_national_id', type: 'boolean', default: false,
+    { key: 'require_national_id', type: 'boolean', default: false, feature: 'hr.identity',
       label: 'T.C. Kimlik No zorunlu', description: 'Personel kaydında kimlik numarası boş bırakılamaz.' },
   ],
   academics: [
-    { key: 'default_group_capacity', type: 'number', default: 20, min: 1, max: 500,
+    { key: 'default_group_capacity', type: 'number', default: 20, min: 1, max: 500, feature: 'academics.capacity',
       label: 'Varsayılan kontenjan', description: 'Yeni sınıf/grup oluştururken öntanımlı kontenjan.' },
   ],
   crm: [
     { key: 'require_phone', type: 'boolean', default: false,
       label: 'Telefon zorunlu', description: 'Aday kaydında telefon boş bırakılamaz.' },
-    { key: 'default_next_action_days', type: 'number', default: 3, min: 0, max: 90,
+    { key: 'default_next_action_days', type: 'number', default: 3, min: 0, max: 90, feature: 'crm.follow_up',
       label: 'Sonraki aksiyon (gün)', description: 'Yeni adayda sonraki aksiyon tarihi öntanımı (bugünden itibaren).' },
   ],
   homework: [
     { key: 'default_due_days', type: 'number', default: 7, min: 0, max: 180,
       label: 'Varsayılan teslim süresi (gün)', description: 'Yeni ödevde teslim tarihi öntanımı.' },
-    { key: 'show_overdue_badge', type: 'boolean', default: true,
-      label: 'Gecikme rozeti', description: 'Teslim tarihi geçen ödevlerde "Gecikti" rozeti göster.' },
   ],
   mock_exams: [
     { key: 'default_exam_type', type: 'select', default: 'tyt',
@@ -70,7 +74,7 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
         { value: 'lgs', label: 'LGS' },
         { value: 'practice', label: 'Genel Deneme' },
       ] },
-    { key: 'default_penalty', type: 'number', default: 4, min: 1, max: 100,
+    { key: 'default_penalty', type: 'number', default: 4, min: 1, max: 100, feature: 'mock_exams.penalty',
       label: 'Varsayılan yanlış cezası', description: 'Yeni denemede net hesabında yanlış bölme katsayısı.' },
   ],
   transport: [
@@ -85,7 +89,7 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
   library: [
     { key: 'default_loan_days', type: 'number', default: 14, min: 1, max: 365,
       label: 'Varsayılan ödünç süresi (gün)', description: 'Ödünç verirken son teslim tarihi öntanımı.' },
-    { key: 'max_active_loans', type: 'number', default: 3, min: 1, max: 50,
+    { key: 'max_active_loans', type: 'number', default: 3, min: 1, max: 50, feature: 'library.loan_limit',
       label: 'Öğrenci başına aktif ödünç', description: 'Bir öğrenci aynı anda en fazla kaç kitap alabilir.' },
   ],
   guidance: [
@@ -99,7 +103,7 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       ] },
   ],
   payroll: [
-    { key: 'default_rate_type', type: 'select', default: 'per_session',
+    { key: 'default_rate_type', type: 'select', default: 'per_session', feature: 'payroll.rate_types',
       label: 'Varsayılan ücret türü',
       options: [
         { value: 'per_session', label: 'Ders başı' },

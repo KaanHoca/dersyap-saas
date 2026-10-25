@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
+import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { istanbulDateKey } from '@/lib/schedule'
 import { moduleSetting } from '@/lib/modules/settings'
@@ -59,7 +59,7 @@ function toRow(d: z.infer<typeof schema>) {
 export async function kitapEkle(tenantSlug: string, _p: KitapFormState, fd: FormData): Promise<KitapFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'library')
   if (!hasPermission(context, 'library.book.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('library_books').insert({
@@ -78,7 +78,7 @@ export async function kitapEkle(tenantSlug: string, _p: KitapFormState, fd: Form
 export async function kitapGuncelle(tenantSlug: string, kitapId: string, _p: KitapFormState, fd: FormData): Promise<KitapFormState> {
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'library')
   if (!hasPermission(context, 'library.book.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('library_books').update(toRow(parsed.data))
@@ -89,7 +89,7 @@ export async function kitapGuncelle(tenantSlug: string, kitapId: string, _p: Kit
 }
 
 export async function kitapSil(tenantSlug: string, kitapId: string): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'library')
   if (!hasPermission(context, 'library.book.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('library_books').update({ deleted_at: new Date().toISOString() })
@@ -105,7 +105,7 @@ export async function oduncVer(
   studentId: string,
   dueAt: string | null,
 ): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'library')
   if (!hasPermission(context, 'library.loan.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
 
@@ -143,7 +143,7 @@ export async function oduncVer(
 }
 
 export async function iadeAl(tenantSlug: string, loanId: string): Promise<{ error?: string; success?: boolean }> {
-  const context = await requireTenantContext(tenantSlug)
+  const context = await requireModuleContext(tenantSlug, 'library')
   if (!hasPermission(context, 'library.loan.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   const supabase = await createClient()
   const { error } = await supabase.from('library_loans')
