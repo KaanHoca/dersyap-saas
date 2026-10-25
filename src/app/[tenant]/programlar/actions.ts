@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
+import { ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type ProgramFormState = {
@@ -68,9 +70,9 @@ function translateDbError(code: string | undefined, message: string): string {
   return 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
 }
 
-function toRow(data: z.infer<typeof schema>, tenantId: string) {
-  return {
-    tenant_id: tenantId,
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function toRow(context: TenantContext, data: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     subject_id: data.subjectId,
     name: data.name,
     code: data.code,
@@ -80,7 +82,10 @@ function toRow(data: z.infer<typeof schema>, tenantId: string) {
     total_sessions: data.totalSessions,
     session_minutes: data.sessionMinutes,
     default_fee: data.defaultFee,
-  }
+  }, {
+    'academics.subjects': ['subject_id'],
+    'academics.course_fee': ['default_fee'],
+  })
 }
 
 export async function programEkle(
@@ -96,7 +101,9 @@ export async function programEkle(
   const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
-  const { error } = await supabase.from('courses').insert(toRow(parsed.data, context.tenant.id))
+  const { error } = await supabase
+    .from('courses')
+    .insert({ tenant_id: context.tenant.id, ...toRow(context, parsed.data) })
   if (error) return { error: translateDbError(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/programlar`)
@@ -117,12 +124,11 @@ export async function programGuncelle(
   const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
-  const row = toRow(parsed.data, context.tenant.id)
-  // tenant_id güncellemede değişmez; çıkar.
-  // tenant_id güncellemede gönderilmez; destructuring ile ayrılıyor.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { tenant_id: _omit, ...updateRow } = row
-  const { error } = await supabase.from('courses').update(updateRow).eq('id', programId)
+  const { error } = await supabase
+    .from('courses')
+    .update(toRow(context, parsed.data))
+    .eq('id', programId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: translateDbError(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/programlar`)
@@ -133,11 +139,13 @@ export async function programPasiflestir(
   tenantSlug: string,
   programId: string,
 ): Promise<ProgramFormState> {
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
   const { error } = await supabase
     .from('courses')
     .update({ is_active: false })
     .eq('id', programId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: translateDbError(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/programlar`)

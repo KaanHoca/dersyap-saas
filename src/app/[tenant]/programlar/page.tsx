@@ -10,6 +10,7 @@ import {
 } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency } from '@/lib/format'
+import { hasFeature } from '@/lib/modules/features'
 import { ProgramDialog } from './program-dialog'
 import { ProgramPasiflestir } from './program-pasiflestir'
 
@@ -64,6 +65,8 @@ export default async function ProgramlarPage({
     group_count:
       (p.class_groups as unknown as Array<{ count: number }>)?.[0]?.count ?? 0,
   }))
+  const brans = hasFeature(context, 'academics.subjects')
+  const ucret = hasFeature(context, 'academics.course_fee')
   const subjects = subjectsRes.data ?? []
 
   const courseTerm = term(context, 'course', 'Program')
@@ -83,6 +86,8 @@ export default async function ProgramlarPage({
         <ProgramDialog
           tenantSlug={slug}
           subjects={subjects}
+          showSubject={brans}
+          showFee={ucret}
           courseTerm={courseTerm}
           subjectTerm={subjectTerm}
         />
@@ -101,6 +106,8 @@ export default async function ProgramlarPage({
           <ProgramDialog
             tenantSlug={slug}
             subjects={subjects}
+            showSubject={brans}
+            showFee={ucret}
             courseTerm={courseTerm}
             subjectTerm={subjectTerm}
           />
@@ -119,7 +126,7 @@ export default async function ProgramlarPage({
                   <div>
                     <CardTitle className="text-base">{p.name}</CardTitle>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {[p.subjects?.name, p.level].filter(Boolean).join(' · ') || '—'}
+                      {[brans && p.subjects?.name, p.level].filter(Boolean).join(' · ') || '—'}
                     </p>
                   </div>
                 </div>
@@ -127,6 +134,8 @@ export default async function ProgramlarPage({
                   <ProgramDialog
                     tenantSlug={slug}
                     subjects={subjects}
+                    showSubject={brans}
+                    showFee={ucret}
                     program={p}
                     courseTerm={courseTerm}
                     subjectTerm={subjectTerm}
@@ -143,7 +152,7 @@ export default async function ProgramlarPage({
                     {p.total_sessions ? ` × ${p.total_sessions}` : ''}
                   </span>
                 )}
-                {p.default_fee != null && (
+                {ucret && p.default_fee != null && (
                   <span className="inline-flex items-center gap-1.5">
                     <Wallet className="size-3.5" />
                     {formatCurrency(p.default_fee, currency)}

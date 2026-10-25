@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { AlertCircle, Loader2, Pencil, Plus } from 'lucide-react'
 
 import { grupEkle, grupGuncelle, type GrupFormState } from './actions'
+import type { GrupFormOzellikleri } from './secenekler'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -54,6 +55,7 @@ export function GrupDialog({
   courseTerm,
   trigger,
   defaultCapacity,
+  ozellikler,
 }: {
   tenantSlug: string
   courses: Option[]
@@ -65,6 +67,8 @@ export function GrupDialog({
   courseTerm: string
   trigger?: 'button' | 'icon'
   defaultCapacity?: number
+  /** Kurumda açık alan grupları; kapalı olanın alanı formda yer almaz. */
+  ozellikler: GrupFormOzellikleri
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -156,50 +160,64 @@ export function GrupDialog({
             {err('courseId')}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="g-teacher">Öğretmen</Label>
-              <Select name="teacherId" defaultValue={group?.primary_teacher_id ?? ''} items={optMap(teachers)}>
-                <SelectTrigger id="g-teacher">
-                  <SelectValue placeholder={teachers.length ? 'Seçin' : 'Personel yok'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {teachers.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {(ozellikler.teacher || ozellikler.classroom) && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {ozellikler.teacher && (
+                <div className="grid gap-2">
+                  <Label htmlFor="g-teacher">Öğretmen</Label>
+                  <Select name="teacherId" defaultValue={group?.primary_teacher_id ?? ''} items={optMap(teachers)}>
+                    <SelectTrigger id="g-teacher">
+                      <SelectValue placeholder={teachers.length ? 'Seçin' : 'Personel yok'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teachers.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {ozellikler.classroom && (
+                <div className="grid gap-2">
+                  <Label htmlFor="g-room">Derslik</Label>
+                  <Select name="classroomId" defaultValue={group?.classroom_id ?? ''} items={optMap(classrooms)}>
+                    <SelectTrigger id="g-room">
+                      <SelectValue placeholder={classrooms.length ? 'Seçin' : 'Derslik yok'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classrooms.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="g-room">Derslik</Label>
-              <Select name="classroomId" defaultValue={group?.classroom_id ?? ''} items={optMap(classrooms)}>
-                <SelectTrigger id="g-room">
-                  <SelectValue placeholder={classrooms.length ? 'Seçin' : 'Derslik yok'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {classrooms.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          )}
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="grid gap-2">
-              <Label htmlFor="g-start">Başlangıç</Label>
-              <Input id="g-start" name="startDate" type="date" defaultValue={group?.start_date ?? ''} />
+          {(ozellikler.dates || ozellikler.capacity) && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              {ozellikler.dates && (
+                <>
+                <div className="grid gap-2">
+                  <Label htmlFor="g-start">Başlangıç</Label>
+                  <Input id="g-start" name="startDate" type="date" defaultValue={group?.start_date ?? ''} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="g-end">Bitiş</Label>
+                  <Input id="g-end" name="endDate" type="date" defaultValue={group?.end_date ?? ''} />
+                  {err('endDate')}
+                </div>
+                </>
+              )}
+              {ozellikler.capacity && (
+                <div className="grid gap-2">
+                  <Label htmlFor="g-cap">Kapasite</Label>
+                  <Input id="g-cap" name="capacity" type="number" inputMode="numeric" min={1} defaultValue={group?.capacity ?? defaultCapacity ?? ''} />
+                </div>
+              )}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="g-end">Bitiş</Label>
-              <Input id="g-end" name="endDate" type="date" defaultValue={group?.end_date ?? ''} />
-              {err('endDate')}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="g-cap">Kapasite</Label>
-              <Input id="g-cap" name="capacity" type="number" inputMode="numeric" min={1} defaultValue={group?.capacity ?? defaultCapacity ?? ''} />
-            </div>
-          </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">

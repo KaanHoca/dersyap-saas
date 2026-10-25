@@ -14,11 +14,12 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { ButtonLink } from '@/components/ui/button-link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { hasPermission, requireTenantContext, term } from '@/lib/auth/tenant-context'
+import { hasPermission, isModuleEnabled, requireTenantContext, term } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { classGroupStatusMeta } from '@/lib/students'
 import { cn } from '@/lib/utils'
+import { grupFormOzellikleri, grupFormSecenekleri } from '../secenekler'
 import { GrupDialog } from '../grup-dialog'
 import { GrupArsivle } from './grup-arsivle'
 import { OgrenciEkle } from './ogrenci-ekle'
@@ -28,21 +29,6 @@ function initials(name: string | null): string {
   const p = (name ?? '').trim().split(/\s+/).filter(Boolean)
   if (!p.length) return '?'
   return ((p[0]![0] ?? '') + (p.length > 1 ? p[p.length - 1]![0] : '')).toLocaleUpperCase('tr-TR')
-}
-
-async function loadOptions(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string) {
-  const [courses, teachers, classrooms, branches] = await Promise.all([
-    supabase.from('courses').select('id, name').eq('tenant_id', tenantId).eq('is_active', true).order('name'),
-    supabase.from('staff').select('id, full_name').eq('tenant_id', tenantId).eq('staff_type', 'teacher').is('deleted_at', null).order('full_name'),
-    supabase.from('classrooms').select('id, name').eq('tenant_id', tenantId).eq('is_active', true).order('name'),
-    supabase.from('branches').select('id, name').eq('tenant_id', tenantId).is('deleted_at', null).eq('is_active', true).order('name'),
-  ])
-  return {
-    courses: courses.data ?? [],
-    teachers: (teachers.data ?? []).map((t) => ({ id: t.id, name: t.full_name ?? '—' })),
-    classrooms: classrooms.data ?? [],
-    branches: branches.data ?? [],
-  }
 }
 
 export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gruplar/[grupId]'>) {
@@ -92,10 +78,11 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
   const courseTerm = term(context, 'course', 'Program')
   const studentTerm = term(context, 'student', 'Öğrenci')
   const meta = classGroupStatusMeta(group.status)
-  const options = canManage ? await loadOptions(supabase, context.tenant.id) : null
+  const options = canManage ? await grupFormSecenekleri(supabase, context) : null
+  const oz = grupFormOzellikleri(context)
 
   const count = rows.length
-  const full = group.capacity != null && count >= group.capacity
+  const full = oz.capacity && group.capacity != null && count >= group.capacity
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
@@ -122,7 +109,7 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
         </div>
         {canManage && options && (
           <div className="flex items-center gap-1">
-            {hasPermission(context, 'scheduling.session.manage') && (
+            {isModuleEnabled(context, 'scheduling') && hasPermission(context, 'scheduling.session.manage') && (
               <ButtonLink href={`/${slug}/gruplar/${grupId}/program`} variant="outline" size="sm">
                 <CalendarClock className="size-4" />
                 Ders programı
@@ -150,7 +137,7 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
                 {studentTerm}ler
                 <span className={cn('ml-2 text-sm font-normal', full ? 'text-amber-600 dark:text-amber-500' : 'text-muted-foreground')}>
                   {count}
-                  {group.capacity != null ? ` / ${group.capacity}` : ''}
+                  {oz.capacity && group.capacity != null ? ` / ${group.capacity}` : ''}
                 </span>
               </CardTitle>
               {canEnroll && (
@@ -210,13 +197,13 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
             </CardHeader>
             <CardContent className="flex flex-col gap-3 text-sm">
               <Bilgi icon={GraduationCap} label={courseTerm} value={course?.name} />
-              <Bilgi icon={UserRound} label="Öğretmen" value={teacher?.full_name} />
-              <Bilgi icon={MapPin} label="Derslik" value={classroom?.name} />
+              {oz.teacher && <Bilgi icon={UserRound} label="Öğretmen" value={teacher?.full_name} />}
+              {oz.classroom && <Bilgi icon={MapPin} label="Derslik" value={classroom?.name} />}
               <Bilgi
                 icon={CalendarDays}
                 label="Dönem"
                 value={
-                  group.start_date || group.end_date
+                  oz.dates && (group.start_date || group.end_date)
                     ? `${formatDate(group.start_date)}${group.end_date ? ` – ${formatDate(group.end_date)}` : ''}`
                     : null
                 }

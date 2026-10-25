@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { hasPermission, requireTenantContext, term } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { formatTime, weekdayLabel } from '@/lib/schedule'
+import { hasFeature } from '@/lib/modules/features'
 import { SeriDialog } from './seri-dialog'
 import { SeriSil } from './seri-sil'
 import { DersUret } from './ders-uret'
@@ -52,6 +53,8 @@ export default async function GrupProgramPage({
     staff: s.staff as unknown as { full_name: string } | null,
     classrooms: s.classrooms as unknown as { name: string } | null,
   }))
+  const ogretmen = hasFeature(context, 'academics.teacher_assignment')
+  const derslik = hasFeature(context, 'academics.classrooms')
   const teachers = (teachersRes.data ?? []).map((t) => ({ id: t.id, name: t.full_name ?? '—' }))
   const classrooms = classroomsRes.data ?? []
   const sessionCount = sessionCountRes.count ?? 0
@@ -75,7 +78,14 @@ export default async function GrupProgramPage({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">Haftalık {sessionTerm.toLocaleLowerCase('tr-TR')} saatleri</CardTitle>
-          <SeriDialog tenantSlug={slug} grupId={grupId} teachers={teachers} classrooms={classrooms} />
+          <SeriDialog
+            tenantSlug={slug}
+            grupId={grupId}
+            teachers={teachers}
+            classrooms={classrooms}
+            showTeacher={ogretmen}
+            showClassroom={derslik}
+          />
         </CardHeader>
         <CardContent>
           {series.length === 0 ? (
@@ -98,13 +108,13 @@ export default async function GrupProgramPage({
                     {formatTime(s.start_time)} – {formatTime(s.end_time)}
                   </span>
                   <div className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
-                    {s.staff?.full_name && (
+                    {ogretmen && s.staff?.full_name && (
                       <span className="inline-flex items-center gap-1">
                         <UserRound className="size-3.5" />
                         {s.staff.full_name}
                       </span>
                     )}
-                    {s.classrooms?.name && (
+                    {derslik && s.classrooms?.name && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="size-3.5" />
                         {s.classrooms.name}

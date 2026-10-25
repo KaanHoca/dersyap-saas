@@ -81,16 +81,16 @@ export function hasFeature(context: TenantContext, feature: FeatureCode): boolea
  * mevcut veriyi silerdi. Özellik kapanınca veri gizlenir, silinmez — bu
  * yüzden insert ve update satırları her zaman buradan geçer.
  */
-export function ozellikKolonlari<T extends Record<string, unknown>>(
+export function ozellikKolonlari<T extends Record<string, unknown>, K extends keyof T>(
   context: TenantContext,
   row: T,
-  map: Partial<Record<FeatureCode, ReadonlyArray<keyof T>>>,
-): Partial<T> {
+  map: Partial<Record<FeatureCode, ReadonlyArray<K>>>,
+): Omit<T, K> & Partial<Pick<T, K>> {
   const out: Partial<T> = { ...row }
-  for (const [feature, columns] of Object.entries(map) as [FeatureCode, ReadonlyArray<keyof T>][]) {
+  for (const [feature, columns] of Object.entries(map) as [FeatureCode, ReadonlyArray<K>][]) {
     if (!hasFeature(context, feature)) {
       for (const column of columns) delete out[column]
     }
   }
-  return out
+  return out as Omit<T, K> & Partial<Pick<T, K>>
 }

@@ -3,7 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireModuleContext } from '@/lib/auth/tenant-context'
+import { requireFeature, requireModuleContext } from '@/lib/auth/tenant-context'
+
+/** Derslik ekranı Eğitim modülünün "Derslikler" özelliğine bağlı. */
+async function dersliklerBaglami(tenantSlug: string) {
+  const context = await requireModuleContext(tenantSlug, 'academics')
+  requireFeature(context, 'academics.classrooms')
+  return context
+}
 import { createClient } from '@/lib/supabase/server'
 
 export type DerslikFormState = {
@@ -58,7 +65,7 @@ export async function derslikEkle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
-  const context = await requireModuleContext(tenantSlug, 'academics')
+  const context = await dersliklerBaglami(tenantSlug)
   const supabase = await createClient()
   const { error } = await supabase.from('classrooms').insert({
     tenant_id: context.tenant.id,
@@ -80,11 +87,13 @@ export async function derslikGuncelle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
+  const context = await dersliklerBaglami(tenantSlug)
   const supabase = await createClient()
   const { error } = await supabase
     .from('classrooms')
     .update({ name: parsed.data.name, capacity: parsed.data.capacity, branch_id: parsed.data.branchId })
     .eq('id', derslikId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }
   revalidatePath(`/${tenantSlug}/derslikler`)
   return { success: true }
@@ -94,8 +103,13 @@ export async function derslikPasiflestir(
   tenantSlug: string,
   derslikId: string,
 ): Promise<DerslikFormState> {
+  const context = await dersliklerBaglami(tenantSlug)
   const supabase = await createClient()
-  const { error } = await supabase.from('classrooms').update({ is_active: false }).eq('id', derslikId)
+  const { error } = await supabase
+    .from('classrooms')
+    .update({ is_active: false })
+    .eq('id', derslikId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }
   revalidatePath(`/${tenantSlug}/derslikler`)
   return { success: true }

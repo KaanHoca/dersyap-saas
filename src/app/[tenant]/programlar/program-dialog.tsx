@@ -53,6 +53,8 @@ export function ProgramDialog({
   courseTerm,
   subjectTerm,
   trigger,
+  showSubject,
+  showFee,
 }: {
   tenantSlug: string
   subjects: Subject[]
@@ -60,6 +62,10 @@ export function ProgramDialog({
   courseTerm: string
   subjectTerm: string
   trigger?: 'button' | 'icon'
+  /** academics.subjects */
+  showSubject: boolean
+  /** academics.course_fee */
+  showFee: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -138,23 +144,25 @@ export function ProgramDialog({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="p-subject">{subjectTerm}</Label>
-              <Select
-                name="subjectId"
-                defaultValue={program?.subject_id ?? ''}
-                items={Object.fromEntries(subjects.map((s) => [s.id, s.name]))}
-              >
-                <SelectTrigger id="p-subject">
-                  <SelectValue placeholder="Seçin" />
-                </SelectTrigger>
-                <SelectContent>
-                  {subjects.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {showSubject && (
+              <div className="grid gap-2">
+                <Label htmlFor="p-subject">{subjectTerm}</Label>
+                <Select
+                  name="subjectId"
+                  defaultValue={program?.subject_id ?? ''}
+                  items={Object.fromEntries(subjects.map((s) => [s.id, s.name]))}
+                >
+                  <SelectTrigger id="p-subject">
+                    <SelectValue placeholder="Seçin" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="p-level">Seviye</Label>
               <Input id="p-level" name="level" defaultValue={program?.level ?? ''} placeholder="Başlangıç / A1 / 8. sınıf…" />
@@ -180,11 +188,13 @@ export function ProgramDialog({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="p-fee">Varsayılan ücret (₺)</Label>
-              <Input id="p-fee" name="defaultFee" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={program?.default_fee ?? ''} />
-              {err('defaultFee')}
-            </div>
+            {showFee && (
+              <div className="grid gap-2">
+                <Label htmlFor="p-fee">Varsayılan ücret (₺)</Label>
+                <Input id="p-fee" name="defaultFee" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={program?.default_fee ?? ''} />
+                {err('defaultFee')}
+              </div>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="p-code">
                 Kod <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>

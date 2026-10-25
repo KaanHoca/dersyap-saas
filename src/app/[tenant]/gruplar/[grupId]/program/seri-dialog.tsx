@@ -33,11 +33,17 @@ export function SeriDialog({
   grupId,
   teachers,
   classrooms,
+  showTeacher,
+  showClassroom,
 }: {
   tenantSlug: string
   grupId: string
   teachers: Option[]
   classrooms: Option[]
+  /** academics.teacher_assignment */
+  showTeacher: boolean
+  /** academics.classrooms */
+  showClassroom: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -109,38 +115,46 @@ export function SeriDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="s-teacher">Öğretmen</Label>
-              <Select name="teacherId" defaultValue="" items={optMap(teachers)}>
-                <SelectTrigger id="s-teacher">
-                  <SelectValue placeholder={teachers.length ? 'Grubun öğretmeni' : 'Personel yok'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {teachers.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {(showTeacher || showClassroom) && (
+            <>
+            <div className="grid grid-cols-2 gap-3">
+              {showTeacher && (
+                <div className="grid gap-2">
+                  <Label htmlFor="s-teacher">Öğretmen</Label>
+                  <Select name="teacherId" defaultValue="" items={optMap(teachers)}>
+                    <SelectTrigger id="s-teacher">
+                      <SelectValue placeholder={teachers.length ? 'Grubun öğretmeni' : 'Personel yok'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teachers.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {showClassroom && (
+                <div className="grid gap-2">
+                  <Label htmlFor="s-room">Derslik</Label>
+                  <Select name="classroomId" defaultValue="" items={optMap(classrooms)}>
+                    <SelectTrigger id="s-room">
+                      <SelectValue placeholder={classrooms.length ? 'Grubun dersliği' : 'Derslik yok'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classrooms.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="s-room">Derslik</Label>
-              <Select name="classroomId" defaultValue="" items={optMap(classrooms)}>
-                <SelectTrigger id="s-room">
-                  <SelectValue placeholder={classrooms.length ? 'Grubun dersliği' : 'Derslik yok'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {classrooms.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
 
-          <p className="text-xs text-muted-foreground">
-            Öğretmen/derslik boş bırakılırsa grubun varsayılanı kullanılır.
-          </p>
+            <p className="text-xs text-muted-foreground">
+              Öğretmen/derslik boş bırakılırsa grubun varsayılanı kullanılır.
+            </p>
+            </>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>İptal</Button>

@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/format'
 import { classGroupStatusMeta } from '@/lib/students'
 import { cn } from '@/lib/utils'
+import { grupFormSecenekleri } from './secenekler'
 import { GrupDialog } from './grup-dialog'
 import { moduleSetting } from '@/lib/modules/settings'
 
@@ -29,28 +30,6 @@ type Group = {
   staff: { full_name: string } | null
   classrooms: { name: string } | null
   enrollment_count: number
-}
-
-/** Grup formunun ihtiyaç duyduğu seçenek listeleri. */
-async function loadOptions(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string) {
-  const [courses, teachers, classrooms, branches] = await Promise.all([
-    supabase.from('courses').select('id, name').eq('tenant_id', tenantId).eq('is_active', true).order('name'),
-    supabase
-      .from('staff')
-      .select('id, full_name')
-      .eq('tenant_id', tenantId)
-      .eq('staff_type', 'teacher')
-      .is('deleted_at', null)
-      .order('full_name'),
-    supabase.from('classrooms').select('id, name').eq('tenant_id', tenantId).eq('is_active', true).order('name'),
-    supabase.from('branches').select('id, name').eq('tenant_id', tenantId).is('deleted_at', null).eq('is_active', true).order('name'),
-  ])
-  return {
-    courses: courses.data ?? [],
-    teachers: (teachers.data ?? []).map((t) => ({ id: t.id, name: t.full_name ?? '—' })),
-    classrooms: classrooms.data ?? [],
-    branches: branches.data ?? [],
-  }
 }
 
 export default async function GruplarPage({ params }: PageProps<'/[tenant]/gruplar'>) {
@@ -82,7 +61,8 @@ export default async function GruplarPage({ params }: PageProps<'/[tenant]/grupl
       (g.enrollments as unknown as Array<{ count: number }>)?.[0]?.count ?? 0,
   }))
 
-  const options = await loadOptions(supabase, context.tenant.id)
+  const options = await grupFormSecenekleri(supabase, context)
+  const oz = options.ozellikler
 
   const groupTerm = term(context, 'class_group', 'Grup')
   const courseTerm = term(context, 'course', 'Program')
@@ -135,7 +115,7 @@ export default async function GruplarPage({ params }: PageProps<'/[tenant]/grupl
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {groups.map((g) => {
             const meta = classGroupStatusMeta(g.status)
-            const full = g.capacity != null && g.enrollment_count >= g.capacity
+            const full = oz.capacity && g.capacity != null && g.enrollment_count >= g.capacity
             return (
               <Link key={g.id} href={`/${slug}/gruplar/${g.id}`}>
                 <Card className="h-full transition-colors hover:border-primary/40">
@@ -155,22 +135,22 @@ export default async function GruplarPage({ params }: PageProps<'/[tenant]/grupl
                       <Users className="size-3.5" />
                       <span className={cn(full && 'text-amber-600 dark:text-amber-500')}>
                         {g.enrollment_count}
-                        {g.capacity != null ? ` / ${g.capacity}` : ''} öğrenci
+                        {oz.capacity && g.capacity != null ? ` / ${g.capacity}` : ''} öğrenci
                       </span>
                     </span>
-                    {g.staff?.full_name && (
+                    {oz.teacher && g.staff?.full_name && (
                       <span className="inline-flex items-center gap-1.5">
                         <UserRound className="size-3.5" />
                         {g.staff.full_name}
                       </span>
                     )}
-                    {g.classrooms?.name && (
+                    {oz.classroom && g.classrooms?.name && (
                       <span className="inline-flex items-center gap-1.5">
                         <MapPin className="size-3.5" />
                         {g.classrooms.name}
                       </span>
                     )}
-                    {(g.start_date || g.end_date) && (
+                    {oz.dates && (g.start_date || g.end_date) && (
                       <span className="inline-flex items-center gap-1.5">
                         <CalendarDays className="size-3.5" />
                         {formatDate(g.start_date)}

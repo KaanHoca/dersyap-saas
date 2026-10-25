@@ -3,7 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireModuleContext } from '@/lib/auth/tenant-context'
+import { requireFeature, requireModuleContext } from '@/lib/auth/tenant-context'
+
+/** Branş ekranı Eğitim modülünün "Branşlar" özelliğine bağlı. */
+async function branslarBaglami(tenantSlug: string) {
+  const context = await requireModuleContext(tenantSlug, 'academics')
+  requireFeature(context, 'academics.subjects')
+  return context
+}
 import { createClient } from '@/lib/supabase/server'
 
 export type BransFormState = {
@@ -63,7 +70,7 @@ export async function bransEkle(
     return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
   }
 
-  const context = await requireModuleContext(tenantSlug, 'academics')
+  const context = await branslarBaglami(tenantSlug)
   const supabase = await createClient()
 
   const { error } = await supabase.from('subjects').insert({
@@ -92,6 +99,7 @@ export async function bransGuncelle(
     return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
   }
 
+  const context = await branslarBaglami(tenantSlug)
   const supabase = await createClient()
   const { error } = await supabase
     .from('subjects')
@@ -101,6 +109,7 @@ export async function bransGuncelle(
       color: parsed.data.color,
     })
     .eq('id', bransId)
+    .eq('tenant_id', context.tenant.id)
 
   if (error) {
     return { error: translateDbError(error.code, error.message) }
@@ -116,11 +125,13 @@ export async function bransGuncelle(
  * seçimlerde görünmez ama mevcut bağlar korunur.
  */
 export async function bransPasiflestir(tenantSlug: string, bransId: string): Promise<BransFormState> {
+  const context = await branslarBaglami(tenantSlug)
   const supabase = await createClient()
   const { error } = await supabase
     .from('subjects')
     .update({ is_active: false })
     .eq('id', bransId)
+    .eq('tenant_id', context.tenant.id)
 
   if (error) {
     return { error: translateDbError(error.code, error.message) }

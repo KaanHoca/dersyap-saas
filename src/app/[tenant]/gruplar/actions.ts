@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { requireModuleContext } from '@/lib/auth/tenant-context'
+import type { TenantContext } from '@/lib/auth/types'
+import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type GrupFormState = {
@@ -75,8 +77,9 @@ function dbErr(code: string | undefined, msg: string): string {
   return 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
 }
 
-function toRow(d: z.infer<typeof schema>) {
-  return {
+/** Kapalı özelliklerin kolonları yazılmaz; gizli veri korunur. */
+function toRow(context: TenantContext, d: z.infer<typeof schema>) {
+  return ozellikKolonlari(context, {
     course_id: d.courseId,
     name: d.name,
     code: d.code,
@@ -88,7 +91,12 @@ function toRow(d: z.infer<typeof schema>) {
     capacity: d.capacity,
     status: d.status,
     notes: d.notes,
-  }
+  }, {
+    'academics.teacher_assignment': ['primary_teacher_id'],
+    'academics.classrooms': ['classroom_id'],
+    'academics.group_dates': ['start_date', 'end_date'],
+    'academics.capacity': ['capacity'],
+  })
 }
 
 export async function grupEkle(
@@ -104,7 +112,7 @@ export async function grupEkle(
 
   const { data, error } = await supabase
     .from('class_groups')
-    .insert({ tenant_id: context.tenant.id, ...toRow(parsed.data) })
+    .insert({ tenant_id: context.tenant.id, ...toRow(context, parsed.data) })
     .select('id')
     .single()
 
@@ -123,8 +131,13 @@ export async function grupGuncelle(
   const parsed = parse(fd)
   if (!parsed.success) return { error: 'Formu kontrol edin.', fieldErrors: fieldErrors(parsed.error) }
 
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
-  const { error } = await supabase.from('class_groups').update(toRow(parsed.data)).eq('id', grupId)
+  const { error } = await supabase
+    .from('class_groups')
+    .update(toRow(context, parsed.data))
+    .eq('id', grupId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/gruplar`)
@@ -134,11 +147,13 @@ export async function grupGuncelle(
 
 /** Grubu arşivler (soft delete). Kayıtlı öğrenciler ve geçmiş korunur. */
 export async function grupArsivle(tenantSlug: string, grupId: string) {
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
   const { error } = await supabase
     .from('class_groups')
     .update({ deleted_at: new Date().toISOString(), status: 'cancelled' })
     .eq('id', grupId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/gruplar`)
@@ -155,14 +170,16 @@ export async function ogrenciKaydet(
   const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
 
-  // Kapasite kontrolü: doluysa uyar. DB'de sabit kısıt değil, iş kuralı.
+  // Kapasite kontrolü: doluysa uyar. DB'de sabit kısıt değil, iş kuralı;
+  // kontenjan özelliği kapalı kurumda uygulanmaz.
   const { data: group } = await supabase
     .from('class_groups')
     .select('capacity')
     .eq('id', grupId)
+    .eq('tenant_id', context.tenant.id)
     .single()
 
-  if (group?.capacity != null) {
+  if (hasFeature(context, 'academics.capacity') && group?.capacity != null) {
     const { count } = await supabase
       .from('enrollments')
       .select('id', { count: 'exact', head: true })
@@ -195,11 +212,13 @@ export async function kayitKaldir(
   grupId: string,
   enrollmentId: string,
 ): Promise<{ error?: string; success?: boolean }> {
+  const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
   const { error } = await supabase
     .from('enrollments')
     .update({ status: 'left', left_at: new Date().toISOString().slice(0, 10) })
     .eq('id', enrollmentId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/gruplar/${grupId}`)

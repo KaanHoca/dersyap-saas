@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 
 export type SeriFormState = {
@@ -71,8 +72,9 @@ export async function seriEkle(
     day_of_week: parsed.data.dayOfWeek,
     start_time: parsed.data.startTime,
     end_time: parsed.data.endTime,
-    teacher_id: parsed.data.teacherId,
-    classroom_id: parsed.data.classroomId,
+    // Kapalı özelliğin alanı formda yok; grubun varsayılanı kullanılır.
+    teacher_id: hasFeature(context, 'academics.teacher_assignment') ? parsed.data.teacherId : null,
+    classroom_id: hasFeature(context, 'academics.classrooms') ? parsed.data.classroomId : null,
     valid_from: group?.start_date ?? new Date().toISOString().slice(0, 10),
   })
 
@@ -90,8 +92,13 @@ export async function seriSil(
   grupId: string,
   seriId: string,
 ): Promise<{ error?: string; success?: boolean }> {
+  const context = await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
-  const { error } = await supabase.from('session_series').update({ is_active: false }).eq('id', seriId)
+  const { error } = await supabase
+    .from('session_series')
+    .update({ is_active: false })
+    .eq('id', seriId)
+    .eq('tenant_id', context.tenant.id)
   if (error) return { error: 'Kural kaldırılamadı.' }
   revalidatePath(`/${tenantSlug}/gruplar/${grupId}/program`)
   return { success: true }
@@ -106,13 +113,17 @@ export async function dersUret(
   tenantSlug: string,
   grupId: string,
 ): Promise<{ error?: string; created?: number; holidays?: number; conflicts?: number }> {
+  await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('generate_sessions_for_group', {
     p_class_group_id: grupId,
   })
 
   if (error) {
-    return { error: 'Dersler üretilemedi: ' + error.message }
+    // Ham Postgres mesajı arayüze sızmasın.
+    console.error('Dersler üretilemedi:', error.message)
+    if (error.code === '42501') return { error: 'Bu işlem için yetkiniz yok.' }
+    return { error: 'Dersler üretilemedi. Lütfen tekrar deneyin.' }
   }
 
   const result = (data ?? [])[0] as { created: number; holidays: number; conflicts: number } | undefined
