@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+  <body style="margin:0;padding:24px;background:#f6f5f2;font-family:Arial,Helvetica,sans-serif;color:#1f2328">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+      <tr><td>
+        <p style="margin:0 0 24px;font-size:20px;font-weight:bold">DersYap</p>
+        <p style="margin:0 0 16px;font-size:16px">Merhaba,</p>
+        <p style="margin:0 0 24px;font-size:16px;line-height:1.5">
+          {{ .Email }} hesabı için şifre sıfırlama isteği aldık. Yeni şifre belirlemek için:
+        </p>
+        <p style="margin:0 0 24px">
+          <a href="https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/sifre-sifirla"
+             style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:8px">
+            Yeni şifre belirle
+          </a>
+        </p>
+        <p style="margin:0 0 8px;font-size:13px;color:#57606a;line-height:1.5">
+          Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:<br>
+          https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/sifre-sifirla
+        </p>
+        <p style="margin:24px 0 0;font-size:13px;color:#57606a;line-height:1.5">
+          Bu isteği siz yapmadıysanız bu e-postayı görmezden gelin; şifreniz değişmez. Bağlantı 1 saat geçerlidir.
+        </p>
+      </td></tr>
+    </table>
+  </body>
+</html>

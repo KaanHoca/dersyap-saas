@@ -29,7 +29,7 @@ function GonderButonu() {
   )
 }
 
-export function SifremiUnuttumFormu() {
+export function SifremiUnuttumFormu({ baglantiHatasi }: { baglantiHatasi?: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(
     sifreSifirlamaGonder,
     {},
@@ -45,10 +45,10 @@ export function SifremiUnuttumFormu() {
       </CardHeader>
       <CardContent>
         <form action={formAction} className="flex flex-col gap-4">
-          {state.error && (
+          {(state.error || (baglantiHatasi && !state.success)) && (
             <Alert variant="destructive">
               <AlertCircle />
-              <AlertDescription>{state.error}</AlertDescription>
+              <AlertDescription>{state.error ?? baglantiHatasi}</AlertDescription>
             </Alert>
           )}
           {state.success && (

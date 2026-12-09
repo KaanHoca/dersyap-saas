@@ -17,16 +17,22 @@ const girisSchema = z.object({
   password: z.string().min(1, 'Şifrenizi girin.'),
 })
 
+const sifreKurali = z
+  .string()
+  .min(8, 'Şifre en az 8 karakter olmalı.')
+  .regex(/[a-zA-ZğüşıöçĞÜŞİÖÇ]/, 'Şifre en az bir harf içermeli.')
+  .regex(/[0-9]/, 'Şifre en az bir rakam içermeli.')
+
 const kayitSchema = z.object({
   firstName: z.string().trim().min(2, 'Adınızı girin.'),
   lastName: z.string().trim().min(2, 'Soyadınızı girin.'),
   email: z.email({ message: 'Geçerli bir e-posta adresi girin.' }),
-  password: z
-    .string()
-    .min(8, 'Şifre en az 8 karakter olmalı.')
-    .regex(/[a-zA-ZğüşıöçĞÜŞİÖÇ]/, 'Şifre en az bir harf içermeli.')
-    .regex(/[0-9]/, 'Şifre en az bir rakam içermeli.'),
+  password: sifreKurali,
 })
+
+const yeniSifreSchema = z
+  .object({ password: sifreKurali, passwordRepeat: z.string() })
+  .refine((d) => d.password === d.passwordRepeat, { message: 'Şifreler aynı değil.' })
 
 /**
  * Supabase hata mesajlarını Türkçeleştirir.
@@ -162,6 +168,40 @@ export async function sifreSifirlamaGonder(
     success:
       'Eğer bu adresle kayıtlı bir hesap varsa, şifre sıfırlama bağlantısı gönderildi.',
   }
+}
+
+/**
+ * Şifre sıfırlama bağlantısından gelen kullanıcının yeni şifresini kaydeder.
+ * Bağlantı (/auth/confirm, type=recovery) oturumu açmış olmalı.
+ */
+export async function sifreGuncelle(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = yeniSifreSchema.safeParse({
+    password: formData.get('password'),
+    passwordRepeat: formData.get('passwordRepeat'),
+  })
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Şifreyi kontrol edin.' }
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    return { error: 'Bağlantının süresi dolmuş. Yeni bir sıfırlama bağlantısı isteyin.' }
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password })
+  if (error) {
+    if (error.message.toLowerCase().includes('different from the old')) {
+      return { error: 'Yeni şifre eskisiyle aynı olamaz.' }
+    }
+    return { error: translateAuthError(error.message) }
+  }
+
+  revalidatePath('/', 'layout')
+  redirect('/panel')
 }
 
 export async function cikisYap() {

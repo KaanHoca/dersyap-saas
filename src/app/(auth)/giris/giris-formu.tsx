@@ -29,7 +29,7 @@ function GonderButonu() {
   )
 }
 
-export function GirisFormu({ devam }: { devam?: string }) {
+export function GirisFormu({ devam, baglantiHatasi }: { devam?: string; baglantiHatasi?: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(girisYap, {})
 
   return (
@@ -44,10 +44,10 @@ export function GirisFormu({ devam }: { devam?: string }) {
         <form action={formAction} className="flex flex-col gap-4">
           {devam && <input type="hidden" name="devam" value={devam} />}
 
-          {state.error && (
+          {(state.error || baglantiHatasi) && (
             <Alert variant="destructive">
               <AlertCircle />
-              <AlertDescription>{state.error}</AlertDescription>
+              <AlertDescription>{state.error ?? baglantiHatasi}</AlertDescription>
             </Alert>
           )}
 
