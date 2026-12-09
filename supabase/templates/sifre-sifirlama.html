@@ -9,14 +9,14 @@
           {{ .Email }} hesabı için şifre sıfırlama isteği aldık. Yeni şifre belirlemek için:
         </p>
         <p style="margin:0 0 24px">
-          <a href="https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/sifre-sifirla"
+          <a href="https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
              style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:8px">
             Yeni şifre belirle
           </a>
         </p>
         <p style="margin:0 0 8px;font-size:13px;color:#57606a;line-height:1.5">
           Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:<br>
-          https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/sifre-sifirla
+          https://www.dersyap.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery
         </p>
         <p style="margin:24px 0 0;font-size:13px;color:#57606a;line-height:1.5">
           Bu isteği siz yapmadıysanız bu e-postayı görmezden gelin; şifreniz değişmez. Bağlantı 1 saat geçerlidir.
