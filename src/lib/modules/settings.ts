@@ -147,7 +147,6 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       label: 'Otomatik bildirim kanalı',
       options: [
         { value: 'whatsapp', label: 'WhatsApp (elle gönderim)' },
-        { value: 'sms', label: 'SMS' },
         { value: 'email', label: 'E-posta' },
       ] },
     { key: 'recipient', type: 'select', default: 'guardian',

@@ -54,7 +54,7 @@ export type KuyrukSonuc = {
   skipped?: number
 }
 
-/** SMS ve e-posta kuyruğunu şimdi işler. */
+/** E-posta kuyruğunu şimdi işler. */
 export async function kuyruguSimdiIsle(tenantSlug: string): Promise<KuyrukSonuc> {
   const context = await requireModuleContext(tenantSlug, 'communication')
   if (!hasPermission(context, 'communication.message.send')) return { error: 'Bu işlem için yetkiniz yok.' }

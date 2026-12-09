@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 
 type Hedef = 'all_guardians' | 'group' | 'all_students'
-type Kanal = 'sms' | 'email' | 'whatsapp'
+type Kanal = 'email' | 'whatsapp'
 
 const HEDEF_ETIKETLERI: Record<Hedef, string> = {
   all_guardians: 'Tüm veliler',

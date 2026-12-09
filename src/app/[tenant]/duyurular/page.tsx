@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { KANAL_ETIKETLERI } from '../mesajlar/etiketler'
 import { DuyuruDialog } from './duyuru-dialog'
 
-type Kanal = 'sms' | 'email' | 'whatsapp'
+type Kanal = 'email' | 'whatsapp'
 
 type Duyuru = {
   id: string
@@ -67,7 +67,7 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
   }
 
   // Yalnız açık kanallar
-  const kanallar = (['sms', 'email', 'whatsapp'] as Kanal[])
+  const kanallar = (['whatsapp', 'email'] as Kanal[])
     .filter((k) => hasFeature(context, `communication.${k}`))
     .map((k) => ({ value: k, label: KANAL_ETIKETLERI[k] }))
   const varsayilan = moduleSetting<string>(context, 'communication', 'default_channel') as Kanal
@@ -108,7 +108,7 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
 
       {!varsayilanKanal && (
         <p className="rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
-          Duyuru göndermek için en az bir kanal (SMS, e-posta ya da WhatsApp) açık olmalı.
+          Duyuru göndermek için en az bir kanal (WhatsApp ya da e-posta) açık olmalı.
         </p>
       )}
 

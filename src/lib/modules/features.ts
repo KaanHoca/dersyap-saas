@@ -83,7 +83,6 @@ export const FEATURES = [
 
   'communication.announcements',
   'communication.auto_notifications',
-  'communication.sms',
   'communication.email',
   'communication.whatsapp',
 

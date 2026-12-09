@@ -11,7 +11,7 @@ const schema = z.object({
   title: z.string().trim().min(1, 'Başlık gerekli.').max(200, 'Başlık çok uzun.'),
   body: z.string().trim().min(1, 'Metin gerekli.').max(2000, 'Metin en çok 2000 karakter olabilir.'),
   audience: z.enum(['all_guardians', 'group', 'all_students']),
-  channel: z.enum(['sms', 'email', 'whatsapp']),
+  channel: z.enum(['email', 'whatsapp']),
   classGroupId: z.string().nullable(),
 })
 

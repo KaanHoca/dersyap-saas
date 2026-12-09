@@ -9,7 +9,6 @@ export const OLAY_ETIKETLERI: Record<string, string> = {
 }
 
 export const KANAL_ETIKETLERI: Record<string, string> = {
-  sms: 'SMS',
   email: 'E-posta',
   whatsapp: 'WhatsApp',
 }

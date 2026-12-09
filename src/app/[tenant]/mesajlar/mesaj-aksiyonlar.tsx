@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { whatsappNumarasi } from './etiketler'
 import { kuyruguSimdiIsle, mesajGonderildi, mesajIptal, mesajYenidenDene, type MesajSonuc } from './actions'
 
-/** Üstteki "Kuyruğu şimdi işle" düğmesi (SMS ve e-posta). */
+/** Üstteki "Kuyruğu şimdi işle" düğmesi (e-posta). */
 export function KuyrukIsleButonu({ tenantSlug }: { tenantSlug: string }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()

@@ -33,7 +33,7 @@ type Mesaj = {
 }
 
 const DURUMLAR = ['tum', 'queued', 'sent', 'failed', 'cancelled'] as const
-const KANALLAR = ['tum', 'sms', 'email', 'whatsapp'] as const
+const KANALLAR = ['tum', 'whatsapp', 'email'] as const
 
 const DURUM_RENK: Record<string, string> = {
   queued: 'text-amber-600 dark:text-amber-400 border-amber-500/20 bg-amber-500/10',
@@ -113,7 +113,7 @@ export default async function MesajlarPage({
 
       <div className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">
         <p>
-          SMS ve e-posta mesajları sağlayıcı üzerinden gönderilir; &ldquo;Kuyruğu şimdi işle&rdquo; sırası gelmiş mesajları hemen gönderir.
+          E-posta mesajları sağlayıcı üzerinden gönderilir; &ldquo;Kuyruğu şimdi işle&rdquo; sırası gelmiş mesajları hemen gönderir.
           WhatsApp mesajları sağlayıcıyla gitmez: &ldquo;WhatsApp&apos;ta aç&rdquo; ile elle gönderip &ldquo;Gönderildi&rdquo; olarak işaretleyin.
         </p>
         {bekleyenWa > 0 && (
