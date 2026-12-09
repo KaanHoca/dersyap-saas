@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   ArrowLeft,
@@ -29,7 +30,12 @@ import { studentStatusMeta } from '@/lib/students'
 import { maskTcKimlik } from '@/lib/validation/tc-kimlik'
 import { cn } from '@/lib/utils'
 import { GUARDIAN_RELATIONSHIPS } from '@/lib/students'
+import { ATTENDANCE_STATUS, type AttendanceStatus } from '@/lib/attendance'
+import { formatSessionTime, weekdayShort } from '@/lib/schedule'
+import { ozelAlanlariGetir, ozelDegerleriOku, ozelDegerMetni } from '../ozel-alanlar'
 import { OgrenciArsivle } from './ogrenci-arsivle'
+import { DURUM_ETIKETLERI as MESAJ_DURUMLARI, KANAL_ETIKETLERI, OLAY_ETIKETLERI } from '../../mesajlar/etiketler'
+import { DURUM_ETIKETLERI as ESER_DURUMLARI } from '../../gelisim/ortak'
 
 function initials(name: string | null): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
@@ -100,8 +106,16 @@ export default async function OgrenciDetayPage({
   const studentTerm = term(context, 'student', 'Öğrenci')
   const meta = studentStatusMeta(student.status)
 
-  // Veliler ve aktif grup kayıtları paralel çekilir.
-  const [guardiansRes, enrollmentsRes] = await Promise.all([
+  const bireyselOzellik = gruplar && hasFeature(context, 'academics.private_lessons')
+  const paketler = isModuleEnabled(context, 'lesson_packages') && hasPermission(context, 'lesson_packages.package.read')
+  const gelisim = isModuleEnabled(context, 'music_progress') && hasPermission(context, 'music_progress.record.read')
+  const kiralama = isModuleEnabled(context, 'instrument_rental') && hasPermission(context, 'instrument_rental.instrument.read')
+  const dersler = isModuleEnabled(context, 'scheduling') && hasPermission(context, 'scheduling.session.read')
+  const mesajlar = isModuleEnabled(context, 'communication') && hasPermission(context, 'communication.message.send')
+  const simdi = new Date().toISOString()
+
+  // Veliler, kayıtlar ve modül kartlarının verisi paralel çekilir.
+  const [guardiansRes, enrollmentsRes, ozelAlanlar] = await Promise.all([
     canReadGuardian
       ? supabase
           .from('student_guardians')
@@ -110,14 +124,16 @@ export default async function OgrenciDetayPage({
           )
           .eq('student_id', ogrenciId)
       : Promise.resolve({ data: [] as never[] }),
-    gruplar
+    gruplar || dersler
       ? supabase
           .from('enrollments')
-          .select('id, status, enrolled_at, class_groups(id, name, courses(name))')
+          .select('id, status, enrolled_at, class_groups(id, name, group_type, primary_teacher_id, courses(name))')
           .eq('student_id', ogrenciId)
+          .eq('tenant_id', context.tenant.id)
           .eq('status', 'active')
           .order('enrolled_at', { ascending: false })
       : Promise.resolve({ data: [] as never[] }),
+    ozelAlanlariGetir(supabase, context.tenant.id),
   ])
 
   const guardians = (guardiansRes.data ?? []) as Array<{
@@ -126,11 +142,134 @@ export default async function OgrenciDetayPage({
     is_financially_responsible: boolean
     guardians: { id: string; full_name: string; phone: string | null; email: string | null } | null
   }>
-  const enrollments = (enrollmentsRes.data ?? []) as Array<{
+  const tumKayitlar = (enrollmentsRes.data ?? []) as Array<{
     id: string
     enrolled_at: string
-    class_groups: { id: string; name: string; courses: { name: string } | null } | null
+    class_groups: {
+      id: string
+      name: string
+      group_type: string
+      primary_teacher_id: string | null
+      courses: { name: string } | null
+    } | null
   }>
+  const enrollments = gruplar
+    ? tumKayitlar.filter((e) => !(bireyselOzellik && e.class_groups?.group_type === 'private'))
+    : []
+  const bireyselKayitlar = bireyselOzellik
+    ? tumKayitlar.filter((e) => e.class_groups?.group_type === 'private' && e.class_groups)
+    : []
+  const grupKimlikleri = tumKayitlar.map((e) => e.class_groups?.id).filter((v): v is string => Boolean(v))
+  const ogretmenKimlikleri = [
+    ...new Set(bireyselKayitlar.map((e) => e.class_groups?.primary_teacher_id).filter((v): v is string => Boolean(v))),
+  ]
+  const bireyselKimlikleri = bireyselKayitlar.map((e) => e.class_groups!.id)
+
+  // Modül kartları: her biri kendi modülü/izni açıksa sorgulanır.
+  const [
+    ogretmenRes, seriRes, sonrakiRes, paketRes, seviyeRes, eserRes, kiraRes, sonDersRes, mesajRes,
+  ] = await Promise.all([
+    ogretmenKimlikleri.length > 0
+      ? supabase.from('staff').select('id, full_name').eq('tenant_id', context.tenant.id).in('id', ogretmenKimlikleri)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
+    bireyselKimlikleri.length > 0
+      ? supabase
+          .from('session_series')
+          .select('class_group_id, day_of_week, start_time')
+          .eq('tenant_id', context.tenant.id)
+          .eq('is_active', true)
+          .in('class_group_id', bireyselKimlikleri)
+          .order('day_of_week')
+          .order('start_time')
+      : Promise.resolve({ data: [] as { class_group_id: string; day_of_week: number; start_time: string }[] }),
+    bireyselKimlikleri.length > 0
+      ? supabase
+          .from('sessions')
+          .select('class_group_id, starts_at')
+          .eq('tenant_id', context.tenant.id)
+          .eq('status', 'scheduled')
+          .gt('starts_at', simdi)
+          .in('class_group_id', bireyselKimlikleri)
+          .order('starts_at')
+          .limit(50)
+      : Promise.resolve({ data: [] as { class_group_id: string; starts_at: string }[] }),
+    paketler
+      ? supabase.rpc('package_balances', { p_tenant_id: context.tenant.id, p_student_id: ogrenciId })
+      : Promise.resolve({ data: null }),
+    gelisim
+      ? supabase.rpc('student_current_levels', { p_tenant_id: context.tenant.id, p_student_id: ogrenciId })
+      : Promise.resolve({ data: null }),
+    gelisim
+      ? supabase
+          .from('student_repertoire')
+          .select('id, status, started_on, repertoire_pieces(title, composer)')
+          .eq('tenant_id', context.tenant.id)
+          .eq('student_id', ogrenciId)
+          .order('started_on', { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: null }),
+    kiralama
+      ? supabase
+          .from('instrument_rentals')
+          .select('id, due_on, starts_on, instruments(name)')
+          .eq('tenant_id', context.tenant.id)
+          .eq('student_id', ogrenciId)
+          .eq('status', 'active')
+          .order('starts_on', { ascending: false })
+      : Promise.resolve({ data: null }),
+    dersler && grupKimlikleri.length > 0
+      ? supabase
+          .from('sessions')
+          .select('id, starts_at, status, is_makeup, topic, class_groups(name), attendance(status, student_id)')
+          .eq('tenant_id', context.tenant.id)
+          .in('class_group_id', grupKimlikleri)
+          .lt('starts_at', simdi)
+          .order('starts_at', { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: null }),
+    mesajlar
+      ? supabase
+          .from('messages')
+          .select('id, channel, status, event_code, announcement_id, created_at')
+          .eq('tenant_id', context.tenant.id)
+          .eq('student_id', ogrenciId)
+          .order('created_at', { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: null }),
+  ])
+
+  const ogretmenAdi = new Map((ogretmenRes.data ?? []).map((t) => [t.id, t.full_name ?? '—']))
+  const seriler = seriRes.data ?? []
+  const sonrakiDers = new Map<string, string>()
+  for (const d of sonrakiRes.data ?? []) {
+    if (!sonrakiDers.has(d.class_group_id)) sonrakiDers.set(d.class_group_id, d.starts_at)
+  }
+  const paketListesi = (paketRes.data ?? []).filter((b) => b.effective_status === 'active')
+  const seviyeler = seviyeRes.data ?? []
+  const eserler = (eserRes.data ?? []) as Array<{
+    id: string
+    status: string
+    repertoire_pieces: { title: string; composer: string | null } | null
+  }>
+  const kiralamalar = (kiraRes.data ?? []) as Array<{
+    id: string
+    due_on: string | null
+    instruments: { name: string } | null
+  }>
+  const sonDersler = (sonDersRes.data ?? []) as unknown as Array<{
+    id: string
+    starts_at: string
+    status: string
+    is_makeup: boolean
+    topic: string | null
+    class_groups: { name: string } | null
+    attendance: Array<{ status: string; student_id: string }> | null
+  }>
+  const mesajListesi = mesajRes.data ?? []
+  const ozelDegerler = ozelDegerleriOku(student.custom_fields)
+  const ozelSatirlar = ozelAlanlar
+    .map((a) => ({ alan: a, metin: ozelDegerMetni(a, ozelDegerler[a.field_key]) }))
+    .filter((x) => x.metin !== null)
 
   const groupTerm = term(context, 'class_group', 'Grup')
 
@@ -216,6 +355,23 @@ export default async function OgrenciDetayPage({
             </CardContent>
           </Card>
 
+
+          {ozelSatirlar.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Özel alanlar</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                {ozelSatirlar.map(({ alan, metin }) => (
+                  <div key={alan.id} className="text-sm">
+                    <div className="text-xs text-muted-foreground">{alan.label}</div>
+                    <div className="whitespace-pre-wrap">{metin}</div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           {student.notes && (
             <Card>
               <CardHeader>
@@ -249,8 +405,11 @@ export default async function OgrenciDetayPage({
                             <Layers className="size-4" />
                           </span>
                           <div>
-                            <div className="text-sm font-medium">
+                            <div className="flex items-center gap-1.5 text-sm font-medium">
                               {e.class_groups?.name ?? '—'}
+                              {e.class_groups?.group_type === 'private' && (
+                                <Badge variant="outline" className="text-[0.65rem]">Bireysel</Badge>
+                              )}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {e.class_groups?.courses?.name ?? ''}
@@ -267,11 +426,129 @@ export default async function OgrenciDetayPage({
               </CardContent>
             </Card>
           )}
+
+          {bireyselOzellik && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Bireysel dersler</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {bireyselKayitlar.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aktif bireysel ders kaydı yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {bireyselKayitlar.map((e) => {
+                      const g = e.class_groups!
+                      const saatler = seriler
+                        .filter((x) => x.class_group_id === g.id)
+                        .map((x) => `${weekdayShort(x.day_of_week)} ${x.start_time.slice(0, 5)}`)
+                        .join(', ')
+                      const sonraki = sonrakiDers.get(g.id)
+                      return (
+                        <li key={e.id} className="rounded-lg border p-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <Link href={`/${slug}/bireysel/${g.id}`} className="text-sm font-medium hover:underline">
+                              {g.name}
+                            </Link>
+                            <span className="text-xs text-muted-foreground">
+                              {g.primary_teacher_id ? (ogretmenAdi.get(g.primary_teacher_id) ?? '—') : 'Öğretmen atanmamış'}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            Haftalık: {saatler || 'program yok'}
+                            {' · '}
+                            Sonraki ders: {sonraki ? `${formatDate(sonraki)} ${formatSessionTime(sonraki)}` : 'planlı ders yok'}
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {dersler && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Son dersler ve devam</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {sonDersler.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Geçmiş ders yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1.5">
+                    {sonDersler.map((d) => {
+                      const yoklama = d.attendance?.find((a) => a.student_id === ogrenciId)
+                      const meta = yoklama ? ATTENDANCE_STATUS[yoklama.status as AttendanceStatus] : null
+                      return (
+                        <li key={d.id}>
+                          <Link
+                            href={`/${slug}/takvim/${d.id}`}
+                            className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted/50"
+                          >
+                            <span className="min-w-0 truncate">
+                              <span className="text-muted-foreground">
+                                {formatDate(d.starts_at)} {formatSessionTime(d.starts_at)}
+                              </span>
+                              {' · '}
+                              {d.class_groups?.name ?? '—'}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {d.is_makeup && <Badge variant="outline" className="text-[0.65rem]">Telafi</Badge>}
+                              {d.status === 'cancelled' && <Badge variant="outline" className="text-[0.65rem]">İptal</Badge>}
+                              {d.status === 'postponed' && <Badge variant="outline" className="text-[0.65rem]">Ertelendi</Badge>}
+                              {d.status !== 'cancelled' && (
+                                meta ? (
+                                  <span className={cn('text-xs font-medium', meta.className)}>{meta.label}</span>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">Yoklama yok</span>
+                                )
+                              )}
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {mesajlar && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Mesajlar</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {mesajListesi.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Bu {studentTerm.toLocaleLowerCase('tr-TR')} için mesaj yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1.5">
+                    {mesajListesi.map((m) => (
+                      <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate">
+                          {m.event_code ? (OLAY_ETIKETLERI[m.event_code] ?? m.event_code) : m.announcement_id ? 'Duyuru' : 'Mesaj'}
+                          <span className="text-muted-foreground">
+                            {' · '}{KANAL_ETIKETLERI[m.channel] ?? m.channel} · {formatDate(m.created_at)}
+                          </span>
+                        </span>
+                        <Badge variant="outline" className="shrink-0 text-[0.65rem]">
+                          {MESAJ_DURUMLARI[m.status] ?? m.status}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Sağ: veliler */}
-        {veliler && (
-          <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5">
+          {veliler && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Veliler</CardTitle>
@@ -316,8 +593,107 @@ export default async function OgrenciDetayPage({
                 )}
               </CardContent>
             </Card>
-          </div>
-        )}
+          )}
+
+          {paketler && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Paketler</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {paketListesi.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aktif paket yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {paketListesi.map((b) => (
+                      <li key={b.id} className="text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">{b.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {b.remaining} / {b.lesson_count} ders kaldı
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {b.expires_on
+                            ? `Son kullanma: ${formatDate(b.expires_on)}${b.days_left !== null ? ` (${b.days_left} gün)` : ''}`
+                            : 'Süresiz'}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link href={`/${slug}/paketler`} className="mt-3 inline-block text-xs text-primary-accent hover:underline">
+                  Tüm paketler
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {gelisim && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Gelişim</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {seviyeler.length === 0 && eserler.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Henüz gelişim kaydı yok.</p>
+                ) : (
+                  <>
+                    {seviyeler.length > 0 && (
+                      <ul className="flex flex-col gap-1.5">
+                        {seviyeler.map((l) => (
+                          <li key={`${l.subject_id}-${l.level_id}`} className="flex items-center justify-between gap-2 text-sm">
+                            <span>{l.subject_name}</span>
+                            <Badge variant="outline" className="text-[0.65rem]">{l.level_name}</Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {eserler.length > 0 && (
+                      <ul className="flex flex-col gap-1.5 border-t pt-3">
+                        {eserler.map((e) => (
+                          <li key={e.id} className="flex items-center justify-between gap-2 text-sm">
+                            <span className="min-w-0 truncate">{e.repertoire_pieces?.title ?? '—'}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {ESER_DURUMLARI[e.status] ?? e.status}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+                <Link href={`/${slug}/gelisim`} className="inline-block text-xs text-primary-accent hover:underline">
+                  Gelişim ekranı
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {kiralama && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Enstrüman kiralama</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {kiralamalar.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aktif kiralama yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {kiralamalar.map((k) => (
+                      <li key={k.id} className="flex items-center justify-between gap-2 text-sm">
+                        <span>{k.instruments?.name ?? '—'}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {k.due_on ? `İade: ${formatDate(k.due_on)}` : 'Süresiz'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   )

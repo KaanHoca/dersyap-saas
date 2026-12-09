@@ -31,9 +31,16 @@ export const FEATURES = [
   'academics.capacity',
   'academics.group_dates',
   'academics.course_fee',
+  'academics.private_lessons',
+  'academics.room_equipment',
+  'academics.enrollment_freeze',
 
   'scheduling.attendance',
   'scheduling.attendance_extended',
+  'scheduling.cancellation',
+  'scheduling.makeup',
+  'scheduling.lesson_notes',
+  'scheduling.rolling_generation',
 
   'finance.installments',
   'finance.discounts',
@@ -42,10 +49,12 @@ export const FEATURES = [
 
   'hr.identity',
   'hr.employment',
+  'hr.availability',
 
   'crm.assignment',
   'crm.follow_up',
   'crm.conversion',
+  'crm.trial_lesson',
 
   'homework.subject_link',
   'homework.overdue_badge',
@@ -65,6 +74,27 @@ export const FEATURES = [
   'guidance.counselor',
 
   'payroll.rate_types',
+  'payroll.rate_rules',
+  'payroll.session_details',
+
+  'lesson_packages.expiry',
+  'lesson_packages.manual_adjustment',
+  'lesson_packages.pay_per_lesson',
+
+  'communication.announcements',
+  'communication.auto_notifications',
+  'communication.sms',
+  'communication.email',
+  'communication.whatsapp',
+
+  'music_progress.levels',
+  'music_progress.repertoire',
+  'music_progress.exams',
+
+  'events.performers',
+
+  'instrument_rental.deposit',
+  'instrument_rental.billing',
 ] as const
 
 export type FeatureCode = (typeof FEATURES)[number]

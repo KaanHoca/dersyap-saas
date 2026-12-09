@@ -11,15 +11,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { hasPermission, isModuleEnabled, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasPermission, isModuleEnabled, requireModuleContext, term } from '@/lib/auth/tenant-context'
 import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatPhone, formatDate } from '@/lib/format'
 import { leadStatusMeta, LEAD_STATUS_OPTIONS } from '@/lib/leads'
 import { moduleSetting } from '@/lib/modules/settings'
-import { istanbulDateKey, addDays } from '@/lib/schedule'
+import { istanbulDateKey, addDays, formatSessionTime } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
 import { AdayDialog, type AdayFormOzellikleri } from './aday-dialog'
+import { DenemeDialog } from './deneme-dialog'
 import { AdayAksiyonlar } from './aday-aksiyonlar'
 
 type LeadRow = {
@@ -34,6 +35,7 @@ type LeadRow = {
   notes: string | null
   status: string
   converted_student_id: string | null
+  trial_session_id: string | null
   staff: { full_name: string | null } | null
 }
 
@@ -61,11 +63,18 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
     : 0
   const defaultNextAction = nextDays > 0 ? istanbulDateKey(addDays(new Date(), nextDays)) : ''
 
+  // Deneme dersi: özellik + Planlama modülü + ders yönetme izni gerekir.
+  const trialAcik =
+    hasFeature(context, 'crm.trial_lesson') &&
+    isModuleEnabled(context, 'scheduling') &&
+    hasPermission(context, 'scheduling.session.manage')
+  const roomsAcik = isModuleEnabled(context, 'academics') && hasFeature(context, 'academics.classrooms')
+
   const supabase = await createClient()
   const [leadsRes, staffRes] = await Promise.all([
     supabase
       .from('leads')
-      .select('id, full_name, phone, email, source, interested_program, assigned_to, next_action_at, notes, status, converted_student_id, staff(full_name)')
+      .select('id, full_name, phone, email, source, interested_program, assigned_to, next_action_at, notes, status, converted_student_id, trial_session_id, staff(full_name)')
       .eq('tenant_id', context.tenant.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
@@ -79,6 +88,40 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
           .order('full_name')
       : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
   ])
+
+  type Secenek = { id: string; name: string }
+  let subjects: Secenek[] = []
+  let teachers: Secenek[] = []
+  let classrooms: Secenek[] | null = null
+  if (trialAcik && canManage) {
+    const [subjRes, teachRes, roomRes] = await Promise.all([
+      supabase.from('subjects').select('id, name').eq('tenant_id', context.tenant.id).eq('is_active', true).order('name'),
+      supabase
+        .from('staff')
+        .select('id, full_name')
+        .eq('tenant_id', context.tenant.id)
+        .eq('staff_type', 'teacher')
+        .eq('status', 'active')
+        .is('deleted_at', null)
+        .order('full_name'),
+      roomsAcik
+        ? supabase.from('classrooms').select('id, name').eq('tenant_id', context.tenant.id).eq('is_active', true).order('name')
+        : Promise.resolve({ data: null }),
+    ])
+    subjects = subjRes.data ?? []
+    teachers = (teachRes.data ?? []).map((t) => ({ id: t.id, name: t.full_name ?? '—' }))
+    classrooms = roomRes.data ?? null
+  }
+
+  // Deneme ders zamanları (aday satırında bağlantı için).
+  const trialIds = trialAcik
+    ? ((leadsRes.data ?? []) as unknown as LeadRow[]).map((l) => l.trial_session_id).filter((x): x is string => Boolean(x))
+    : []
+  const trialStarts = new Map<string, string>()
+  if (trialIds.length > 0) {
+    const { data: ts } = await supabase.from('sessions').select('id, starts_at').in('id', trialIds)
+    for (const t of ts ?? []) trialStarts.set(t.id, t.starts_at)
+  }
 
   // Kapalı özelliğin verisi istemciye taşınmaz (silinmez, yalnızca gizlenir).
   const allLeads = ((leadsRes.data ?? []) as unknown as LeadRow[]).map((l) => ({
@@ -173,6 +216,14 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
                               </Badge>
                             )}
                           </div>
+                          {l.trial_session_id && trialStarts.has(l.trial_session_id) && (
+                            <Link
+                              href={`/${slug}/takvim/${l.trial_session_id}`}
+                              className="block text-xs text-primary-accent hover:underline"
+                            >
+                              Deneme: {formatDate(trialStarts.get(l.trial_session_id)!)} {formatSessionTime(trialStarts.get(l.trial_session_id)!)}
+                            </Link>
+                          )}
                           {l.phone && (
                             <a href={`tel:${l.phone}`} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
                               <Phone className="size-3" />
@@ -180,6 +231,18 @@ export default async function AdayPage({ params, searchParams }: PageProps<'/[te
                             </a>
                           )}
                         </div>
+                        {canManage && trialAcik && (
+                          <DenemeDialog
+                            tenantSlug={slug}
+                            leadId={l.id}
+                            leadName={l.full_name}
+                            subjects={subjects}
+                            teachers={teachers}
+                            classrooms={classrooms}
+                            subjectLabel={term(context, 'subject', 'Branş')}
+                            classroomLabel={term(context, 'classroom', 'Derslik')}
+                          />
+                        )}
                         {canManage && (
                           <AdayDialog tenantSlug={slug} staffList={staffList} lead={l} trigger="icon" defaultNextAction={defaultNextAction} ozellikler={ozellikler} />
                         )}

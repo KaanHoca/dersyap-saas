@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation'
 import { Building2, Users } from 'lucide-react'
 
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { hasPermission, requireTenantContext, term } from '@/lib/auth/tenant-context'
+import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { DerslikDialog } from './derslik-dialog'
 
@@ -18,7 +20,7 @@ export default async function DersliklerPage({ params }: PageProps<'/[tenant]/de
   const [{ data: classrooms }, { data: branches }] = await Promise.all([
     supabase
       .from('classrooms')
-      .select('id, name, capacity, branch_id, branches(name)')
+      .select('id, name, capacity, branch_id, equipment, branches(name)')
       .eq('tenant_id', context.tenant.id)
       .eq('is_active', true)
       .order('name'),
@@ -31,7 +33,13 @@ export default async function DersliklerPage({ params }: PageProps<'/[tenant]/de
       .order('name'),
   ])
 
-  const rooms = classrooms ?? []
+  const donanimAcik = hasFeature(context, 'academics.room_equipment')
+  const rooms = (classrooms ?? []).map((r) => ({
+    ...r,
+    equipment: donanimAcik && Array.isArray(r.equipment)
+      ? (r.equipment as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [],
+  }))
   const classroomTerm = term(context, 'classroom', 'Derslik')
   const multiBranch = (branches ?? []).length > 1
 
@@ -44,7 +52,7 @@ export default async function DersliklerPage({ params }: PageProps<'/[tenant]/de
             {rooms.length > 0 ? `${rooms.length} ${classroomTerm.toLocaleLowerCase('tr-TR')}` : 'Henüz tanım yok'}
           </p>
         </div>
-        <DerslikDialog tenantSlug={slug} branches={branches ?? []} />
+        <DerslikDialog tenantSlug={slug} branches={branches ?? []} donanimAcik={donanimAcik} />
       </div>
 
       {rooms.length === 0 ? (
@@ -56,7 +64,7 @@ export default async function DersliklerPage({ params }: PageProps<'/[tenant]/de
           <p className="max-w-sm text-sm text-muted-foreground">
             {classroomTerm}ler, ders programı oluştururken çakışma kontrolü için kullanılır.
           </p>
-          <DerslikDialog tenantSlug={slug} branches={branches ?? []} />
+          <DerslikDialog tenantSlug={slug} branches={branches ?? []} donanimAcik={donanimAcik} />
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -79,8 +87,16 @@ export default async function DersliklerPage({ params }: PageProps<'/[tenant]/de
                       <span>{(r.branches as unknown as { name: string }).name}</span>
                     )}
                   </div>
+                  {r.equipment.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {r.equipment.map((e) => (
+                        <Badge key={e} variant="outline" className="text-[0.65rem] font-normal text-muted-foreground">{e}</Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <DerslikDialog
+                  donanimAcik={donanimAcik}
                   tenantSlug={slug}
                   branches={branches ?? []}
                   classroom={r}

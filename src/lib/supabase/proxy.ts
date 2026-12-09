@@ -17,6 +17,8 @@ const PUBLIC_ROUTES = [
   '/kosullar',
   '/fiyatlandirma',
   '/iletisim',
+  // Zamanlanmış görev uçları; kendi gizli anahtarlarıyla korunur.
+  '/api/zamanlanmis',
 ]
 
 /** Oturum açmış kullanıcının görmemesi gereken rotalar. */

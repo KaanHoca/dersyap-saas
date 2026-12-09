@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { requireFeature, requireModuleContext } from '@/lib/auth/tenant-context'
+import { ozellikKolonlari } from '@/lib/modules/features'
 
 /** Derslik ekranı Eğitim modülünün "Derslikler" özelliğine bağlı. */
 async function dersliklerBaglami(tenantSlug: string) {
@@ -30,13 +31,26 @@ const schema = z.object({
   name: z.string().trim().min(1, 'Derslik adı gerekli.').max(80),
   capacity: z.preprocess(sayiNull, z.number().int().min(1).max(1000).nullable()),
   branchId: z.preprocess(bosNull, z.uuid().nullable()),
+  equipment: z.array(z.string().max(40, 'Her donanım en çok 40 karakter olmalı.')).max(20, 'En çok 20 donanım girilebilir.'),
 })
+
+/** Virgülle ayrılmış metin → kırpılmış, boşsuz, tekrarsız dizi. */
+function donanimListesi(v: FormDataEntryValue | null): string[] {
+  if (typeof v !== 'string') return []
+  const out: string[] = []
+  for (const parca of v.split(',')) {
+    const t = parca.trim()
+    if (t && !out.includes(t)) out.push(t)
+  }
+  return out
+}
 
 function parse(fd: FormData) {
   return schema.safeParse({
     name: fd.get('name'),
     capacity: fd.get('capacity'),
     branchId: fd.get('branchId'),
+    equipment: donanimListesi(fd.get('equipment')),
   })
 }
 
@@ -70,8 +84,11 @@ export async function derslikEkle(
   const { error } = await supabase.from('classrooms').insert({
     tenant_id: context.tenant.id,
     branch_id: parsed.data.branchId ?? context.membership.branch_id,
-    name: parsed.data.name,
-    capacity: parsed.data.capacity,
+    ...ozellikKolonlari(
+      context,
+      { name: parsed.data.name, capacity: parsed.data.capacity, equipment: parsed.data.equipment },
+      { 'academics.room_equipment': ['equipment'] },
+    ),
   })
   if (error) return { error: dbErr(error.code, error.message) }
   revalidatePath(`/${tenantSlug}/derslikler`)
@@ -91,7 +108,18 @@ export async function derslikGuncelle(
   const supabase = await createClient()
   const { error } = await supabase
     .from('classrooms')
-    .update({ name: parsed.data.name, capacity: parsed.data.capacity, branch_id: parsed.data.branchId })
+    .update(
+      ozellikKolonlari(
+        context,
+        {
+          name: parsed.data.name,
+          capacity: parsed.data.capacity,
+          branch_id: parsed.data.branchId,
+          equipment: parsed.data.equipment,
+        },
+        { 'academics.room_equipment': ['equipment'] },
+      ),
+    )
     .eq('id', derslikId)
     .eq('tenant_id', context.tenant.id)
   if (error) return { error: dbErr(error.code, error.message) }

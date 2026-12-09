@@ -150,3 +150,39 @@ export function weekRangeLabel(week: Week): string {
   const last = week.days[6]!.date
   return `${rangeLabelFmt.format(first)} – ${rangeLabelFmt.format(last)}`
 }
+
+// --- İstanbul yerel tarih/saat ↔ UTC -----------------------------------------
+
+/** 'YYYY-MM-DD' + 'HH:MM' (İstanbul yerel) → UTC Date. Geçersizse null. */
+export function istanbulToUtc(dateKey: string, time: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !/^\d{2}:\d{2}/.test(time)) return null
+  const [y, m, d] = dateKey.split('-').map(Number)
+  const [hh, mm] = time.split(':').map(Number)
+  const ms = Date.UTC(y!, m! - 1, d!, hh!, mm!) - IST_OFFSET_MS
+  const out = new Date(ms)
+  return Number.isNaN(out.getTime()) ? null : out
+}
+
+/** timestamptz → İstanbul yerel 'HH:MM' (form alanları için). */
+export function istanbulTimeKey(date: Date | string): string {
+  const t = new Date(new Date(date).getTime() + IST_OFFSET_MS)
+  return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`
+}
+
+/** İki an arasındaki dakika. */
+export function minutesBetween(start: Date | string, end: Date | string): number {
+  return Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60000)
+}
+
+/** 'YYYY-MM-DD' gün anahtarına gün ekler (İstanbul takvimiyle). */
+export function addDaysToKey(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  const t = new Date(Date.UTC(y!, m! - 1, d!) + days * 86400000)
+  return t.toISOString().slice(0, 10)
+}
+
+/** 'YYYY-MM-DD' gününün ISO haftagünü (1=Pzt..7=Paz). */
+export function isoWeekdayOfKey(dateKey: string): number {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  return ((new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() + 6) % 7) + 1
+}

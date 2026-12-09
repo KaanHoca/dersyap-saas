@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import {
   ArrowLeft,
   CalendarClock,
@@ -24,6 +24,9 @@ import { GrupDialog } from '../grup-dialog'
 import { GrupArsivle } from './grup-arsivle'
 import { OgrenciEkle } from './ogrenci-ekle'
 import { KayitKaldir } from './kayit-kaldir'
+import { hasFeature } from '@/lib/modules/features'
+import { DersEkleButonu } from '../../takvim/_ders/ders-islemleri'
+import { dersSecenekleri } from '../../takvim/_ders/secenekler'
 
 function initials(name: string | null): string {
   const p = (name ?? '').trim().split(/\s+/).filter(Boolean)
@@ -46,7 +49,7 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
   const { data: group } = await supabase
     .from('class_groups')
     .select(
-      'id, name, code, course_id, primary_teacher_id, classroom_id, branch_id, start_date, end_date, capacity, status, notes, courses(name, subjects(name, color)), staff!class_groups_primary_teacher_id_fkey(full_name), classrooms(name)',
+      'id, name, code, group_type, course_id, primary_teacher_id, classroom_id, branch_id, start_date, end_date, capacity, status, notes, courses(name, subjects(name, color)), staff!class_groups_primary_teacher_id_fkey(full_name), classrooms(name)',
     )
     .eq('id', grupId)
     .eq('tenant_id', context.tenant.id)
@@ -55,6 +58,9 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
 
   if (!group) {
     notFound()
+  }
+  if (group.group_type === 'private' && hasFeature(context, 'academics.private_lessons')) {
+    redirect(`/${slug}/bireysel/${grupId}`)
   }
 
   const { data: enrollments } = await supabase
@@ -80,6 +86,10 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
   const meta = classGroupStatusMeta(group.status)
   const options = canManage ? await grupFormSecenekleri(supabase, context) : null
   const oz = grupFormOzellikleri(context)
+  const dersSec =
+    canManage && isModuleEnabled(context, 'scheduling') && hasPermission(context, 'scheduling.session.manage')
+      ? await dersSecenekleri(supabase, context)
+      : null
 
   const count = rows.length
   const full = oz.capacity && group.capacity != null && count >= group.capacity
@@ -109,6 +119,7 @@ export default async function GrupDetayPage({ params }: PageProps<'/[tenant]/gru
         </div>
         {canManage && options && (
           <div className="flex items-center gap-1">
+            {dersSec && <DersEkleButonu tenantSlug={slug} classGroupId={grupId} secenekler={dersSec} />}
             {isModuleEnabled(context, 'scheduling') && hasPermission(context, 'scheduling.session.manage') && (
               <ButtonLink href={`/${slug}/gruplar/${grupId}/program`} variant="outline" size="sm">
                 <CalendarClock className="size-4" />

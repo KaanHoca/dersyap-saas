@@ -16,6 +16,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
+import { OZEL_ONEK, ozelDegerleriOku, type OzelAlan } from './ozel-alanlar'
 import {
   Select,
   SelectContent,
@@ -50,6 +53,7 @@ export type OgrenciFormValues = {
   status?: string | null
   source?: string | null
   notes?: string | null
+  custom_fields?: unknown
 }
 
 export type OgrenciFormOzellikleri = {
@@ -76,6 +80,8 @@ type Props = {
   nationalIdRequired?: boolean
   /** Yeni kayıtta varsayılan durum (students.default_student_status). */
   newDefaultStatus?: string
+  /** Kurumun etkin öğrenci ek alanları. */
+  ozelAlanlar?: OzelAlan[]
 }
 
 /** Zod hata mesajını ilgili alanın altında gösterir. */
@@ -96,7 +102,9 @@ export function OgrenciFormu({
   ozellikler,
   nationalIdRequired = false,
   newDefaultStatus = 'active',
+  ozelAlanlar = [],
 }: Props) {
+  const ozelDegerler = ozelDegerleriOku(defaults.custom_fields)
   const [isPending, startTransition] = useTransition()
   const [state, setState] = useState<OgrenciFormState>({})
   const fe = state.fieldErrors
@@ -338,6 +346,25 @@ export function OgrenciFormu({
         </CardContent>
       </Card>
 
+      {/* Kurumun tanımladığı ek alanlar */}
+      {ozelAlanlar.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Ek bilgiler</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {ozelAlanlar.map((alan) => (
+              <OzelAlanGirisi
+                key={alan.id}
+                alan={alan}
+                deger={ozelDegerler[alan.field_key]}
+                hata={fe?.[OZEL_ONEK + alan.field_key]}
+              />
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex items-center justify-end gap-2">
         <ButtonLink href={cancelHref} variant="ghost">
           İptal
@@ -349,5 +376,95 @@ export function OgrenciFormu({
         <span className="sr-only">{studentTerm}</span>
       </div>
     </form>
+  )
+}
+
+/** Tek bir ek alanın tipine uygun girişi. Alan adı `ozel_<anahtar>`. */
+function OzelAlanGirisi({
+  alan,
+  deger,
+  hata,
+}: {
+  alan: OzelAlan
+  deger: unknown
+  hata?: string
+}) {
+  const ad = OZEL_ONEK + alan.field_key
+  const id = `ozel-${alan.field_key}`
+  const etiket = `${alan.label}${alan.is_required && alan.field_type !== 'boolean' ? ' *' : ''}`
+  const metin = typeof deger === 'string' || typeof deger === 'number' ? String(deger) : ''
+  const genis = alan.field_type === 'textarea' || alan.field_type === 'multiselect'
+
+  let giris: React.ReactNode
+  switch (alan.field_type) {
+    case 'textarea':
+      giris = <Textarea id={id} name={ad} rows={3} defaultValue={metin} required={alan.is_required} />
+      break
+    case 'number':
+      giris = <Input id={id} name={ad} type="number" step="any" defaultValue={metin} required={alan.is_required} />
+      break
+    case 'date':
+      giris = <Input id={id} name={ad} type="date" defaultValue={metin} required={alan.is_required} />
+      break
+    case 'phone':
+      giris = <Input id={id} name={ad} type="tel" inputMode="tel" defaultValue={metin} required={alan.is_required} />
+      break
+    case 'email':
+      giris = <Input id={id} name={ad} type="email" defaultValue={metin} required={alan.is_required} />
+      break
+    case 'boolean':
+      giris = (
+        <div className="flex items-center gap-2">
+          <Switch id={id} name={ad} defaultChecked={deger === true} />
+          <Label htmlFor={id} className="font-normal">
+            {alan.is_required ? 'Onaylıyorum / Evet *' : 'Evet'}
+          </Label>
+        </div>
+      )
+      break
+    case 'select':
+      giris = (
+        <Select
+          name={ad}
+          defaultValue={metin}
+          items={Object.fromEntries(alan.options.map((o) => [o, o]))}
+        >
+          <SelectTrigger id={id}>
+            <SelectValue placeholder="Seçin" />
+          </SelectTrigger>
+          <SelectContent>
+            {alan.options.map((o) => (
+              <SelectItem key={o} value={o}>{o}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )
+      break
+    case 'multiselect': {
+      const secili = Array.isArray(deger) ? deger.filter((v): v is string => typeof v === 'string') : []
+      giris = (
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {alan.options.map((o, i) => (
+            <label key={o} htmlFor={`${id}-${i}`} className="flex items-center gap-2 text-sm">
+              <Checkbox id={`${id}-${i}`} name={ad} value={o} defaultChecked={secili.includes(o)} />
+              {o}
+            </label>
+          ))}
+        </div>
+      )
+      break
+    }
+    default:
+      giris = <Input id={id} name={ad} defaultValue={metin} required={alan.is_required} />
+  }
+
+  return (
+    <div className={`grid gap-2${genis ? ' sm:col-span-2' : ''}`}>
+      {alan.field_type !== 'boolean' && <Label htmlFor={id}>{etiket}</Label>}
+      {alan.field_type === 'boolean' && <span className="text-sm font-medium">{alan.label}</span>}
+      {giris}
+      {alan.help_text && <p className="text-xs text-muted-foreground">{alan.help_text}</p>}
+      {hata && <p className="text-xs text-destructive">{hata}</p>}
+    </div>
   )
 }

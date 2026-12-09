@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { requireModuleContext } from '@/lib/auth/tenant-context'
 import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
+import { istanbulDateKey } from '@/lib/schedule'
 
 export type SeriFormState = {
   error?: string
@@ -94,12 +95,21 @@ export async function seriSil(
 ): Promise<{ error?: string; success?: boolean }> {
   const context = await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data: seri } = await supabase
     .from('session_series')
-    .update({ is_active: false })
+    .select('id')
     .eq('id', seriId)
+    .eq('class_group_id', grupId)
     .eq('tenant_id', context.tenant.id)
+    .maybeSingle()
+  if (!seri) return { error: 'Kural bulunamadı.' }
+  // Kural bugünden itibaren biter; üretilmiş gelecekteki planlı dersleri de kalkar.
+  const { error } = await supabase.rpc('end_session_series', {
+    p_series_id: seriId,
+    p_from: istanbulDateKey(new Date()),
+  })
   if (error) return { error: 'Kural kaldırılamadı.' }
+  revalidatePath(`/${tenantSlug}/takvim`)
   revalidatePath(`/${tenantSlug}/gruplar/${grupId}/program`)
   return { success: true }
 }
@@ -112,7 +122,7 @@ export async function seriSil(
 export async function dersUret(
   tenantSlug: string,
   grupId: string,
-): Promise<{ error?: string; created?: number; holidays?: number; conflicts?: number }> {
+): Promise<{ error?: string; created?: number; holidays?: number; conflicts?: number; conflictDates?: string[] }> {
   await requireModuleContext(tenantSlug, 'scheduling')
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('generate_sessions_for_group', {
@@ -126,7 +136,7 @@ export async function dersUret(
     return { error: 'Dersler üretilemedi. Lütfen tekrar deneyin.' }
   }
 
-  const result = (data ?? [])[0] as { created: number; holidays: number; conflicts: number } | undefined
+  const result = (data ?? [])[0]
 
   revalidatePath(`/${tenantSlug}/gruplar/${grupId}/program`)
   revalidatePath(`/${tenantSlug}/takvim`)
@@ -134,5 +144,6 @@ export async function dersUret(
     created: result?.created ?? 0,
     holidays: result?.holidays ?? 0,
     conflicts: result?.conflicts ?? 0,
+    conflictDates: result?.conflict_dates ?? [],
   }
 }

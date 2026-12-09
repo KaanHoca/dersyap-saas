@@ -6,6 +6,7 @@ import { CalendarPlus, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { dersUret } from './actions'
+import { formatDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -28,7 +29,10 @@ export function DersUret({ tenantSlug, grupId }: { tenantSlug: string; grupId: s
       setDone(true)
       const parts = [`${r.created} ders üretildi`]
       if (r.holidays) parts.push(`${r.holidays} tatil atlandı`)
-      if (r.conflicts) parts.push(`${r.conflicts} çakışma atlandı`)
+      if (r.conflicts) {
+        const dates = (r.conflictDates ?? []).slice(0, 6).map((d) => formatDate(d)).join(', ')
+        parts.push(`${r.conflicts} çakışma atlandı${dates ? ` (${dates}${(r.conflictDates?.length ?? 0) > 6 ? '…' : ''})` : ''}`)
+      }
       if (r.created === 0 && !r.holidays && !r.conflicts) {
         toast.info('Yeni ders üretilmedi (hepsi zaten mevcut olabilir).')
       } else {

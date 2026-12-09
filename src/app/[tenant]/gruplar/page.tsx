@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { grupFormSecenekleri } from './secenekler'
 import { GrupDialog } from './grup-dialog'
 import { moduleSetting } from '@/lib/modules/settings'
+import { hasFeature } from '@/lib/modules/features'
 
 type Group = {
   id: string
@@ -50,6 +51,8 @@ export default async function GruplarPage({ params }: PageProps<'/[tenant]/grupl
     )
     .eq('tenant_id', context.tenant.id)
     .is('deleted_at', null)
+    // Bireysel dersler özellik açıkken kendi ekranında (/bireysel) listelenir.
+    .in('group_type', hasFeature(context, 'academics.private_lessons') ? ['group'] : ['group', 'private'])
     .order('created_at', { ascending: false })
 
   const groups: Group[] = (data ?? []).map((g) => ({

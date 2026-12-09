@@ -10,6 +10,8 @@ import { createClient } from '@/lib/supabase/server'
 import { formatPhone } from '@/lib/format'
 import { employmentTypeLabel, staffStatusMeta, staffTypeLabel } from '@/lib/staff'
 import { cn } from '@/lib/utils'
+import { MusaitlikDialog, type MusaitlikSatiri } from './musaitlik-dialog'
+import { formatTime, weekdayShort } from '@/lib/schedule'
 import { PersonelDialog, type PersonelFormOzellikleri } from './personel-dialog'
 
 function initials(name: string): string {
@@ -34,6 +36,22 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
     .eq('tenant_id', context.tenant.id)
     .is('deleted_at', null)
     .order('full_name')
+
+  const musaitlikAcik = hasFeature(context, 'hr.availability')
+  const musaitlikMap = new Map<string, MusaitlikSatiri[]>()
+  if (musaitlikAcik) {
+    const { data: av } = await supabase
+      .from('staff_availability')
+      .select('id, staff_id, day_of_week, start_time, end_time')
+      .eq('tenant_id', context.tenant.id)
+      .order('day_of_week')
+      .order('start_time')
+    for (const a of av ?? []) {
+      const list = musaitlikMap.get(a.staff_id) ?? []
+      list.push(a)
+      musaitlikMap.set(a.staff_id, list)
+    }
+  }
 
   const ozellikler: PersonelFormOzellikleri = {
     identity: hasFeature(context, 'hr.identity'),
@@ -74,6 +92,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {staff.map((s) => {
             const meta = staffStatusMeta(s.status)
+            const musaitlik = musaitlikMap.get(s.id) ?? []
             return (
               <Card key={s.id} className="transition-shadow hover:shadow-md">
                 <CardContent className="flex flex-col gap-3 p-4">
@@ -118,6 +137,25 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
                           <span className="truncate">{s.email}</span>
                         </a>
                       )}
+                    </div>
+                  )}
+                  {musaitlikAcik && s.staff_type === 'teacher' && (
+                    <div className="flex flex-col gap-2 border-t pt-3">
+                      <p className="text-xs text-muted-foreground">
+                        {musaitlik.length > 0
+                          ? musaitlik
+                              .map((m) => `${weekdayShort(m.day_of_week)} ${formatTime(m.start_time)}–${formatTime(m.end_time)}`)
+                              .join(', ')
+                          : 'Her saat müsait'}
+                      </p>
+                      <div>
+                        <MusaitlikDialog
+                          tenantSlug={slug}
+                          staffId={s.id}
+                          staffName={s.full_name ?? ''}
+                          rows={musaitlik}
+                        />
+                      </div>
                     </div>
                   )}
                 </CardContent>

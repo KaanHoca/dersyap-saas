@@ -11,6 +11,7 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { ogrenciGuncelle } from '../../actions'
 import { OgrenciFormu } from '../../ogrenci-formu'
+import { ozelAlanlariGetir } from '../../ozel-alanlar'
 import { kimlikNoZorunlu, ogrenciFormOzellikleri } from '../../ozellikler'
 
 export const metadata: Metadata = { title: 'Öğrenci Düzenle' }
@@ -78,6 +79,7 @@ export default async function OgrenciDuzenlePage({
         defaults={student}
         ozellikler={ogrenciFormOzellikleri(context)}
         nationalIdRequired={kimlikNoZorunlu(context)}
+        ozelAlanlar={await ozelAlanlariGetir(supabase, context.tenant.id)}
       />
     </div>
   )

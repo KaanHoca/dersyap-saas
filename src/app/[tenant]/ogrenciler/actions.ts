@@ -10,7 +10,9 @@ import { createClient } from '@/lib/supabase/server'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
 import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
 import type { TenantContext } from '@/lib/auth/types'
+import type { Json } from '@/lib/supabase/database.types'
 import { kimlikNoZorunlu } from './ozellikler'
+import { ozelAlanlariGetir, ozelDegerleriOku, ozelDegerleriniBirlestir } from './ozel-alanlar'
 import { isValidTcKimlik } from '@/lib/validation/tc-kimlik'
 
 export type OgrenciFormState = {
@@ -153,6 +155,11 @@ export async function ogrenciEkle(
   const supabase = await createClient()
   const data = parsed.data
 
+  const ozel = ozelDegerleriniBirlestir(await ozelAlanlariGetir(supabase, context.tenant.id), formData, {})
+  if (Object.keys(ozel.errors).length > 0) {
+    return { error: 'Formda eksik veya hatalı alanlar var.', fieldErrors: ozel.errors }
+  }
+
   const limitMesaji = await planLimitiAsildiMi(supabase, context.tenant.id, 'students')
   if (limitMesaji) {
     return { error: limitMesaji }
@@ -168,6 +175,7 @@ export async function ogrenciEkle(
       first_name: data.firstName,
       last_name: data.lastName,
       status: data.status,
+      custom_fields: ozel.values as Json,
       ...ogrenciKolonlari(context, {
         branch_id: data.branchId ?? context.membership.branch_id,
         student_no: data.studentNo,
@@ -262,9 +270,25 @@ export async function ogrenciGuncelle(
     if (!branch) return { error: 'Geçersiz şube seçimi.' }
   }
 
+  // Tanımsız/pasif alanların mevcut değerleri korunur; yalnız etkin alanlar birleştirilir.
+  const { data: mevcutOgrenci } = await supabase
+    .from('students')
+    .select('custom_fields')
+    .eq('id', ogrenciId)
+    .eq('tenant_id', context.tenant.id)
+    .maybeSingle()
+  const ozel = ozelDegerleriniBirlestir(
+    await ozelAlanlariGetir(supabase, context.tenant.id),
+    formData,
+    ozelDegerleriOku(mevcutOgrenci?.custom_fields),
+  )
+  if (Object.keys(ozel.errors).length > 0) {
+    return { error: 'Formda eksik veya hatalı alanlar var.', fieldErrors: ozel.errors }
+  }
+
   const { error } = await supabase
     .from('students')
-    .update(ogrenciKolonlari(context, {
+    .update({ custom_fields: ozel.values as Json, ...ogrenciKolonlari(context, {
       branch_id: data.branchId,
       student_no: data.studentNo,
       first_name: data.firstName,
@@ -282,7 +306,7 @@ export async function ogrenciGuncelle(
       status: data.status,
       source: data.source,
       notes: data.notes,
-    }))
+    }) })
     .eq('id', ogrenciId)
     .eq('tenant_id', context.tenant.id)
 

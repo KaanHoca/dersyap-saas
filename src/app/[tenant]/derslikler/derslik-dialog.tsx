@@ -26,15 +26,17 @@ import {
 } from '@/components/ui/select'
 
 type Branch = { id: string; name: string }
-type Classroom = { id: string; name: string; capacity: number | null; branch_id: string | null }
+type Classroom = { id: string; name: string; capacity: number | null; branch_id: string | null; equipment?: string[] }
 
 export function DerslikDialog({
   tenantSlug,
   branches,
   classroom,
   trigger,
+  donanimAcik = false,
 }: {
   tenantSlug: string
+  donanimAcik?: boolean
   branches: Branch[]
   classroom?: Classroom
   trigger?: 'button' | 'icon'
@@ -107,6 +109,20 @@ export function DerslikDialog({
             </Label>
             <Input id="d-cap" name="capacity" type="number" inputMode="numeric" min={1} defaultValue={classroom?.capacity ?? ''} />
           </div>
+          {donanimAcik && (
+            <div className="grid gap-2">
+              <Label htmlFor="d-equip">
+                Donanım <span className="font-normal text-muted-foreground">(virgülle ayırın)</span>
+              </Label>
+              <Input
+                id="d-equip"
+                name="equipment"
+                defaultValue={(classroom?.equipment ?? []).join(', ')}
+                placeholder="Örn. Piyano, Davul seti"
+              />
+              {state.fieldErrors?.equipment && <p className="text-xs text-destructive">{state.fieldErrors.equipment}</p>}
+            </div>
+          )}
           {branches.length > 1 && (
             <div className="grid gap-2">
               <Label htmlFor="d-branch">Şube</Label>

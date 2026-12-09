@@ -8,6 +8,7 @@ import { requireModuleContext } from '@/lib/auth/tenant-context'
 import type { TenantContext } from '@/lib/auth/types'
 import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
+import { istanbulDateKey } from '@/lib/schedule'
 
 export type GrupFormState = {
   error?: string
@@ -214,11 +215,19 @@ export async function kayitKaldir(
 ): Promise<{ error?: string; success?: boolean }> {
   const context = await requireModuleContext(tenantSlug, 'academics')
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data: enr } = await supabase
     .from('enrollments')
-    .update({ status: 'left', left_at: new Date().toISOString().slice(0, 10) })
+    .select('id')
     .eq('id', enrollmentId)
+    .eq('class_group_id', grupId)
     .eq('tenant_id', context.tenant.id)
+    .maybeSingle()
+  if (!enr) return { error: 'Kayıt bulunamadı.' }
+  // end_enrollment: kaydı kapatır; bireysel derste gelecekteki planlı dersleri de kaldırır.
+  const { error } = await supabase.rpc('end_enrollment', {
+    p_enrollment_id: enrollmentId,
+    p_left_at: istanbulDateKey(new Date()),
+  })
   if (error) return { error: dbErr(error.code, error.message) }
 
   revalidatePath(`/${tenantSlug}/gruplar/${grupId}`)
