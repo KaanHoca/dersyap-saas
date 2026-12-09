@@ -10,18 +10,16 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { sablonKaydet, sablonVarsayilanaDon, type SablonFormState } from './actions'
 
-export function SablonDialog({ tenantSlug, eventCode, olayAdi, subject, body, isActive }: {
+export function SablonDialog({ tenantSlug, eventCode, olayAdi, body, isActive }: {
   tenantSlug: string
   eventCode: string
   olayAdi: string
   /** Gösterilen (kurum şablonu ya da varsayılan) değerler. */
-  subject: string
   body: string
   isActive: boolean
 }) {
@@ -35,7 +33,6 @@ export function SablonDialog({ tenantSlug, eventCode, olayAdi, subject, body, is
     startTransition(async () => {
       const r = await sablonKaydet(tenantSlug, {
         eventCode,
-        subject: String(fd.get('subject') ?? ''),
         body: String(fd.get('body') ?? ''),
         isActive: aktif,
       })
@@ -55,11 +52,6 @@ export function SablonDialog({ tenantSlug, eventCode, olayAdi, subject, body, is
         <DialogHeader><DialogTitle>{olayAdi} şablonu</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); kaydet(new FormData(e.currentTarget)) }} className="flex flex-col gap-4">
           {state.error && <Alert variant="destructive"><AlertCircle /><AlertDescription>{state.error}</AlertDescription></Alert>}
-          <div className="grid gap-2">
-            <Label htmlFor="s-subject">Konu</Label>
-            <Input id="s-subject" name="subject" defaultValue={subject} maxLength={200} />
-            {err('subject')}
-          </div>
           <div className="grid gap-2">
             <Label htmlFor="s-body">Metin *</Label>
             <Textarea id="s-body" name="body" rows={6} defaultValue={body} required maxLength={2000} />

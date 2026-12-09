@@ -198,8 +198,9 @@ bir öncekinin üstüne kurulur.
 1. **Model:** "Tek kişilik grup + tür" (öneri A) onaylanıyor mu, yoksa dersi gruptan ayırmak (B) mı isteniyor?
 2. **Ücret modeli önceliği:** Hedeflenen okullarda en yaygın olan hangisi — aylık sabit, paket, ders başı? Paket modülünün Faz 2'de mi yoksa Faz 1'de mi olacağını bu belirler.
 3. **İptal politikası varsayılanları:** Geç iptal eşiği 24 saat mi; geç iptalde hak düşsün ve öğretmene ödensin mi; öğrenci iptalinde telafi hakkı doğsun mu? (Hepsi ayar olacak; yalnızca varsayılan değer seçilecek.)
-4. ~~**SMS sağlayıcısı:** Netgsm, İleti Merkezi ya da başka?~~ **Karar (2026-12-09):** SMS kullanılmayacak; kanal
-   tamamen kaldırıldı (`20261209170000_remove_sms_channel.sql`). Bildirimler WhatsApp (elle) ve e-postayla.
+4. ~~**SMS sağlayıcısı:** Netgsm, İleti Merkezi ya da başka?~~ **Karar (2026-12-09):** SMS ve e-posta kullanılmayacak;
+   kanallar kaldırıldı (`20261209170000_remove_sms_channel.sql`, `20261209180000_remove_email_channel.sql`).
+   Veli bildirimleri yalnız WhatsApp'la (elle).
 5. **Fiyatlandırma:** `lesson_packages`, `music_progress`, `events` eklenti olarak mı satılacak, yoksa müzik okulu planına dahil mi?
 
 ---
@@ -228,14 +229,13 @@ dersi, öğrenci detayında yeni kartlar, grup ekranında ek ders.
 Doğrulama: migration'lar PGlite (WASM Postgres) üzerinde senaryo testleriyle çalıştırıldı (RLS altında
 `authenticated` rolüyle); `tsc`, `eslint`, `next build` temiz. Tarayıcıda uçtan uca test yapılmadı.
 
-Kapsam dışı kalan: veli/öğrenci portalı arayüzü (RLS politikaları hazır), gerçek e-posta sağlayıcı hesabı
-(Resend ortam değişkenleri tanımlanınca çalışır; SMS 2026-12-09'da kaldırıldı), gider ekranı.
+Kapsam dışı kalan: veli/öğrenci portalı arayüzü (RLS politikaları hazır), gider ekranı. Veli bildirimleri yalnız WhatsApp'la
+(elle gönderim): SMS ve e-posta kanalları 2026-12-09'da kaldırıldı.
 
 Canlıya alma adımları:
 1. Migration'ları sırayla uygula (Supabase SQL Editor ya da `supabase db push`). `20261105099000` mevcut
    PGRST201 hatasını da giderir.
 2. Supabase'de `pg_cron` eklentisi açık değilse aç; migration'lar iki görevi zamanlar
    (`dersyap-extend-rolling-sessions`, `dersyap-enqueue-messages`). Kontrol: `select * from cron.job;`
-3. Sunucu ortam değişkenleri: `CRON_SECRET` (≥16 karakter); isteğe bağlı `RESEND_API_KEY`, `MAIL_FROM`
-   (e-posta için; kuyruk `SUPABASE_SERVICE_ROLE_KEY` ister).
-4. Sunucu cron'u (5 dk): `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://<alan>/api/zamanlanmis/mesajlar`
+3. ~~Sunucu ortam değişkenleri ve 5 dakikalık sunucu cron'u~~: gerek kalmadı. Sağlayıcıyla giden kanal yok;
+   mesajlar pg_cron'la kuyruğa alınır, görevli Mesajlar ekranından WhatsApp'ta açıp gönderir.

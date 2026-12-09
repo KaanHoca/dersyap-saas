@@ -143,12 +143,6 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       label: 'Varsayılan geçerlilik (gün)', description: '0: süresiz.' },
   ],
   communication: [
-    { key: 'default_channel', type: 'select', default: 'whatsapp',
-      label: 'Otomatik bildirim kanalı',
-      options: [
-        { value: 'whatsapp', label: 'WhatsApp (elle gönderim)' },
-        { value: 'email', label: 'E-posta' },
-      ] },
     { key: 'recipient', type: 'select', default: 'guardian',
       label: 'Bildirim alıcısı',
       options: [

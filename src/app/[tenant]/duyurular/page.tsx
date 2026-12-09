@@ -10,12 +10,8 @@ import { hasPermission, requireTenantContext, term } from '@/lib/auth/tenant-con
 import { createClient } from '@/lib/supabase/server'
 import { formatDateTime } from '@/lib/format'
 import { hasFeature } from '@/lib/modules/features'
-import { moduleSetting } from '@/lib/modules/settings'
 import { cn } from '@/lib/utils'
-import { KANAL_ETIKETLERI } from '../mesajlar/etiketler'
 import { DuyuruDialog } from './duyuru-dialog'
-
-type Kanal = 'email' | 'whatsapp'
 
 type Duyuru = {
   id: string
@@ -23,7 +19,6 @@ type Duyuru = {
   body: string
   audience: string
   class_group_id: string | null
-  channel: string
   recipient_count: number
   created_at: string
 }
@@ -66,12 +61,7 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
     }
   }
 
-  // Yalnız açık kanallar
-  const kanallar = (['whatsapp', 'email'] as Kanal[])
-    .filter((k) => hasFeature(context, `communication.${k}`))
-    .map((k) => ({ value: k, label: KANAL_ETIKETLERI[k] }))
-  const varsayilan = moduleSetting<string>(context, 'communication', 'default_channel') as Kanal
-  const varsayilanKanal = kanallar.find((k) => k.value === varsayilan)?.value ?? kanallar[0]?.value
+  const whatsappAcik = hasFeature(context, 'communication.whatsapp')
 
   const grupAdlari = new Map(gruplar.map((g) => [g.id, g.name]))
   const hedefMetni = (d: Duyuru) =>
@@ -79,12 +69,10 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
       ? (d.class_group_id ? grupAdlari.get(d.class_group_id) : null) ?? grupAdi
       : d.audience === 'all_students' ? 'Öğrenciler' : 'Tüm veliler'
 
-  const yeniDuyuru = varsayilanKanal ? (
+  const yeniDuyuru = whatsappAcik ? (
     <DuyuruDialog
       tenantSlug={slug}
       gruplar={gruplar.map((g) => ({ id: g.id, label: g.label }))}
-      kanallar={kanallar}
-      varsayilanKanal={varsayilanKanal}
       grupAdi={grupAdi}
     />
   ) : null
@@ -106,9 +94,9 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
         </div>
       </div>
 
-      {!varsayilanKanal && (
+      {!whatsappAcik && (
         <p className="rounded-lg border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
-          Duyuru göndermek için en az bir kanal (WhatsApp ya da e-posta) açık olmalı.
+          Duyuru göndermek için iletişim ayarlarında WhatsApp kanalı açık olmalı.
         </p>
       )}
 
@@ -130,7 +118,6 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
               <TableRow className="bg-muted/40">
                 <TableHead>Duyuru</TableHead>
                 <TableHead className="hidden sm:table-cell">Hedef</TableHead>
-                <TableHead>Kanal</TableHead>
                 <TableHead className="text-center">Alıcı</TableHead>
                 <TableHead>Durum</TableHead>
               </TableRow>
@@ -146,9 +133,6 @@ export default async function DuyurularPage({ params }: PageProps<'/[tenant]/duy
                       <div className="text-xs text-muted-foreground">{formatDateTime(d.created_at)}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-sm">{hedefMetni(d)}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{KANAL_ETIKETLERI[d.channel] ?? d.channel}</Badge>
-                    </TableCell>
                     <TableCell className="text-center tabular-nums">{d.recipient_count}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">

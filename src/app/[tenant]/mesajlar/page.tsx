@@ -13,17 +13,15 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDateTime, formatPhone } from '@/lib/format'
 import { hasFeature } from '@/lib/modules/features'
 import { cn } from '@/lib/utils'
-import { DURUM_ETIKETLERI, KANAL_ETIKETLERI, OLAY_ETIKETLERI } from './etiketler'
-import { KuyrukIsleButonu, MesajEylemleri } from './mesaj-aksiyonlar'
+import { DURUM_ETIKETLERI, OLAY_ETIKETLERI } from './etiketler'
+import { MesajEylemleri } from './mesaj-aksiyonlar'
 
 type Mesaj = {
   id: string
-  channel: string
   event_code: string | null
   announcement_id: string | null
   recipient_name: string | null
   recipient_phone: string | null
-  recipient_email: string | null
   body: string
   status: string
   send_after: string
@@ -32,8 +30,7 @@ type Mesaj = {
   last_error: string | null
 }
 
-const DURUMLAR = ['tum', 'queued', 'sent', 'failed', 'cancelled'] as const
-const KANALLAR = ['tum', 'whatsapp', 'email'] as const
+const DURUMLAR = ['tum', 'queued', 'sent', 'cancelled'] as const
 
 const DURUM_RENK: Record<string, string> = {
   queued: 'text-amber-600 dark:text-amber-400 border-amber-500/20 bg-amber-500/10',
@@ -56,35 +53,31 @@ export default async function MesajlarPage({
   if (!hasPermission(context, 'communication.message.send')) notFound()
 
   const durumParam = tekDeger(sp.durum)
-  const kanalParam = tekDeger(sp.kanal)
   const durum = (DURUMLAR as readonly string[]).includes(durumParam) ? durumParam : 'tum'
-  const kanal = (KANALLAR as readonly string[]).includes(kanalParam) ? kanalParam : 'tum'
   // PostgREST filtre sözdizimini bozabilecek karakterleri at
   const q = tekDeger(sp.q).replace(/[%_,()*\\]/g, ' ').trim().slice(0, 80)
 
   const supabase = await createClient()
   let sorgu = supabase.from('messages')
-    .select('id, channel, event_code, announcement_id, recipient_name, recipient_phone, recipient_email, body, status, send_after, sent_at, created_at, last_error')
+    .select('id, event_code, announcement_id, recipient_name, recipient_phone, body, status, send_after, sent_at, created_at, last_error')
     .eq('tenant_id', context.tenant.id)
     .order('created_at', { ascending: false })
     .limit(200)
   if (durum !== 'tum') sorgu = sorgu.eq('status', durum)
-  if (kanal !== 'tum') sorgu = sorgu.eq('channel', kanal)
   if (q) sorgu = sorgu.ilike('recipient_name', `%${q}%`)
 
   const [mesajRes, bekleyenRes] = await Promise.all([
     sorgu,
     supabase.from('messages').select('id', { count: 'exact', head: true })
-      .eq('tenant_id', context.tenant.id).eq('status', 'queued').eq('channel', 'whatsapp'),
+      .eq('tenant_id', context.tenant.id).eq('status', 'queued'),
   ])
   const mesajlar = (mesajRes.data ?? []) as Mesaj[]
   const bekleyenWa = bekleyenRes.count ?? 0
   const simdi = new Date()
 
-  const href = (d: string, k: string) => {
+  const href = (d: string) => {
     const p = new URLSearchParams()
     if (d !== 'tum') p.set('durum', d)
-    if (k !== 'tum') p.set('kanal', k)
     if (q) p.set('q', q)
     const s = p.toString()
     return `/${slug}/mesajlar${s ? `?${s}` : ''}`
@@ -107,14 +100,13 @@ export default async function MesajlarPage({
         <div className="flex flex-wrap items-center gap-2">
           {canTemplates && <ButtonLink href={`/${slug}/mesajlar/sablonlar`} variant="outline">Şablonlar</ButtonLink>}
           {canAnnounce && <ButtonLink href={`/${slug}/duyurular`} variant="outline">Duyurular</ButtonLink>}
-          <KuyrukIsleButonu tenantSlug={slug} />
         </div>
       </div>
 
       <div className="flex flex-col gap-2 rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">
         <p>
-          E-posta mesajları sağlayıcı üzerinden gönderilir; &ldquo;Kuyruğu şimdi işle&rdquo; sırası gelmiş mesajları hemen gönderir.
-          WhatsApp mesajları sağlayıcıyla gitmez: &ldquo;WhatsApp&apos;ta aç&rdquo; ile elle gönderip &ldquo;Gönderildi&rdquo; olarak işaretleyin.
+          Bildirimler WhatsApp ile elle gönderilir: &ldquo;WhatsApp&apos;ta aç&rdquo; mesajı hazır metinle açar;
+          gönderdikten sonra &ldquo;Gönderildi&rdquo; olarak işaretleyin.
         </p>
         {bekleyenWa > 0 && (
           <p className="flex items-center gap-2 font-medium text-amber-700 dark:text-amber-400">
@@ -128,22 +120,14 @@ export default async function MesajlarPage({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-1.5">
           {DURUMLAR.map((d) => (
-            <ButtonLink key={d} href={href(d, kanal)} size="sm" variant={durum === d ? 'default' : 'outline'}>
+            <ButtonLink key={d} href={href(d)} size="sm" variant={durum === d ? 'default' : 'outline'}>
               {d === 'tum' ? 'Tümü' : DURUM_ETIKETLERI[d]}
             </ButtonLink>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {KANALLAR.map((k) => (
-              <ButtonLink key={k} href={href(durum, k)} size="sm" variant={kanal === k ? 'secondary' : 'ghost'}>
-                {k === 'tum' ? 'Tüm kanallar' : KANAL_ETIKETLERI[k]}
-              </ButtonLink>
-            ))}
-          </div>
           <form method="get" className="flex items-center gap-2">
             {durum !== 'tum' && <input type="hidden" name="durum" value={durum} />}
-            {kanal !== 'tum' && <input type="hidden" name="kanal" value={kanal} />}
             <Input name="q" defaultValue={q} placeholder="Alıcı adı ara…" className="h-8 w-48" />
             <Button type="submit" size="sm" variant="outline"><Search className="size-4" />Ara</Button>
           </form>
@@ -157,7 +141,7 @@ export default async function MesajlarPage({
           </span>
           <p className="font-medium">Mesaj yok</p>
           <p className="max-w-md text-sm text-muted-foreground">
-            {durum !== 'tum' || kanal !== 'tum' || q
+            {durum !== 'tum' || q
               ? 'Bu filtrelere uyan mesaj bulunamadı.'
               : 'Duyurular ve otomatik bildirimler burada listelenir.'}
           </p>
@@ -170,7 +154,6 @@ export default async function MesajlarPage({
                 <TableHead>Alıcı</TableHead>
                 <TableHead className="hidden md:table-cell">Tür</TableHead>
                 <TableHead>Mesaj</TableHead>
-                <TableHead>Kanal</TableHead>
                 <TableHead>Durum</TableHead>
                 <TableHead className="text-right">İşlem</TableHead>
               </TableRow>
@@ -178,9 +161,7 @@ export default async function MesajlarPage({
             <TableBody>
               {mesajlar.map((m) => {
                 const planli = m.status === 'queued' && new Date(m.send_after) > simdi
-                const iletisim = m.channel === 'email'
-                  ? m.recipient_email
-                  : m.recipient_phone ? formatPhone(m.recipient_phone) : m.recipient_email
+                const iletisim = m.recipient_phone ? formatPhone(m.recipient_phone) : null
                 return (
                   <TableRow key={m.id}>
                     <TableCell>
@@ -200,7 +181,6 @@ export default async function MesajlarPage({
                           : m.status === 'sent' && m.sent_at ? formatDateTime(m.sent_at) : formatDateTime(m.created_at)}
                       </div>
                     </TableCell>
-                    <TableCell><Badge variant="outline">{KANAL_ETIKETLERI[m.channel] ?? m.channel}</Badge></TableCell>
                     <TableCell>
                       <Badge variant="outline" className={cn(DURUM_RENK[m.status])} title={m.last_error ?? undefined}>
                         {DURUM_ETIKETLERI[m.status] ?? m.status}
@@ -211,7 +191,6 @@ export default async function MesajlarPage({
                         tenantSlug={slug}
                         mesajId={m.id}
                         status={m.status}
-                        channel={m.channel}
                         phone={m.recipient_phone}
                         body={m.body}
                       />

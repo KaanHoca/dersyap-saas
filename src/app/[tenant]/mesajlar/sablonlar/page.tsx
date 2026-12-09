@@ -18,25 +18,20 @@ type Sablon = {
 }
 
 /** Yerleşik metinler (migration'daki private.default_message_template ile aynı). */
-const VARSAYILANLAR: Record<string, { subject: string; body: string }> = {
+const VARSAYILANLAR: Record<string, { body: string }> = {
   session_cancelled: {
-    subject: '{{kurum}}: ders iptali',
     body: 'Merhaba {{alici}}, {{ogrenci}} için {{tarih}} {{saat}} tarihli {{ders}} dersi iptal edilmiştir. {{not}}',
   },
   makeup_scheduled: {
-    subject: '{{kurum}}: telafi dersi',
     body: 'Merhaba {{alici}}, {{ogrenci}} için {{ders}} telafi dersi {{tarih}} {{saat}} olarak planlanmıştır.',
   },
   lesson_reminder: {
-    subject: '{{kurum}}: ders hatırlatma',
     body: 'Merhaba {{alici}}, {{ogrenci}} için {{ders}} dersi {{tarih}} {{saat}}. Görüşmek üzere!',
   },
   package_low: {
-    subject: '{{kurum}}: ders paketi',
     body: 'Merhaba {{alici}}, {{ogrenci}} için "{{paket}}" paketinde {{kalan}} ders hakkı kaldı.',
   },
   installment_overdue: {
-    subject: '{{kurum}}: ödeme hatırlatma',
     body: 'Merhaba {{alici}}, {{ogrenci}} için {{vade}} vadeli {{tutar}} tutarındaki ödeme gecikmiştir. Bilginize.',
   },
 }
@@ -110,7 +105,6 @@ export default async function SablonlarPage({ params }: PageProps<'/[tenant]/mes
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <p className="text-xs text-muted-foreground">{zamanlama[kod]}</p>
-                {gosterilen.subject && <p className="text-sm font-medium">{gosterilen.subject}</p>}
                 <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm">{gosterilen.body}</p>
                 {kurum && !kurum.is_active && (
                   <p className="text-xs text-muted-foreground">Kurum şablonu kapalı; yerleşik metin kullanılıyor.</p>
@@ -120,7 +114,6 @@ export default async function SablonlarPage({ params }: PageProps<'/[tenant]/mes
                     tenantSlug={slug}
                     eventCode={kod}
                     olayAdi={OLAY_ETIKETLERI[kod]}
-                    subject={gosterilen.subject ?? ''}
                     body={gosterilen.body}
                     isActive={kurum?.is_active ?? true}
                   />

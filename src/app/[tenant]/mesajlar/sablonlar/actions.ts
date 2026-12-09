@@ -14,11 +14,8 @@ export type SablonFormState = {
   success?: boolean
 }
 
-const emptyNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v)
-
 const schema = z.object({
   eventCode: z.enum(['session_cancelled', 'makeup_scheduled', 'lesson_reminder', 'package_low', 'installment_overdue']),
-  subject: z.preprocess(emptyNull, z.string().trim().max(200, 'Konu çok uzun.').nullable()),
   body: z.string().trim().min(1, 'Metin gerekli.').max(2000, 'Metin en çok 2000 karakter olabilir.'),
   isActive: z.boolean(),
 })
@@ -32,7 +29,7 @@ async function kapi(tenantSlug: string) {
 
 export async function sablonKaydet(
   tenantSlug: string,
-  input: { eventCode: string; subject: string; body: string; isActive: boolean },
+  input: { eventCode: string; body: string; isActive: boolean },
 ): Promise<SablonFormState> {
   const parsed = schema.safeParse(input)
   if (!parsed.success) {
@@ -56,7 +53,7 @@ export async function sablonKaydet(
     return { error: 'Şablon kaydedilemedi.' }
   }
 
-  const satir = { subject: d.subject, body: d.body, is_active: d.isActive }
+  const satir = { subject: null, body: d.body, is_active: d.isActive }
   const { error } = mevcut
     ? await supabase.from('message_templates').update(satir)
         .eq('id', mevcut.id).eq('tenant_id', context.tenant.id)

@@ -3,43 +3,17 @@
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { CheckCheck, Loader2, MessageCircle, Play, RotateCcw, X } from 'lucide-react'
+import { CheckCheck, MessageCircle, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { whatsappNumarasi } from './etiketler'
-import { kuyruguSimdiIsle, mesajGonderildi, mesajIptal, mesajYenidenDene, type MesajSonuc } from './actions'
-
-/** Üstteki "Kuyruğu şimdi işle" düğmesi (e-posta). */
-export function KuyrukIsleButonu({ tenantSlug }: { tenantSlug: string }) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  function isle() {
-    startTransition(async () => {
-      const r = await kuyruguSimdiIsle(tenantSlug)
-      if (r.error) {
-        toast.error(r.error)
-      } else {
-        const toplam = (r.sent ?? 0) + (r.failed ?? 0) + (r.skipped ?? 0)
-        if (toplam === 0) toast.info('İşlenecek mesaj yok.')
-        else toast.success(`${r.sent ?? 0} gönderildi, ${r.failed ?? 0} başarısız, ${r.skipped ?? 0} atlandı.`)
-      }
-      router.refresh()
-    })
-  }
-  return (
-    <Button variant="outline" onClick={isle} disabled={isPending}>
-      {isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
-      Kuyruğu şimdi işle
-    </Button>
-  )
-}
+import { mesajGonderildi, mesajIptal, type MesajSonuc } from './actions'
 
 /** Bir mesaj satırının eylemleri. */
-export function MesajEylemleri({ tenantSlug, mesajId, status, channel, phone, body }: {
+export function MesajEylemleri({ tenantSlug, mesajId, status, phone, body }: {
   tenantSlug: string
   mesajId: string
   status: string
-  channel: string
   phone: string | null
   body: string
 }) {
@@ -55,12 +29,12 @@ export function MesajEylemleri({ tenantSlug, mesajId, status, channel, phone, bo
     })
   }
 
-  const numara = channel === 'whatsapp' ? whatsappNumarasi(phone) : null
+  const numara = whatsappNumarasi(phone)
   const waLink = numara ? `https://wa.me/${numara}?text=${encodeURIComponent(body)}` : null
 
   return (
     <div className="flex items-center justify-end gap-1.5">
-      {status === 'queued' && channel === 'whatsapp' && (
+      {status === 'queued' && (
         <>
           {waLink ? (
             <a
@@ -84,12 +58,6 @@ export function MesajEylemleri({ tenantSlug, mesajId, status, channel, phone, bo
         <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={isPending}
           onClick={() => calistir(() => mesajIptal(tenantSlug, mesajId), 'Mesaj iptal edildi.')}>
           <X className="size-4" />İptal
-        </Button>
-      )}
-      {(status === 'failed' || status === 'cancelled') && (
-        <Button size="sm" variant="outline" disabled={isPending}
-          onClick={() => calistir(() => mesajYenidenDene(tenantSlug, mesajId), 'Mesaj yeniden kuyruğa alındı.')}>
-          <RotateCcw className="size-4" />Yeniden dene
         </Button>
       )}
     </div>

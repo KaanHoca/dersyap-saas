@@ -11,7 +11,6 @@ const schema = z.object({
   title: z.string().trim().min(1, 'Başlık gerekli.').max(200, 'Başlık çok uzun.'),
   body: z.string().trim().min(1, 'Metin gerekli.').max(2000, 'Metin en çok 2000 karakter olabilir.'),
   audience: z.enum(['all_guardians', 'group', 'all_students']),
-  channel: z.enum(['email', 'whatsapp']),
   classGroupId: z.string().nullable(),
 })
 
@@ -29,7 +28,7 @@ export async function duyuruGonder(
   const context = await requireModuleContext(tenantSlug, 'communication')
   if (!hasPermission(context, 'communication.announcement.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
   if (!hasFeature(context, 'communication.announcements')) return { error: 'Duyurular bu kurumda kapalı.' }
-  if (!hasFeature(context, `communication.${d.channel}`)) return { error: 'Bu kanal kullanılamıyor.' }
+  if (!hasFeature(context, 'communication.whatsapp')) return { error: 'WhatsApp kanalı bu kurumda kapalı.' }
 
   const supabase = await createClient()
   const { data: id, error } = await supabase.rpc('send_announcement', {
@@ -37,7 +36,7 @@ export async function duyuruGonder(
     p_title: d.title,
     p_body: d.body,
     p_audience: d.audience,
-    p_channel: d.channel,
+    p_channel: 'whatsapp',
     ...(d.audience === 'group' && d.classGroupId ? { p_class_group_id: d.classGroupId } : {}),
   })
   if (error) {

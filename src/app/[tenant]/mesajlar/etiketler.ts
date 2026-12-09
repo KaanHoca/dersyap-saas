@@ -8,11 +8,6 @@ export const OLAY_ETIKETLERI: Record<string, string> = {
   installment_overdue: 'Gecikmiş taksit',
 }
 
-export const KANAL_ETIKETLERI: Record<string, string> = {
-  email: 'E-posta',
-  whatsapp: 'WhatsApp',
-}
-
 export const DURUM_ETIKETLERI: Record<string, string> = {
   queued: 'Kuyrukta',
   sent: 'Gönderildi',

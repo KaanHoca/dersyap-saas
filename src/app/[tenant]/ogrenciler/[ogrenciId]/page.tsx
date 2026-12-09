@@ -34,7 +34,7 @@ import { ATTENDANCE_STATUS, type AttendanceStatus } from '@/lib/attendance'
 import { formatSessionTime, weekdayShort } from '@/lib/schedule'
 import { ozelAlanlariGetir, ozelDegerleriOku, ozelDegerMetni } from '../ozel-alanlar'
 import { OgrenciArsivle } from './ogrenci-arsivle'
-import { DURUM_ETIKETLERI as MESAJ_DURUMLARI, KANAL_ETIKETLERI, OLAY_ETIKETLERI } from '../../mesajlar/etiketler'
+import { DURUM_ETIKETLERI as MESAJ_DURUMLARI, OLAY_ETIKETLERI } from '../../mesajlar/etiketler'
 import { DURUM_ETIKETLERI as ESER_DURUMLARI } from '../../gelisim/ortak'
 
 function initials(name: string | null): string {
@@ -230,7 +230,7 @@ export default async function OgrenciDetayPage({
     mesajlar
       ? supabase
           .from('messages')
-          .select('id, channel, status, event_code, announcement_id, created_at')
+          .select('id, status, event_code, announcement_id, created_at')
           .eq('tenant_id', context.tenant.id)
           .eq('student_id', ogrenciId)
           .order('created_at', { ascending: false })
@@ -531,7 +531,7 @@ export default async function OgrenciDetayPage({
                         <span className="min-w-0 truncate">
                           {m.event_code ? (OLAY_ETIKETLERI[m.event_code] ?? m.event_code) : m.announcement_id ? 'Duyuru' : 'Mesaj'}
                           <span className="text-muted-foreground">
-                            {' · '}{KANAL_ETIKETLERI[m.channel] ?? m.channel} · {formatDate(m.created_at)}
+                            {' · '}{formatDate(m.created_at)}
                           </span>
                         </span>
                         <Badge variant="outline" className="shrink-0 text-[0.65rem]">

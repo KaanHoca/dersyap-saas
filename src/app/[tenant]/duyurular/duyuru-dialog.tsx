@@ -18,7 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 
 type Hedef = 'all_guardians' | 'group' | 'all_students'
-type Kanal = 'email' | 'whatsapp'
 
 const HEDEF_ETIKETLERI: Record<Hedef, string> = {
   all_guardians: 'Tüm veliler',
@@ -26,12 +25,9 @@ const HEDEF_ETIKETLERI: Record<Hedef, string> = {
   all_students: 'Öğrenciler',
 }
 
-export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, grupAdi }: {
+export function DuyuruDialog({ tenantSlug, gruplar, grupAdi }: {
   tenantSlug: string
   gruplar: { id: string; label: string }[]
-  /** Yalnız açık olan kanallar. */
-  kanallar: { value: Kanal; label: string }[]
-  varsayilanKanal: Kanal
   grupAdi: string
 }) {
   const router = useRouter()
@@ -40,10 +36,8 @@ export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, g
   const [error, setError] = useState('')
   const [audience, setAudience] = useState<Hedef>('all_guardians')
   const [classGroupId, setClassGroupId] = useState('')
-  const [channel, setChannel] = useState<Kanal>(varsayilanKanal)
 
   const hedefItems = { ...HEDEF_ETIKETLERI, group: grupAdi }
-  const kanalItems = Object.fromEntries(kanallar.map((k) => [k.value, k.label]))
   const grupItems = Object.fromEntries(gruplar.map((g) => [g.id, g.label]))
 
   function gonder(fd: FormData) {
@@ -53,7 +47,6 @@ export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, g
         title: String(fd.get('title') ?? ''),
         body: String(fd.get('body') ?? ''),
         audience,
-        channel,
         classGroupId: audience === 'group' ? classGroupId || null : null,
       })
       if (r.error) { setError(r.error); return }
@@ -77,8 +70,8 @@ export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, g
         <DialogHeader>
           <DialogTitle>Yeni duyuru</DialogTitle>
           <DialogDescription>
-            Duyuru her alıcı için ayrı mesaj olarak kuyruğa alınır.{' '}
-            <Link href={`/${tenantSlug}/mesajlar`} className="underline underline-offset-2">Mesajlar</Link> sayfasından izleyebilirsiniz.
+            Duyuru her alıcı için ayrı WhatsApp mesajı olarak hazırlanır.{' '}
+            <Link href={`/${tenantSlug}/mesajlar`} className="underline underline-offset-2">Mesajlar</Link> sayfasından tek tek gönderebilirsiniz.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); gonder(new FormData(e.currentTarget)) }} className="flex flex-col gap-4">
@@ -95,8 +88,7 @@ export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, g
               Yer tutucular: {'{{alici}}'}, {'{{ogrenci}}'}, {'{{kurum}}'} — her alıcı için doldurulur.
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-2">
+          <div className="grid gap-2">
               <Label>Hedef *</Label>
               <Select items={hedefItems} value={audience} onValueChange={(v) => setAudience((v ?? 'all_guardians') as Hedef)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -106,16 +98,6 @@ export function DuyuruDialog({ tenantSlug, gruplar, kanallar, varsayilanKanal, g
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label>Kanal *</Label>
-              <Select items={kanalItems} value={channel} onValueChange={(v) => setChannel((v ?? varsayilanKanal) as Kanal)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {kanallar.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
           {audience === 'group' && (
             <div className="grid gap-2">
