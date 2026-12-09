@@ -4096,16 +4096,19 @@ export type Database = {
       tenant_addons: {
         Row: {
           added_at: string
+          is_gift: boolean
           module_code: string
           tenant_id: string
         }
         Insert: {
           added_at?: string
+          is_gift?: boolean
           module_code: string
           tenant_id: string
         }
         Update: {
           added_at?: string
+          is_gift?: boolean
           module_code?: string
           tenant_id?: string
         }

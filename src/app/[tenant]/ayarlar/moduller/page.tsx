@@ -73,7 +73,7 @@ export default async function ModullerPage({ params }: PageProps<'/[tenant]/ayar
   ] = await Promise.all([
     supabase.from('modules').select('code, name, description, icon, is_core, is_addon, monthly_price, depends_on, sort_order').eq('is_active', true).order('sort_order'),
     supabase.from('tenant_modules').select('module_code, is_enabled, settings, features').eq('tenant_id', tenantId),
-    supabase.from('module_features').select('module_code, key, name, description, default_enabled, depends_on, requires_modules').order('sort_order'),
+    supabase.from('module_features').select('module_code, key, name, description, default_enabled, depends_on, requires_modules').eq('is_active', true).order('sort_order'),
     supabase.from('plans').select('code, name, description, monthly_price, yearly_price, max_students, max_branches, max_staff, sort_order').eq('is_active', true).eq('is_public', true).order('sort_order'),
     supabase.from('plan_modules').select('plan_code, module_code'),
     supabase.from('tenant_addons').select('module_code').eq('tenant_id', tenantId),

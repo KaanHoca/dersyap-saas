@@ -77,8 +77,30 @@ export async function callAdminRpc(
   const { error } = await call(fn, args)
   if (error) {
     if (error.code === '42501') return { error: 'Bu işlem için yetkiniz yok.' }
-    if (error.code === '22023') return { error: 'Geçersiz değer.' }
+    // Yönetim RPC'leri doğrulama hatalarını Türkçe ve kullanıcıya gösterilecek
+    // biçimde yükseltir (ör. "Önce bu modüle bağlı modülleri kapatın: …").
+    if (error.code === '22023' || error.code === 'P0001') return { error: error.message || 'Geçersiz değer.' }
     return { error: 'İşlem başarısız oldu.' }
   }
   return {}
+}
+
+export type TenantEntitlements = {
+  /** Planı, eklentileri, hediyeleri ve bağımlılıklarıyla hak ettiği modüller. */
+  entitled: string[]
+  /** Hak edilen ve kurumda açık (platformda da aktif) modüller. */
+  active: string[]
+  /** Kurumda şu an etkin özellikler ("modül.anahtar"). */
+  features: string[]
+}
+
+export async function fetchTenantEntitlements(tenantId: string): Promise<TenantEntitlements | null> {
+  const call = await rpc()
+  const { data, error } = await call('admin_tenant_entitlements', { p_tenant_id: tenantId })
+  if (error) {
+    console.error('Kurum hakları alınamadı:', error.message)
+    return null
+  }
+  const d = (data ?? {}) as Partial<TenantEntitlements>
+  return { entitled: d.entitled ?? [], active: d.active ?? [], features: d.features ?? [] }
 }

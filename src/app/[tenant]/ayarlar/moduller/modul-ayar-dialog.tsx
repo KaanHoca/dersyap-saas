@@ -37,18 +37,26 @@ export type OzellikSecimi = {
  * içindeki bağımlılıklar burada da uygulanır: önkoşul açılır, bağımlı kapanır.
  * Asıl denetim veritabanında (set_module_config).
  */
+export type ModulYapilandirmaGirdisi = {
+  features?: Record<string, boolean>
+  settings?: Record<string, unknown>
+}
+
 export function ModulAyarDialog({
   tenantSlug,
   moduleCode,
   moduleName,
   current,
   features,
+  kaydetFn,
 }: {
-  tenantSlug: string
+  tenantSlug?: string
   moduleCode: string
   moduleName: string
   current: Record<string, unknown>
   features: OzellikSecimi[]
+  /** Verilirse kurum eylemi yerine bu çağrılır (platform yönetimi). */
+  kaydetFn?: (input: ModulYapilandirmaGirdisi) => Promise<{ error?: string }>
 }) {
   const router = useRouter()
   const defs = getModuleSettingDefs(moduleCode)
@@ -121,10 +129,13 @@ export function ModulAyarDialog({
       features.filter((f) => f.missingModules.length === 0).map((f) => [f.key, secim[f.key]]),
     )
     startTransition(async () => {
-      const r = await modulYapilandir(tenantSlug, moduleCode, {
+      const girdi: ModulYapilandirmaGirdisi = {
         features: Object.keys(gonderilecek).length ? gonderilecek : undefined,
         settings: defs.length ? values : undefined,
-      })
+      }
+      const r = kaydetFn
+        ? await kaydetFn(girdi)
+        : await modulYapilandir(tenantSlug ?? '', moduleCode, girdi)
       if (r.error) setError(r.error)
       else { setOpen(false); toast.success('Ayarlar kaydedildi.'); router.refresh() }
     })

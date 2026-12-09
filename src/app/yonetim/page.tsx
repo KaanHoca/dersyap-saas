@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Building2, TrendingUp, Users, Sparkles } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -68,7 +69,7 @@ export default async function YonetimPage() {
           icon={TrendingUp}
           label="Tahmini MRR"
           value={formatCurrency(summary?.mrr ?? 0, 'TRY')}
-          hint="Aktif abonelikler (plan + eklenti)"
+          hint="Aktif abonelikler (plan + ücretli eklenti)"
         />
         <Metrik icon={Sparkles} label="Plan sayısı" value={String(plans.length)} />
       </div>
@@ -97,7 +98,9 @@ export default async function YonetimPage() {
               tenants.map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="p-3">
-                    <div className="font-medium">{t.name}</div>
+                    <Link href={`/yonetim/kurumlar/${t.id}`} className="font-medium hover:underline">
+                      {t.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground">/{t.slug}</div>
                   </td>
                   <td className="p-3 tabular-nums">{t.student_count}</td>
