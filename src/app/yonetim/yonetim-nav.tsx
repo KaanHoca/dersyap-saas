@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { LogOut } from 'lucide-react'
+
+import { cikisYap } from '@/app/(auth)/actions'
 
 import { cn } from '@/lib/utils'
 
@@ -15,7 +18,7 @@ const LINKS: { href: string; label: string; exact?: boolean; also?: string }[] =
 export function YonetimNav() {
   const pathname = usePathname()
   return (
-    <nav className="flex items-center gap-1 text-sm">
+    <nav className="flex flex-wrap items-center justify-end gap-1 text-sm">
       {LINKS.map((l) => {
         const active =
           (l.exact ? pathname === l.href : pathname.startsWith(l.href)) ||
@@ -39,6 +42,15 @@ export function YonetimNav() {
       >
         Siteye dön
       </Link>
+      <form action={cikisYap}>
+        <button
+          type="submit"
+          className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <LogOut className="size-4" />
+          Çıkış yap
+        </button>
+      </form>
     </nav>
   )
 }

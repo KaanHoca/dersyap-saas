@@ -1,0 +1,75 @@
+import type { TenantContext } from '@/lib/auth/types'
+import { hasFeature } from '@/lib/modules/features'
+import { muzikKursu } from './sektorler/muzik-kursu'
+import { bosEtki, type Cevaplar, type SektorSihirbazi } from './tanim'
+
+export * from './tanim'
+
+/** Sektör kodu → sihirbaz. Kaydı olmayan sektörler GENEL'i kullanır. */
+const SIHIRBAZLAR: Record<string, SektorSihirbazi> = {
+  music_school: muzikKursu,
+}
+
+/** İhtiyaç sorusu olmayan sektörler: yalnız ilk veri adımları. */
+const GENEL: SektorSihirbazi = {
+  ihtiyaclar: [],
+  etki: () => bosEtki(),
+  oneriler: { branslar: [], derslikler: [], paketler: [] },
+}
+
+export function sihirbazFor(tenantType: string): SektorSihirbazi {
+  return SIHIRBAZLAR[tenantType] ?? GENEL
+}
+
+export type VeriAdimi = 'branslar' | 'derslikler' | 'ogretmenler' | 'ucretler'
+
+export type Adim =
+  | { id: string; tur: 'ihtiyac'; baslik: string }
+  | { id: VeriAdimi; tur: 'veri'; baslik: string }
+  | { id: 'bitti'; tur: 'bitti'; baslik: string }
+
+/**
+ * Sihirbaz adımları: ihtiyaç sayfaları + kurumda açık modüllere göre ilk veri
+ * adımları + bitiş. Terimler kurum terminolojisinden gelir (ör. "Enstrümanlar").
+ */
+export function adimlar(context: TenantContext): Adim[] {
+  const s = sihirbazFor(context.tenant.tenant_type)
+  const t = context.terminology
+  const acik = (m: string) => context.modules.some((x) => x.code === m)
+  const out: Adim[] = s.ihtiyaclar.map((p) => ({ id: p.id, tur: 'ihtiyac' as const, baslik: p.baslik }))
+
+  if (acik('academics') && hasFeature(context, 'academics.subjects')) {
+    out.push({ id: 'branslar', tur: 'veri', baslik: cogul(t.subject ?? 'Branş') })
+  }
+  if (acik('academics') && hasFeature(context, 'academics.classrooms')) {
+    out.push({ id: 'derslikler', tur: 'veri', baslik: cogul(t.classroom ?? 'Derslik') })
+  }
+  if (acik('hr')) out.push({ id: 'ogretmenler', tur: 'veri', baslik: 'Öğretmenler' })
+  if (acik('lesson_packages') || hasFeature(context, 'academics.course_fee')) {
+    out.push({ id: 'ucretler', tur: 'veri', baslik: 'Ücretler' })
+  }
+  out.push({ id: 'bitti', tur: 'bitti', baslik: 'Hazır' })
+  return out
+}
+
+/** "Oda/Stüdyo" → "Odalar/Stüdyolar"; Türkçe ünlü uyumuyla -lar/-ler. */
+export function cogul(kelime: string): string {
+  return kelime
+    .split('/')
+    .map((k) => {
+      const parca = k.trim()
+      const unluler = parca.toLocaleLowerCase('tr-TR').match(/[aıoueiöü]/g)
+      const son = unluler?.[unluler.length - 1]
+      return parca + (son && 'aıou'.includes(son) ? 'lar' : 'ler')
+    })
+    .join('/')
+}
+
+/** Kayıtlı cevaplar, yoksa soruların öntanımlıları (ekranda başlangıç değeri). */
+export function baslangicCevaplari(tenantType: string, kayitli: Cevaplar): Cevaplar {
+  const out: Cevaplar = {}
+  for (const sayfa of sihirbazFor(tenantType).ihtiyaclar) {
+    for (const soru of sayfa.sorular) out[soru.id] = kayitli[soru.id] ?? soru.varsayilan
+  }
+  return out
+}

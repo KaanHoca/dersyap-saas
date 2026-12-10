@@ -59,5 +59,6 @@ export async function kurumOlustur(
   }
 
   revalidatePath('/', 'layout')
-  redirect(`/${data.slug}`)
+  // Kurum açıldı: ihtiyaçlar ve ilk veriler için kurulum sihirbazına.
+  redirect(`/kurulum/${data.slug}`)
 }

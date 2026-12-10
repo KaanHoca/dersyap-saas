@@ -4230,6 +4230,7 @@ export type Database = {
           locale: string
           logo_url: string | null
           name: string
+          onboarding: Json
           phone: string | null
           plan_code: string | null
           postal_code: string | null
@@ -4257,6 +4258,7 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name: string
+          onboarding?: Json
           phone?: string | null
           plan_code?: string | null
           postal_code?: string | null
@@ -4284,6 +4286,7 @@ export type Database = {
           locale?: string
           logo_url?: string | null
           name?: string
+          onboarding?: Json
           phone?: string | null
           plan_code?: string | null
           postal_code?: string | null
@@ -5157,6 +5160,15 @@ export type Database = {
       set_module_enabled: {
         Args: { p_enabled: boolean; p_module: string; p_tenant_id: string }
         Returns: undefined
+      }
+      save_onboarding: {
+        Args: {
+          p_answers?: Json
+          p_complete?: boolean
+          p_step?: string
+          p_tenant_id: string
+        }
+        Returns: Json
       }
       slugify: { Args: { input: string }; Returns: string }
       student_current_levels: {

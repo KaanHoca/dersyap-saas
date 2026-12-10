@@ -51,8 +51,8 @@ export function KurumOlusturFormu({ tenantTypes }: { tenantTypes: TenantType[] }
         </span>
         <h1 className="text-2xl font-semibold">Kurumunuzu kuralım</h1>
         <p className="text-sm text-muted-foreground text-balance">
-          Kurum tipini seçtiğinizde ihtiyacınız olan modüller otomatik açılır.
-          Sonradan değiştirebilirsiniz.
+          Önce kurumunuzu oluşturalım. Ardından birkaç soruyla ekranları
+          ihtiyaçlarınıza göre ayarlayıp ilk bilgilerinizi gireceğiz.
         </p>
       </div>
 

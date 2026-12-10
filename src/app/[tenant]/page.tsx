@@ -50,7 +50,9 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
   const canAttendance =
     hasFeature(context, 'scheduling.attendance') && hasPermission(context, 'scheduling.attendance.read')
 
-  const [ogrenciler, gruplar, bugunRes, bekleyenYoklama, finance] = await Promise.all([
+  // Kurulumu bitmemiş kurumda yöneticiye sihirbaza dönüş kartı.
+  const kurulumYetkisi = hasPermission(context, 'core.module.manage')
+  const [ogrenciler, gruplar, bugunRes, bekleyenYoklama, finance, kurulumRes] = await Promise.all([
     supabase.from('students').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active').is('deleted_at', null),
     egitim
       ? supabase.from('class_groups').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active').is('deleted_at', null)
@@ -70,6 +72,9 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
       : Promise.resolve({ count: 0 }),
     canFinance
       ? supabase.rpc('get_finance_summary', { p_tenant_id: tenantId })
+      : Promise.resolve({ data: null }),
+    kurulumYetkisi
+      ? supabase.from('tenants').select('onboarding').eq('id', tenantId).single()
       : Promise.resolve({ data: null }),
   ])
 
@@ -114,12 +119,29 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
 
   const hasData = (ogrenciler.count ?? 0) > 0
 
+  const kurulumBitmedi =
+    kurulumYetkisi && !(kurulumRes.data?.onboarding as { completed_at?: string } | null)?.completed_at
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold">Genel Bakış</h1>
         <p className="text-sm text-muted-foreground">{context.tenant.name} — bugünün özeti</p>
       </div>
+
+      {kurulumBitmedi && (
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="font-medium">Kurulumu tamamlayın</div>
+              <p className="text-sm text-muted-foreground">
+                Birkaç soruyla ekranları kurumunuza göre ayarlayın, öğretmen ve ücretlerinizi ekleyin.
+              </p>
+            </div>
+            <ButtonLink href={`/kurulum/${slug}`} className="shrink-0">Kaldığım yerden devam et</ButtonLink>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kartlar.map((kart) => {
