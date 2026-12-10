@@ -15,8 +15,8 @@ const paketVar = (c: Cevaplar) => liste(c, 'ucret_modeli').some((v) => v === 'pa
 const hakEdisVar = (c: Cevaplar) => tek(c, 'hak_edis') === 'evet'
 /** Seçilen ödeme yöntemleri (ders başı / saatlik / aylık); öğretmen başına bunlardan biri seçilir. */
 export const odemeYontemleri = (c: Cevaplar) => (hakEdisVar(c) ? liste(c, 'odeme_yontemleri') : [])
-/** Ders yapılınca ödenen yöntemlerden biri var mı (iptal/gelmeme kuralı yalnız bunlarda anlamlı). */
-const dersBazliOdemeVar = (c: Cevaplar) => odemeYontemleri(c).some((y) => y === 'per_session' || y === 'hourly')
+/** Ders başı ödeme var mı (iptal/gelmeme kuralı yalnız onda anlamlı). */
+const dersBazliOdemeVar = (c: Cevaplar) => odemeYontemleri(c).includes('per_session')
 
 function etki(c: Cevaplar): Etki {
   const e = bosEtki()
@@ -76,8 +76,8 @@ function etki(c: Cevaplar): Etki {
   }
   if (hakEdisVar(c) && cevaplandi(c, 'odeme_yontemleri')) {
     const yontemler = odemeYontemleri(c)
-    // Saatlik ve aylık ücret ayrı bir özellik; yalnız ders başı seçildiyse kapalı kalır.
-    e.ozellikler['payroll.rate_types'] = yontemler.some((y) => y !== 'per_session')
+    // Aylık maaş ayrı bir özellik; yalnız ders başı seçildiyse kapalı kalır.
+    e.ozellikler['payroll.rate_types'] = yontemler.includes('monthly')
     // Yeni öğretmende öntanımlı yöntem: seçilenlerin ilki.
     if (yontemler[0]) ayar(e, 'payroll', 'default_rate_type', yontemler[0])
   }
@@ -244,8 +244,11 @@ export const muzikKursu: SektorSihirbazi = {
           varsayilan: ['per_session'],
           kosul: hakEdisVar,
           secenekler: [
-            { value: 'per_session', label: 'Ders başı', aciklama: 'Verilen her ders için belirli bir ücret.' },
-            { value: 'hourly', label: 'Saatlik', aciklama: 'Ders süresine göre saat ücreti.' },
+            {
+              value: 'per_session',
+              label: 'Ders başı',
+              aciklama: 'Verilen her ders için ücret: ay içinde 40 ders verdiyse 40 dersin ücretini alır. Farklı ders sürelerine farklı ücret tanımlanabilir.',
+            },
             { value: 'monthly', label: 'Aylık maaş', aciklama: 'Ders sayısından bağımsız sabit maaş.' },
           ],
         },

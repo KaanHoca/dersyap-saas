@@ -41,7 +41,7 @@ export function OranDialog({
   /** Kurum terminolojisindeki "Branş" karşılığı. */
   subjectLabel: string
   currency: string
-  /** Saatlik/aylık ücret özelliği açık mı; kapalıysa yalnızca ders başı sunulur. */
+  /** Aylık maaş özelliği açık mı; kapalıysa yalnızca ders başı sunulur. */
   showRateTypes: boolean
   /** Branş/süre kuralları açık mı; kapalıysa yalnızca genel oran yönetilir. */
   showRules: boolean

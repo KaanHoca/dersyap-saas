@@ -168,11 +168,11 @@ const ogretmenSchema = z.object({
   lastName: ad,
   phone: z.string().trim().max(20).nullable(),
   rate: z.number().min(0).max(1_000_000).nullable(),
-  rateType: z.enum(['per_session', 'hourly', 'monthly']),
+  rateType: z.enum(['per_session', 'monthly']),
 })
 
 /** Ödeme türüne uygun çalışma şekli (Personel ekranında görünür). */
-const CALISMA_SEKLI = { per_session: 'part_time', hourly: 'hourly', monthly: 'full_time' } as const
+const CALISMA_SEKLI = { per_session: 'part_time', monthly: 'full_time' } as const
 
 export async function ogretmenEkle(
   slug: string,
@@ -181,7 +181,7 @@ export async function ogretmenEkle(
     lastName: string
     phone: string | null
     rate: number | null
-    rateType: 'per_session' | 'hourly' | 'monthly'
+    rateType: 'per_session' | 'monthly'
   },
 ): Promise<Sonuc> {
   const context = await baglam(slug)
@@ -191,7 +191,7 @@ export async function ogretmenEkle(
   if (!p.success) return { error: p.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }
 
   const hakEdis = isModuleEnabled(context, 'payroll')
-  // Saatlik/aylık ücret ayrı bir özellik; kapalıyken yalnız ders başı.
+  // Aylık maaş ayrı bir özellik; kapalıyken yalnız ders başı.
   if (hakEdis && p.data.rateType !== 'per_session' && !hasFeature(context, 'payroll.rate_types')) {
     return { error: 'Bu kurumda yalnız ders başı ücret tanımlanabilir.' }
   }

@@ -52,14 +52,16 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
 
   /**
    * Öğretmen eklerken seçilebilecek ödeme türleri: sihirbazda seçilenler; soru
-   * yoksa (başka sektör) saatlik/aylık özelliği açıksa üçü, değilse ders başı.
+   * yoksa (başka sektör) aylık maaş özelliği açıksa ikisi, değilse ders başı.
    * İlk sıradaki öntanımlıdır.
    */
   function odemeTurleri(): string[] {
     if (!isModuleEnabled(context, 'payroll')) return []
     const coklu = hasFeature(context, 'payroll.rate_types')
     const secilen = durum.answers?.odeme_yontemleri
-    const liste = Array.isArray(secilen) && secilen.length ? secilen : coklu ? ['per_session', 'hourly', 'monthly'] : ['per_session']
+    const gecerli = ['per_session', 'monthly']
+    const kayitli = Array.isArray(secilen) ? secilen.filter((x) => gecerli.includes(x)) : []
+    const liste = kayitli.length ? kayitli : coklu ? gecerli : ['per_session']
     return coklu ? liste : ['per_session']
   }
   const veri: SihirbazVerisi = {

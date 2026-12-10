@@ -107,7 +107,6 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       label: 'Varsayılan ücret türü',
       options: [
         { value: 'per_session', label: 'Ders başı' },
-        { value: 'hourly', label: 'Saatlik' },
         { value: 'monthly', label: 'Aylık maaş' },
       ] },
     { key: 'count_scheduled', type: 'boolean', default: false,

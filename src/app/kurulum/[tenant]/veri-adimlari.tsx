@@ -224,11 +224,10 @@ export function DersliklerAdimi(props: AdimProps) {
 
 const ODEME_TURLERI: Record<string, { ad: string; ucret: string; kisa: string }> = {
   per_session: { ad: 'Ders başı', ucret: 'Ders başı ücret (₺)', kisa: 'ders başı' },
-  hourly: { ad: 'Saatlik', ucret: 'Saatlik ücret (₺)', kisa: 'saatlik' },
   monthly: { ad: 'Aylık maaş', ucret: 'Aylık maaş (₺)', kisa: 'aylık' },
 }
 
-type OdemeTuru = 'per_session' | 'hourly' | 'monthly'
+type OdemeTuru = 'per_session' | 'monthly'
 
 export function OgretmenlerAdimi(props: AdimProps) {
   const { veri } = props

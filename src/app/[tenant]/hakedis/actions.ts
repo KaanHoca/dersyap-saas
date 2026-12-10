@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 const schema = z.object({
   id: z.uuid().nullable(),
   staffId: z.uuid(),
-  rateType: z.enum(['per_session', 'hourly', 'monthly']),
+  rateType: z.enum(['per_session', 'monthly']),
   amount: z.coerce.number().min(0, 'Tutar negatif olamaz.').max(9_999_999),
   subjectId: z.uuid().nullable(),
   sessionMinutes: z.number().int().min(5, 'Süre en az 5 dakika olmalı.').max(600, 'Süre en fazla 600 dakika olabilir.').nullable(),
@@ -42,7 +42,7 @@ export async function oranKaydet(tenantSlug: string, girdi: OranGirdisi): Promis
 
   const context = await requireModuleContext(tenantSlug, 'payroll')
   if (!hasPermission(context, 'payroll.rate.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
-  // Saatlik/aylık ücret ayrı bir özellik; kapalıyken yalnızca ders başı kabul edilir.
+  // Aylık maaş ayrı bir özellik; kapalıyken yalnızca ders başı kabul edilir.
   if (parsed.data.rateType !== 'per_session' && !hasFeature(context, 'payroll.rate_types')) {
     return { error: 'Bu kurumda yalnızca ders başı ücret tanımlanabilir.' }
   }
