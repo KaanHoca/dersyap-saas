@@ -12,10 +12,11 @@ import {
  */
 
 const paketVar = (c: Cevaplar) => liste(c, 'ucret_modeli').some((v) => v === 'paket' || v === 'ders_basi')
-const ogretmenOdemesiVar = (c: Cevaplar) => {
-  const v = tek(c, 'ogretmen_odeme')
-  return v !== undefined && v !== 'yok'
-}
+const hakEdisVar = (c: Cevaplar) => tek(c, 'hak_edis') === 'evet'
+/** Seçilen ödeme yöntemleri (ders başı / saatlik / aylık); öğretmen başına bunlardan biri seçilir. */
+export const odemeYontemleri = (c: Cevaplar) => (hakEdisVar(c) ? liste(c, 'odeme_yontemleri') : [])
+/** Ders yapılınca ödenen yöntemlerden biri var mı (iptal/gelmeme kuralı yalnız bunlarda anlamlı). */
+const dersBazliOdemeVar = (c: Cevaplar) => odemeYontemleri(c).some((y) => y === 'per_session' || y === 'hourly')
 
 function etki(c: Cevaplar): Etki {
   const e = bosEtki()
@@ -70,15 +71,17 @@ function etki(c: Cevaplar): Etki {
   }
 
   // --- Öğretmenler -----------------------------------------------------------
-  if (cevaplandi(c, 'ogretmen_odeme')) {
-    const v = tek(c, 'ogretmen_odeme')
-    e.moduller.payroll = v !== 'yok'
-    if (v === 'per_session' || v === 'hourly' || v === 'monthly') {
-      e.ozellikler['payroll.rate_types'] = true
-      ayar(e, 'payroll', 'default_rate_type', v)
-    }
+  if (cevaplandi(c, 'hak_edis')) {
+    e.moduller.payroll = hakEdisVar(c)
   }
-  if (ogretmenOdemesiVar(c) && tek(c, 'ogretmen_odeme') !== 'monthly' && cevaplandi(c, 'ogretmen_iptal_odeme')) {
+  if (hakEdisVar(c) && cevaplandi(c, 'odeme_yontemleri')) {
+    const yontemler = odemeYontemleri(c)
+    // Saatlik ve aylık ücret ayrı bir özellik; yalnız ders başı seçildiyse kapalı kalır.
+    e.ozellikler['payroll.rate_types'] = yontemler.some((y) => y !== 'per_session')
+    // Yeni öğretmende öntanımlı yöntem: seçilenlerin ilki.
+    if (yontemler[0]) ayar(e, 'payroll', 'default_rate_type', yontemler[0])
+  }
+  if (dersBazliOdemeVar(c) && cevaplandi(c, 'ogretmen_iptal_odeme')) {
     const ode = tek(c, 'ogretmen_iptal_odeme') === 'evet'
     ayar(e, 'payroll', 'pay_on_no_show', ode)
     ayar(e, 'payroll', 'pay_on_late_cancel', ode)
@@ -223,15 +226,27 @@ export const muzikKursu: SektorSihirbazi = {
       aciklama: 'Öğretmenlerinize nasıl ödeme yaptığınızı seçin; hak ediş buna göre hesaplanır.',
       sorular: [
         {
-          id: 'ogretmen_odeme',
-          baslik: 'Öğretmenlere nasıl ödeme yapıyorsunuz?',
+          id: 'hak_edis',
+          baslik: 'Öğretmen ödemelerini (hak ediş) DersYap’ta hesaplamak ister misiniz?',
           tur: 'tek',
-          varsayilan: 'per_session',
+          varsayilan: 'evet',
+          secenekler: [
+            { value: 'evet', label: 'Evet', aciklama: 'Verilen derslere ve ücret türüne göre her öğretmenin hak edişi hesaplanır.' },
+            { value: 'hayir', label: 'Hayır, ödemeleri başka yerde takip ediyorum' },
+          ],
+        },
+        {
+          id: 'odeme_yontemleri',
+          baslik: 'Öğretmenlerinize hangi yöntemlerle ödeme yapıyorsunuz?',
+          aciklama: 'Öğretmenleriniz farklı yöntemlerle çalışıyorsa hepsini seçin; her öğretmenin yöntemini eklerken belirleyeceksiniz.',
+          tur: 'coklu',
+          enAzBir: true,
+          varsayilan: ['per_session'],
+          kosul: hakEdisVar,
           secenekler: [
             { value: 'per_session', label: 'Ders başı', aciklama: 'Verilen her ders için belirli bir ücret.' },
-            { value: 'hourly', label: 'Saatlik' },
-            { value: 'monthly', label: 'Aylık maaş' },
-            { value: 'yok', label: 'Hak ediş takibi istemiyorum' },
+            { value: 'hourly', label: 'Saatlik', aciklama: 'Ders süresine göre saat ücreti.' },
+            { value: 'monthly', label: 'Aylık maaş', aciklama: 'Ders sayısından bağımsız sabit maaş.' },
           ],
         },
         {
@@ -239,7 +254,7 @@ export const muzikKursu: SektorSihirbazi = {
           baslik: 'Öğrenci gelmediğinde ya da geç iptal ettiğinde öğretmene ödeme yapılır mı?',
           tur: 'tek',
           varsayilan: 'evet',
-          kosul: (c) => ogretmenOdemesiVar(c) && tek(c, 'ogretmen_odeme') !== 'monthly',
+          kosul: dersBazliOdemeVar,
           secenekler: [
             { value: 'evet', label: 'Evet, öğretmen o saati ayırdı' },
             { value: 'hayir', label: 'Hayır, yalnız yapılan dersler' },

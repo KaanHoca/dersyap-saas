@@ -168,17 +168,33 @@ const ogretmenSchema = z.object({
   lastName: ad,
   phone: z.string().trim().max(20).nullable(),
   rate: z.number().min(0).max(1_000_000).nullable(),
+  rateType: z.enum(['per_session', 'hourly', 'monthly']),
 })
+
+/** Ödeme türüne uygun çalışma şekli (Personel ekranında görünür). */
+const CALISMA_SEKLI = { per_session: 'part_time', hourly: 'hourly', monthly: 'full_time' } as const
 
 export async function ogretmenEkle(
   slug: string,
-  girdi: { firstName: string; lastName: string; phone: string | null; rate: number | null },
+  girdi: {
+    firstName: string
+    lastName: string
+    phone: string | null
+    rate: number | null
+    rateType: 'per_session' | 'hourly' | 'monthly'
+  },
 ): Promise<Sonuc> {
   const context = await baglam(slug)
   if (!context) return { error: YETKI_YOK }
   if (!isModuleEnabled(context, 'hr')) return { error: YETKI_YOK }
   const p = ogretmenSchema.safeParse(girdi)
   if (!p.success) return { error: p.error.issues[0]?.message ?? 'Bilgileri kontrol edin.' }
+
+  const hakEdis = isModuleEnabled(context, 'payroll')
+  // Saatlik/aylık ücret ayrı bir özellik; kapalıyken yalnız ders başı.
+  if (hakEdis && p.data.rateType !== 'per_session' && !hasFeature(context, 'payroll.rate_types')) {
+    return { error: 'Bu kurumda yalnız ders başı ücret tanımlanabilir.' }
+  }
 
   const supabase = await createClient()
   const limit = await planLimitiAsildiMi(supabase, context.tenant.id, 'staff')
@@ -193,20 +209,17 @@ export async function ogretmenEkle(
       last_name: p.data.lastName,
       phone: p.data.phone ? normalizePhone(p.data.phone) : null,
       staff_type: 'teacher',
-      employment_type: 'part_time',
+      employment_type: hakEdis ? CALISMA_SEKLI[p.data.rateType] : 'part_time',
     })
     .select('id')
     .single()
   if (error || !personel) return { error: dbHatasi(error?.code, 'Öğretmen eklenemedi.') }
 
-  if (p.data.rate != null && p.data.rate > 0 && isModuleEnabled(context, 'payroll')) {
-    const tur = hasFeature(context, 'payroll.rate_types')
-      ? moduleSetting<string>(context, 'payroll', 'default_rate_type')
-      : 'per_session'
+  if (p.data.rate != null && p.data.rate > 0 && hakEdis) {
     const { error: e2 } = await supabase.from('payroll_rates').insert({
       tenant_id: context.tenant.id,
       staff_id: personel.id,
-      rate_type: tur,
+      rate_type: p.data.rateType,
       amount: p.data.rate,
     })
     if (e2) return { error: 'Öğretmen eklendi ama ücreti kaydedilemedi; Hak Ediş ekranından ekleyin.' }

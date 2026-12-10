@@ -49,6 +49,19 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
     : (gecerli(durum.step) ?? tumAdimlar[0].id)
 
   const sihirbaz = sihirbazFor(context.tenant.tenant_type)
+
+  /**
+   * Öğretmen eklerken seçilebilecek ödeme türleri: sihirbazda seçilenler; soru
+   * yoksa (başka sektör) saatlik/aylık özelliği açıksa üçü, değilse ders başı.
+   * İlk sıradaki öntanımlıdır.
+   */
+  function odemeTurleri(): string[] {
+    if (!isModuleEnabled(context, 'payroll')) return []
+    const coklu = hasFeature(context, 'payroll.rate_types')
+    const secilen = durum.answers?.odeme_yontemleri
+    const liste = Array.isArray(secilen) && secilen.length ? secilen : coklu ? ['per_session', 'hourly', 'monthly'] : ['per_session']
+    return coklu ? liste : ['per_session']
+  }
   const veri: SihirbazVerisi = {
     slug,
     kurumAdi: context.tenant.name,
@@ -64,8 +77,7 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
       paketler: isModuleEnabled(context, 'lesson_packages'),
       paketSuresi: hasFeature(context, 'lesson_packages.expiry'),
       programUcreti: hasFeature(context, 'academics.course_fee'),
-      hakEdis: isModuleEnabled(context, 'payroll'),
-      odemeTuru: (context.modules.find((m) => m.code === 'payroll')?.settings?.default_rate_type as string) ?? 'per_session',
+      odemeTurleri: odemeTurleri(),
       branslar: hasFeature(context, 'academics.subjects'),
     },
     branslar: branslarRes.data ?? [],
@@ -75,6 +87,7 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
       ad: `${o.first_name} ${o.last_name}`,
       telefon: o.phone,
       ucret: (o.payroll_rates as { amount: number }[] | null)?.[0]?.amount ?? null,
+      ucretTuru: (o.payroll_rates as { rate_type: string }[] | null)?.[0]?.rate_type ?? null,
     })),
     paketler: (paketlerRes.data ?? []).map((p) => ({
       id: p.id,

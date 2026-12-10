@@ -222,18 +222,22 @@ export function DersliklerAdimi(props: AdimProps) {
   )
 }
 
-const UCRET_ETIKETI: Record<string, string> = {
-  per_session: 'Ders başı ücret (₺)',
-  hourly: 'Saatlik ücret (₺)',
-  monthly: 'Aylık maaş (₺)',
+const ODEME_TURLERI: Record<string, { ad: string; ucret: string; kisa: string }> = {
+  per_session: { ad: 'Ders başı', ucret: 'Ders başı ücret (₺)', kisa: 'ders başı' },
+  hourly: { ad: 'Saatlik', ucret: 'Saatlik ücret (₺)', kisa: 'saatlik' },
+  monthly: { ad: 'Aylık maaş', ucret: 'Aylık maaş (₺)', kisa: 'aylık' },
 }
+
+type OdemeTuru = 'per_session' | 'hourly' | 'monthly'
 
 export function OgretmenlerAdimi(props: AdimProps) {
   const { veri } = props
   const { calistir, isPending } = useEylem()
-  const bosForm = { firstName: '', lastName: '', phone: '', rate: '' }
+  const turler = veri.ozellikler.odemeTurleri
+  const hakEdis = turler.length > 0
+  const bosForm = { firstName: '', lastName: '', phone: '', rate: '', rateType: (turler[0] ?? 'per_session') as OdemeTuru }
   const [f, setF] = useState(bosForm)
-  const ucretEtiketi = UCRET_ETIKETI[veri.ozellikler.odemeTuru] ?? UCRET_ETIKETI.per_session
+  const turItems = Object.fromEntries(turler.map((t) => [t, ODEME_TURLERI[t]?.ad ?? t]))
 
   return (
     <Cerceve
@@ -252,7 +256,8 @@ export function OgretmenlerAdimi(props: AdimProps) {
                 firstName: f.firstName,
                 lastName: f.lastName,
                 phone: f.phone.trim() || null,
-                rate: veri.ozellikler.hakEdis ? sayi(f.rate) : null,
+                rate: hakEdis ? sayi(f.rate) : null,
+                rateType: f.rateType,
               }),
             () => setF(bosForm),
           )
@@ -270,9 +275,22 @@ export function OgretmenlerAdimi(props: AdimProps) {
           <Label htmlFor="o-tel">Telefon <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></Label>
           <Input id="o-tel" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xx xxx xx xx" />
         </div>
-        {veri.ozellikler.hakEdis && (
+        {turler.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="o-ucret">{ucretEtiketi} <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></Label>
+            <Label>Ödeme türü</Label>
+            <Select items={turItems} value={f.rateType} onValueChange={(v) => v && setF({ ...f, rateType: v as OdemeTuru })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {turler.map((t) => <SelectItem key={t} value={t}>{turItems[t]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {hakEdis && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="o-ucret">
+              {ODEME_TURLERI[f.rateType]?.ucret ?? 'Ücret (₺)'} <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>
+            </Label>
             <Input id="o-ucret" type="number" inputMode="decimal" min={0} value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} />
           </div>
         )}
@@ -284,7 +302,15 @@ export function OgretmenlerAdimi(props: AdimProps) {
         ogeler={veri.ogretmenler.map((o) => ({
           id: o.id,
           baslik: o.ad,
-          alt: [o.telefon, o.ucret != null ? formatCurrency(Number(o.ucret), 'TRY') : null].filter(Boolean).join(' · ') || undefined,
+          alt:
+            [
+              o.telefon,
+              o.ucret != null
+                ? `${formatCurrency(Number(o.ucret), 'TRY')}${o.ucretTuru && ODEME_TURLERI[o.ucretTuru] ? ` (${ODEME_TURLERI[o.ucretTuru].kisa})` : ''}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || undefined,
         }))}
         onKaldir={(id) => calistir(() => kayitKaldir(veri.slug, 'ogretmen', id))}
         bosMetin="Henüz öğretmen eklenmedi."

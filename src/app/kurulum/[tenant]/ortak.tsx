@@ -20,13 +20,13 @@ export type SihirbazVerisi = {
     paketler: boolean
     paketSuresi: boolean
     programUcreti: boolean
-    hakEdis: boolean
-    odemeTuru: string
+    /** Öğretmen başına seçilebilecek ödeme türleri (boşsa hak ediş kapalı); ilki öntanımlı. */
+    odemeTurleri: string[]
     branslar: boolean
   }
   branslar: { id: string; name: string }[]
   derslikler: { id: string; name: string; capacity: number | null }[]
-  ogretmenler: { id: string; ad: string; telefon: string | null; ucret: number | null }[]
+  ogretmenler: { id: string; ad: string; telefon: string | null; ucret: number | null; ucretTuru: string | null }[]
   paketler: { id: string; name: string; lessonCount: number; sessionMinutes: number | null; price: number | null }[]
   programlar: { id: string; name: string; sessionMinutes: number | null; fee: number | null }[]
   moduller: string[]
