@@ -49,7 +49,7 @@ const slotSchema = z
 
 const kayitSchema = z.object({
   studentId: z.uuid({ message: 'Öğrenci seçin.' }),
-  subjectId: z.uuid({ message: 'Enstrüman/branş seçin.' }),
+  subjectId: z.uuid({ message: 'Bölüm/branş seçin.' }),
   startDate: z.iso.date({ message: 'Başlangıç tarihi gerekli.' }),
   endDate: z.preprocess((v) => (v === '' ? null : v), z.iso.date().nullable()),
   lessonFee: z.preprocess(

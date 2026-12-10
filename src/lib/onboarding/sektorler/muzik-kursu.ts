@@ -301,8 +301,8 @@ export const muzikKursu: SektorSihirbazi = {
   ],
   etki,
   oneriler: {
-    branslar: ['Piyano', 'Gitar', 'Keman', 'Bateri', 'Şan', 'Bağlama', 'Flüt', 'Çello', 'Ukulele', 'Bas Gitar', 'Solfej'],
-    derslikler: ['Piyano Odası', 'Gitar Odası', 'Bateri Odası', 'Stüdyo', 'Grup Salonu'],
+    branslar: ['Piyano', 'Gitar', 'Keman', 'Bateri', 'Şan', 'Bağlama', 'Flüt', 'Çello', 'Ukulele', 'Bas Gitar', 'Solfej', 'Bale', 'Resim'],
+    derslikler: ['Piyano Odası', 'Gitar Odası', 'Bateri Odası', 'Stüdyo', 'Grup Salonu', 'Bale Salonu', 'Resim Atölyesi'],
     paketler: [
       { name: '4 Derslik Paket', lessonCount: 4, sessionMinutes: 45 },
       { name: '8 Derslik Paket', lessonCount: 8, sessionMinutes: 45 },

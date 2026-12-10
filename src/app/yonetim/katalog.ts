@@ -21,7 +21,7 @@ export const TERIMLER: { key: string; label: string; ornek: string }[] = [
   { key: 'student', label: 'Öğrenci', ornek: 'Kursiyer' },
   { key: 'class_group', label: 'Sınıf/grup', ornek: 'Grup' },
   { key: 'session', label: 'Ders (oturum)', ornek: 'Antrenman' },
-  { key: 'course', label: 'Program', ornek: 'Enstrüman Programı' },
+  { key: 'course', label: 'Program', ornek: 'Kurs Programı' },
   { key: 'classroom', label: 'Derslik', ornek: 'Oda/Stüdyo' },
-  { key: 'subject', label: 'Branş', ornek: 'Enstrüman' },
+  { key: 'subject', label: 'Branş', ornek: 'Bölüm' },
 ]

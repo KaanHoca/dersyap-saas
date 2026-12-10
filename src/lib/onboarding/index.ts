@@ -30,7 +30,7 @@ export type Adim =
 
 /**
  * Sihirbaz adımları: ihtiyaç sayfaları + kurumda açık modüllere göre ilk veri
- * adımları + bitiş. Terimler kurum terminolojisinden gelir (ör. "Enstrümanlar").
+ * adımları + bitiş. Terimler kurum terminolojisinden gelir (ör. "Bölümler").
  */
 export function adimlar(context: TenantContext): Adim[] {
   const s = sihirbazFor(context.tenant.tenant_type)
