@@ -222,8 +222,8 @@ export const muzikKursu: SektorSihirbazi = {
     },
     {
       id: 'ogretmen-odemeleri',
-      baslik: 'Öğretmenler',
-      aciklama: 'Öğretmenlerinize nasıl ödeme yaptığınızı seçin; hak ediş buna göre hesaplanır.',
+      baslik: 'Öğretmen ödemeleri',
+      aciklama: 'Öğretmenlerinize nasıl ödeme yaptığınızı seçin; hak ediş buna göre hesaplanır. Öğretmenleri birkaç adım sonra ekleyeceksiniz.',
       sorular: [
         {
           id: 'hak_edis',
