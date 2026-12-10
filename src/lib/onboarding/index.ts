@@ -23,6 +23,9 @@ export function sihirbazFor(tenantType: string): SektorSihirbazi {
 
 export type VeriAdimi = 'branslar' | 'derslikler' | 'ogretmenler' | 'ucretler'
 
+/** Veri adımlarının ve bitişin kimlikleri; ihtiyaç sayfaları bunları kullanamaz. */
+const AYRILMIS_KIMLIKLER = new Set<string>(['branslar', 'derslikler', 'ogretmenler', 'ucretler', 'bitti'])
+
 export type Adim =
   | { id: string; tur: 'ihtiyac'; baslik: string }
   | { id: VeriAdimi; tur: 'veri'; baslik: string }
@@ -36,6 +39,9 @@ export function adimlar(context: TenantContext): Adim[] {
   const s = sihirbazFor(context.tenant.tenant_type)
   const t = context.terminology
   const acik = (m: string) => context.modules.some((x) => x.code === m)
+  // Aynı kimlik iki adımda olursa geçişler yanlış adıma gider; tanım hatasını hemen yakala.
+  const cakisan = s.ihtiyaclar.find((p) => AYRILMIS_KIMLIKLER.has(p.id))
+  if (cakisan) throw new Error(`Kurulum sayfası kimliği ayrılmış bir adımla çakışıyor: ${cakisan.id}`)
   const out: Adim[] = s.ihtiyaclar.map((p) => ({ id: p.id, tur: 'ihtiyac' as const, baslik: p.baslik }))
 
   if (acik('academics') && hasFeature(context, 'academics.subjects')) {
