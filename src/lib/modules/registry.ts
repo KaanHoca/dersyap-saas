@@ -20,6 +20,7 @@ import {
   UserRoundCheck,
   PieChart,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   GraduationCap,
   Layers,
@@ -147,6 +148,12 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
     label: 'Takvim',
     icon: CalendarDays,
     items: [
+      {
+        label: 'Haftalık Çizelge',
+        path: '/cizelge',
+        icon: CalendarRange,
+        permissions: ['scheduling.session.read'],
+      },
       {
         label: 'Ders Programı',
         path: '/takvim',

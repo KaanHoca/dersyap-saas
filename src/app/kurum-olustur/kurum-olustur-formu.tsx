@@ -36,7 +36,7 @@ function GonderButonu() {
   )
 }
 
-export function KurumOlusturFormu({ tenantTypes }: { tenantTypes: TenantType[] }) {
+export function KurumOlusturFormu({ tenantTypes, uyari }: { tenantTypes: TenantType[]; uyari?: React.ReactNode }) {
   const [state, formAction] = useActionState<KurumOlusturState, FormData>(
     kurumOlustur,
     {},
@@ -45,6 +45,7 @@ export function KurumOlusturFormu({ tenantTypes }: { tenantTypes: TenantType[] }
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col justify-center gap-6 p-6">
+      {uyari}
       <div className="flex flex-col items-center gap-2 text-center">
         <span className="flex size-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <GraduationCap className="size-6" />

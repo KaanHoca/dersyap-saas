@@ -2,6 +2,7 @@ import {
   ayar, bosEtki, cevaplandi, liste, tek,
   type Cevaplar, type Etki, type SektorSihirbazi,
 } from '../tanim'
+import { calismaSaatleri, calismaSaatleriEtkisi } from '../calisma-saatleri'
 
 /**
  * Müzik kursu kurulum soruları.
@@ -20,6 +21,7 @@ const dersBazliOdemeVar = (c: Cevaplar) => odemeYontemleri(c).includes('per_sess
 
 function etki(c: Cevaplar): Etki {
   const e = bosEtki()
+  calismaSaatleriEtkisi(c, e)
 
   // --- Öğrenciler ve dersler -------------------------------------------------
   if (cevaplandi(c, 'ogrenci_kitlesi')) {
@@ -135,6 +137,7 @@ export const muzikKursu: SektorSihirbazi = {
         },
       ],
     },
+    calismaSaatleri,
     {
       id: 'ucret',
       baslik: 'Ücret ve ödeme',

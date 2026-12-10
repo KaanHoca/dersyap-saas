@@ -119,6 +119,22 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
   // Varsayılanlar veritabanındaki coalesce değerleriyle aynı tutulmalı
   // (private.module_setting çağrıları).
   scheduling: [
+    { key: 'day_start', type: 'select', default: '09:00',
+      label: 'Derslerin başladığı saat', description: 'Haftalık çizelgenin ilk satırı.',
+      options: ['07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'].map((v) => ({ value: v, label: v })) },
+    { key: 'day_end', type: 'select', default: '21:00',
+      label: 'Son dersin bittiği saat', description: 'Haftalık çizelgenin son satırı bu saatten önce biter.',
+      options: ['17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'].map((v) => ({ value: v, label: v })) },
+    { key: 'work_days', type: 'select', default: 'mon_sat',
+      label: 'Ders verilen günler', description: 'Haftalık çizelgede gösterilen günler.',
+      options: [
+        { value: 'mon_fri', label: 'Hafta içi' },
+        { value: 'mon_sat', label: 'Pazartesi – Cumartesi' },
+        { value: 'all', label: 'Her gün' },
+      ] },
+    { key: 'lesson_minutes', type: 'number', default: 45, min: 15, max: 180,
+      label: 'Bir dersin süresi (dakika)',
+      description: 'Çizelgeden ders eklerken önerilen süre. Dersler saat başında başlar; kalan süre aradır.' },
     { key: 'rolling_weeks', type: 'number', default: 8, min: 1, max: 52, feature: 'scheduling.rolling_generation',
       label: 'Kaç hafta ileriye ders üretilsin',
       description: 'Bitiş tarihi olmayan haftalık dersler her gece bu kadar hafta ilerisine kadar üretilir.' },

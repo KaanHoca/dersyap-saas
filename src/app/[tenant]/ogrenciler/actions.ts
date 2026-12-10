@@ -231,6 +231,11 @@ export async function ogrenciEkle(
   }
 
   revalidatePath(`/${tenantSlug}/ogrenciler`)
+  // "Kaydet ve derse yerleştir": haftalık çizelgede boş saat seçilir.
+  if (formData.get('sonra') === 'cizelge') {
+    const ogretmen = z.uuid().safeParse(formData.get('ogretmen'))
+    redirect(`/${tenantSlug}/cizelge?ogrenci=${student.id}${ogretmen.success ? `&ogretmen=${ogretmen.data}` : ''}`)
+  }
   redirect(`/${tenantSlug}/ogrenciler/${student.id}`)
 }
 

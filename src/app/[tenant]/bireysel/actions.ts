@@ -32,6 +32,7 @@ function yenile(tenantSlug: string, grupId?: string) {
   revalidatePath(`/${tenantSlug}/bireysel`)
   if (grupId) revalidatePath(`/${tenantSlug}/bireysel/${grupId}`)
   revalidatePath(`/${tenantSlug}/takvim`, 'layout')
+  revalidatePath(`/${tenantSlug}/cizelge`)
 }
 
 const uuidOrNull = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.uuid().nullable())

@@ -1549,6 +1549,7 @@ export type Database = {
           revoked_at: string | null
           role_ids: string[]
           tenant_id: string
+          staff_id: string | null
           token_hash: string
         }
         Insert: {
@@ -1563,6 +1564,7 @@ export type Database = {
           revoked_at?: string | null
           role_ids?: string[]
           tenant_id: string
+          staff_id?: string | null
           token_hash: string
         }
         Update: {
@@ -1577,6 +1579,7 @@ export type Database = {
           revoked_at?: string | null
           role_ids?: string[]
           tenant_id?: string
+          staff_id?: string | null
           token_hash?: string
         }
         Relationships: [
@@ -5161,6 +5164,16 @@ export type Database = {
         Args: { p_enabled: boolean; p_module: string; p_tenant_id: string }
         Returns: undefined
       }
+      invite_staff: {
+        Args: { p_email: string; p_role_code?: string; p_staff_id: string }
+        Returns: string
+      }
+      invitation_preview: { Args: { p_token: string }; Returns: Json }
+      my_pending_invitations: {
+        Args: never
+        Returns: { role_name: string | null; tenant_name: string }[]
+      }
+      revoke_staff_invite: { Args: { p_staff_id: string }; Returns: undefined }
       save_onboarding: {
         Args: {
           p_answers?: Json

@@ -107,6 +107,12 @@ export default async function OgrenciDetayPage({
   const meta = studentStatusMeta(student.status)
 
   const bireyselOzellik = gruplar && hasFeature(context, 'academics.private_lessons')
+  // Haftalık çizelgede boş saate yerleştirme (bireysel ders oluşturur).
+  const yerlestirilebilir =
+    bireyselOzellik &&
+    isModuleEnabled(context, 'scheduling') &&
+    hasPermission(context, 'scheduling.session.manage') &&
+    hasPermission(context, 'academics.enrollment.manage')
   const paketler = isModuleEnabled(context, 'lesson_packages') && hasPermission(context, 'lesson_packages.package.read')
   const gelisim = isModuleEnabled(context, 'music_progress') && hasPermission(context, 'music_progress.record.read')
   const kiralama = isModuleEnabled(context, 'instrument_rental') && hasPermission(context, 'instrument_rental.instrument.read')
@@ -429,8 +435,14 @@ export default async function OgrenciDetayPage({
 
           {bireyselOzellik && (
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle className="text-base">Bireysel dersler</CardTitle>
+                {yerlestirilebilir && (
+                  <ButtonLink href={`/${slug}/cizelge?ogrenci=${ogrenciId}`} variant="outline" size="sm">
+                    <CalendarDays className="size-4" />
+                    Derse yerleştir
+                  </ButtonLink>
+                )}
               </CardHeader>
               <CardContent>
                 {bireyselKayitlar.length === 0 ? (

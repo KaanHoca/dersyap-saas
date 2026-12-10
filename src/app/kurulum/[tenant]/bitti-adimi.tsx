@@ -36,8 +36,8 @@ export function BittiAdimi({ veri, onceki }: { veri: SihirbazVerisi; onceki: str
   ]
 
   const sonrakiIsler = [
-    { ikon: UserPlus, baslik: 'İlk öğrencinizi ekleyin', aciklama: 'Öğrenci ve veli bilgileri.', hedef: `/${veri.slug}/ogrenciler/yeni` },
-    { ikon: CalendarPlus, baslik: 'Ders programını kurun', aciklama: 'Öğrenciyi öğretmene, güne ve saate yerleştirin.', hedef: `/${veri.slug}/takvim` },
+    { ikon: UserPlus, baslik: 'İlk öğrencinizi ekleyin', aciklama: 'Kaydettikten sonra öğretmenin çizelgesinde boş bir saate yerleştirin.', hedef: `/${veri.slug}/ogrenciler/yeni` },
+    { ikon: CalendarPlus, baslik: 'Haftalık çizelge', aciklama: 'Öğretmenlerin haftası gün ve saat kutucuklarıyla; boş saate tıklayıp öğrenci yerleştirin.', hedef: `/${veri.slug}/cizelge` },
     { ikon: LayoutDashboard, baslik: 'Panele gidin', aciklama: 'Genel bakış ve tüm modüller.', hedef: `/${veri.slug}` },
   ]
 

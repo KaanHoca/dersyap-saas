@@ -82,6 +82,13 @@ type Props = {
   newDefaultStatus?: string
   /** Kurumun etkin öğrenci ek alanları. */
   ozelAlanlar?: OzelAlan[]
+  /**
+   * İkinci gönder düğmesi (ör. "Kaydet ve derse yerleştir"); tıklanınca formda
+   * `sonra` alanı bu değerle gelir.
+   */
+  ikinciDugme?: { etiket: string; sonra: string }
+  /** Forma eklenecek gizli alanlar. */
+  gizliAlanlar?: Record<string, string>
 }
 
 /** Zod hata mesajını ilgili alanın altında gösterir. */
@@ -103,6 +110,8 @@ export function OgrenciFormu({
   nationalIdRequired = false,
   newDefaultStatus = 'active',
   ozelAlanlar = [],
+  ikinciDugme,
+  gizliAlanlar,
 }: Props) {
   const ozelDegerler = ozelDegerleriOku(defaults.custom_fields)
   const [isPending, startTransition] = useTransition()
@@ -123,10 +132,12 @@ export function OgrenciFormu({
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        handleSubmit(new FormData(e.currentTarget))
+        // Hangi düğmeyle gönderildiği (name/value) FormData'ya ancak submitter verilince girer.
+        handleSubmit(new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter))
       }}
       className="flex flex-col gap-5"
     >
+      {Object.entries(gizliAlanlar ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {state.error && (
         <Alert variant="destructive">
           <AlertCircle />
@@ -369,6 +380,11 @@ export function OgrenciFormu({
         <ButtonLink href={cancelHref} variant="ghost">
           İptal
         </ButtonLink>
+        {ikinciDugme && (
+          <Button type="submit" name="sonra" value={ikinciDugme.sonra} variant="outline" disabled={isPending}>
+            {ikinciDugme.etiket}
+          </Button>
+        )}
         <Button type="submit" disabled={isPending}>
           {isPending && <Loader2 className="size-4 animate-spin" />}
           {submitLabel}

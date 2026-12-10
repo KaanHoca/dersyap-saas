@@ -1,9 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { DAVET_CEREZI, DAVET_YOLU } from '@/lib/davet'
 import { env } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 
@@ -135,9 +137,28 @@ export async function kayitOl(
   // E-posta doğrulaması kapalıysa signUp doğrudan oturum döner: kullanıcıyı
   // "e-postanı kontrol et" ekranında bekletmek yerine onboarding'e alıyoruz.
   // Doğrulama açıksa (oturum yok) klasik doğrulama mesajı gösterilir.
+  // Davet bağlantısıyla gelindiyse kurum açmak yerine davete dönülür.
+  const devam = formData.get('devam')
+  const davet = typeof devam === 'string' && DAVET_YOLU.test(devam) ? devam : null
+
   if (data.session) {
     revalidatePath('/', 'layout')
-    redirect('/kurum-olustur')
+    redirect(davet ?? '/kurum-olustur')
+  }
+
+  if (davet) {
+    // E-posta doğrulama bağlantısı sabit adrese döner; davet yolu çerezde bekler.
+    ;(await cookies()).set(DAVET_CEREZI, davet, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
+    })
+    return {
+      success:
+        'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın; ardından davet ekranına döneceksiniz.',
+    }
   }
 
   return {

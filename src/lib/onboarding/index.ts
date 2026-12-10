@@ -1,5 +1,6 @@
 import type { TenantContext } from '@/lib/auth/types'
 import { hasFeature } from '@/lib/modules/features'
+import { calismaSaatleri, calismaSaatleriEtkisi } from './calisma-saatleri'
 import { muzikKursu } from './sektorler/muzik-kursu'
 import { bosEtki, type Cevaplar, type SektorSihirbazi } from './tanim'
 
@@ -10,10 +11,14 @@ const SIHIRBAZLAR: Record<string, SektorSihirbazi> = {
   music_school: muzikKursu,
 }
 
-/** İhtiyaç sorusu olmayan sektörler: yalnız ilk veri adımları. */
+/** Kendi soruları olmayan sektörler: çalışma saatleri + ilk veri adımları. */
 const GENEL: SektorSihirbazi = {
-  ihtiyaclar: [],
-  etki: () => bosEtki(),
+  ihtiyaclar: [calismaSaatleri],
+  etki: (c) => {
+    const e = bosEtki()
+    calismaSaatleriEtkisi(c, e)
+    return e
+  },
   oneriler: { branslar: [], derslikler: [], paketler: [] },
 }
 

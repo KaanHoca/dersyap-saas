@@ -30,8 +30,9 @@ function GonderButonu() {
   )
 }
 
-export function KayitFormu() {
+export function KayitFormu({ davet }: { davet?: { devam: string; email: string; kurum: string } }) {
   const [state, formAction] = useActionState<ActionState, FormData>(kayitOl, {})
+  const girisHref = davet ? `/giris?devam=${encodeURIComponent(davet.devam)}` : '/giris'
 
   if (state.success) {
     return (
@@ -44,7 +45,7 @@ export function KayitFormu() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{state.success}</p>
-          <ButtonLink href="/giris" variant="outline" className="w-full">
+          <ButtonLink href={girisHref} variant="outline" className="w-full">
             Giriş ekranına dön
           </ButtonLink>
         </CardContent>
@@ -55,13 +56,16 @@ export function KayitFormu() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">14 gün ücretsiz deneyin</CardTitle>
+        <CardTitle className="text-xl">{davet ? 'Hesabınızı oluşturun' : '14 gün ücretsiz deneyin'}</CardTitle>
         <CardDescription>
-          Kredi kartı gerekmez. Kurumunuzu birkaç dakikada kurun.
+          {davet
+            ? `${davet.kurum} davetine katılmak için hesap oluşturun.`
+            : 'Kredi kartı gerekmez. Kurumunuzu birkaç dakikada kurun.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form action={formAction} className="flex flex-col gap-4">
+          {davet && <input type="hidden" name="devam" value={davet.devam} />}
           {state.error && (
             <Alert variant="destructive">
               <AlertCircle />
@@ -88,8 +92,11 @@ export function KayitFormu() {
               type="email"
               autoComplete="email"
               placeholder="ornek@kurumunuz.com"
+              defaultValue={davet?.email}
+              readOnly={!!davet}
               required
             />
+            {davet && <p className="text-xs text-muted-foreground">Davet bu adrese yapıldı.</p>}
           </div>
 
           <div className="grid gap-2">
@@ -110,7 +117,7 @@ export function KayitFormu() {
 
           <p className="text-center text-sm text-muted-foreground">
             Zaten hesabınız var mı?{' '}
-            <Link href="/giris" className="text-foreground underline underline-offset-4">
+            <Link href={girisHref} className="text-foreground underline underline-offset-4">
               Giriş yapın
             </Link>
           </p>

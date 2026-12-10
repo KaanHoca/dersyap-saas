@@ -86,7 +86,10 @@ export function GirisFormu({ devam, baglantiHatasi }: { devam?: string; baglanti
 
           <p className="text-center text-sm text-muted-foreground">
             Hesabınız yok mu?{' '}
-            <Link href="/kayit" className="text-foreground underline underline-offset-4">
+            <Link
+              href={devam ? `/kayit?devam=${encodeURIComponent(devam)}` : '/kayit'}
+              className="text-foreground underline underline-offset-4"
+            >
               Ücretsiz deneyin
             </Link>
           </p>

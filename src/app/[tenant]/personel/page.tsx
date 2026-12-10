@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { Briefcase, Mail, Phone } from 'lucide-react'
+import { Briefcase, CircleCheck, Mail, Phone } from 'lucide-react'
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { MusaitlikDialog, type MusaitlikSatiri } from './musaitlik-dialog'
 import { formatTime, weekdayShort } from '@/lib/schedule'
 import { PersonelDialog, type PersonelFormOzellikleri } from './personel-dialog'
+import { HesapDialog } from './hesap-dialog'
 
 function initials(name: string): string {
   const p = name.trim().split(/\s+/).filter(Boolean)
@@ -32,7 +33,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
   const supabase = await createClient()
   const { data } = await supabase
     .from('staff')
-    .select('id, first_name, last_name, full_name, staff_type, employment_type, title, phone, email, national_id, hire_date, status')
+    .select('id, first_name, last_name, full_name, staff_type, employment_type, title, phone, email, national_id, hire_date, status, membership_id')
     .eq('tenant_id', context.tenant.id)
     .is('deleted_at', null)
     .order('full_name')
@@ -52,6 +53,23 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
       musaitlikMap.set(a.staff_id, list)
     }
   }
+
+  // Hesap davetleri: personel kendi hesabıyla girer (öğretmen kendi çizelgesini görür).
+  const hesapYonetimi = hasPermission(context, 'core.member.manage')
+  const [davetRes, rolRes] = hesapYonetimi
+    ? await Promise.all([
+        supabase.from('invitations').select('staff_id, email, expires_at')
+          .eq('tenant_id', context.tenant.id).not('staff_id', 'is', null)
+          .is('accepted_at', null).is('revoked_at', null).gt('expires_at', new Date().toISOString()),
+        supabase.from('roles').select('code, name').eq('tenant_id', context.tenant.id)
+          .neq('code', 'owner').order('sort_order'),
+      ])
+    : [{ data: [] }, { data: [] }]
+  const bekleyenDavet = new Map<string, { email: string; sonGun: string }>()
+  for (const d of davetRes.data ?? []) {
+    if (d.staff_id) bekleyenDavet.set(d.staff_id, { email: d.email, sonGun: d.expires_at })
+  }
+  const roller = rolRes.data ?? []
 
   const ozellikler: PersonelFormOzellikleri = {
     identity: hasFeature(context, 'hr.identity'),
@@ -136,6 +154,34 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
                           <Mail className="size-3.5 shrink-0" />
                           <span className="truncate">{s.email}</span>
                         </a>
+                      )}
+                    </div>
+                  )}
+                  {hesapYonetimi && (
+                    <div className="flex items-center justify-between gap-2 border-t pt-3">
+                      {s.membership_id ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                          <CircleCheck className="size-3.5" />
+                          Kendi hesabıyla giriyor
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-xs text-muted-foreground">
+                            {bekleyenDavet.has(s.id) ? 'Davet gönderildi, kabul bekleniyor' : 'Hesabı yok'}
+                          </span>
+                          <HesapDialog
+                            tenantSlug={slug}
+                            kurumAdi={context.tenant.name}
+                            personel={{ id: s.id, ad: s.full_name ?? '', email: s.email, telefon: s.phone }}
+                            bekleyen={bekleyenDavet.get(s.id) ?? null}
+                            roller={roller}
+                            varsayilanRol={
+                              roller.some((r) => r.code === 'teacher') && s.staff_type === 'teacher'
+                                ? 'teacher'
+                                : (roller.find((r) => r.code === 'assistant')?.code ?? roller[0]?.code ?? 'teacher')
+                            }
+                          />
+                        </>
                       )}
                     </div>
                   )}

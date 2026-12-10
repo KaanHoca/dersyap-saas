@@ -1,7 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+
+import { DAVET_CEREZI, DAVET_YOLU } from '@/lib/davet'
 
 import { createClient } from '@/lib/supabase/server'
 
@@ -28,5 +31,14 @@ export async function baglantiyiDogrula(formData: FormData): Promise<void> {
   if (error) redirect(HEDEFLER[tur].hata)
 
   revalidatePath('/', 'layout')
+  // Davet bağlantısıyla kayıt olunduysa (kayıtta çereze yazılır) davete dön.
+  if (tur === 'email') {
+    const jar = await cookies()
+    const davet = jar.get(DAVET_CEREZI)?.value
+    if (davet && DAVET_YOLU.test(davet)) {
+      jar.delete(DAVET_CEREZI)
+      redirect(davet)
+    }
+  }
   redirect(HEDEFLER[tur].basari)
 }
