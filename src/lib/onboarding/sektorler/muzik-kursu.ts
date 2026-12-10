@@ -254,13 +254,15 @@ export const muzikKursu: SektorSihirbazi = {
         },
         {
           id: 'ogretmen_iptal_odeme',
-          baslik: 'Öğrenci gelmediğinde ya da geç iptal ettiğinde öğretmene ödeme yapılır mı?',
+          baslik: 'Öğrenci dersi geç iptal ettiğinde ya da haber vermeden gelmediğinde öğretmene ödeme yapılır mı?',
+          aciklama:
+            'Geç iptal: “İptal ve telafi” adımında seçtiğiniz süreden daha az kala yapılan iptal. Zamanında iptal edilen ders yapılmadığı için öğretmene ödenmez.',
           tur: 'tek',
           varsayilan: 'evet',
           kosul: dersBazliOdemeVar,
           secenekler: [
-            { value: 'evet', label: 'Evet, öğretmen o saati ayırdı' },
-            { value: 'hayir', label: 'Hayır, yalnız yapılan dersler' },
+            { value: 'evet', label: 'Evet, ödenir', aciklama: 'Öğretmen o saati ayırdı; ders yapılmış gibi hak edişe eklenir.' },
+            { value: 'hayir', label: 'Hayır, ödenmez', aciklama: 'Yalnız gerçekten yapılan dersler ödenir.' },
           ],
         },
         {
