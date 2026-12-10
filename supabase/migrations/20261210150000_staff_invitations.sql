@@ -33,10 +33,11 @@ declare
   v_staff  public.staff;
   v_email  text := lower(trim(coalesce(p_email, '')));
   v_role   uuid;
+  v_tam    boolean;
   v_token  text;
 begin
   select * into v_staff from public.staff s
-  where s.id = p_staff_id and s.deleted_at is null;
+  where s.id = p_staff_id and s.deleted_at is null and s.status <> 'left';
   if v_staff.id is null then
     raise exception 'Personel bulunamadı.' using errcode = '22023';
   end if;
@@ -57,10 +58,17 @@ begin
     raise exception 'Kurum sahibi rolüyle davet gönderilemez.' using errcode = '22023';
   end if;
 
-  select r.id into v_role from public.roles r
+  select r.id, r.grants_all into v_role, v_tam from public.roles r
   where r.tenant_id = v_staff.tenant_id and r.code = p_role_code;
   if v_role is null then
     raise exception 'Rol bulunamadı.' using errcode = '22023';
+  end if;
+
+  -- invitations_roles_guard tetikleyicisi bu kontrolü yalnız current_user =
+  -- 'authenticated' iken yapar; bu fonksiyon SECURITY DEFINER olduğundan
+  -- burada tekrarlanır: tam yetkili rol yalnız kurum sahibinden.
+  if v_tam and not (select private.is_tenant_owner(v_staff.tenant_id)) then
+    raise exception 'Tam yetkili rolle davet yalnızca kurum sahibinden gönderilebilir.' using errcode = '42501';
   end if;
 
   -- Aynı personelin bekleyen eski davetleri geçersiz olur.
@@ -189,6 +197,14 @@ begin
       using errcode = '42501';
   end if;
 
+  -- Personel kaydı arşivlendiyse / ayrıldıysa davet geçersizdir.
+  if v_invitation.staff_id is not null and not exists (
+    select 1 from public.staff s
+    where s.id = v_invitation.staff_id and s.deleted_at is null and s.status <> 'left'
+  ) then
+    raise exception 'Bu davet artık geçerli değil. Kurumunuzla iletişime geçin.' using errcode = '22023';
+  end if;
+
   insert into public.memberships (tenant_id, user_id, branch_id, member_type, status)
   values (v_invitation.tenant_id, v_user_id, v_invitation.branch_id, 'staff', 'active')
   on conflict (tenant_id, user_id) do update
@@ -233,6 +249,30 @@ begin
   return v_membership;
 end;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- Personel arşivlenince ya da ayrılınca bekleyen davetleri iptal edilir.
+-- -----------------------------------------------------------------------------
+create or replace function private.revoke_staff_invites_on_leave()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.deleted_at is not null or new.status = 'left' then
+    update public.invitations
+    set revoked_at = now()
+    where staff_id = new.id and accepted_at is null and revoked_at is null;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists staff_revoke_invites on public.staff;
+create trigger staff_revoke_invites
+  after update of deleted_at, status on public.staff
+  for each row execute function private.revoke_staff_invites_on_leave();
 
 -- -----------------------------------------------------------------------------
 -- Oturumdaki kullanıcının e-postasına yapılmış bekleyen davetler (yalnız kurum
