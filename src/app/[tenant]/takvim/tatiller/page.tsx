@@ -58,7 +58,7 @@ export default async function TatillerPage({ params }: PageProps<'/[tenant]/takv
             )}
           </CardContent>
         </Card>
-        <Card>
+        <Card id="resmi-tatiller" className="scroll-mt-20">
           <CardHeader>
             <CardTitle className="text-base">Resmî tatiller</CardTitle>
             <p className="text-xs text-muted-foreground">

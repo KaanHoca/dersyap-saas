@@ -73,3 +73,51 @@ as $$
       )
   );
 $$;
+
+-- -----------------------------------------------------------------------------
+-- Yaklaşan resmî tatil: genel bakışta "kurs açık mı?" sorusu için.
+-- Bugün kurumun saat diliminde hesaplanır; 1..p_days gün sonraki ilk resmî
+-- tatil ve kurumun o gün açık olarak işaretleyip işaretlemediği döner.
+-- -----------------------------------------------------------------------------
+create or replace function public.upcoming_official_holiday(p_tenant_id uuid, p_days integer default 2)
+returns table (holiday_id uuid, name text, holiday_date date, days_left integer, is_open boolean)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with bugun as (
+    select (now() at time zone t.timezone)::date as d
+    from public.tenants t
+    where t.id = p_tenant_id
+  ),
+  aday as (
+    select h.id, h.name, b.d as bugun,
+      case
+        when h.is_recurring then (
+          select min(x) from (values
+            (make_date(extract(year from b.d)::int,     extract(month from h.holiday_date)::int, extract(day from h.holiday_date)::int)),
+            (make_date(extract(year from b.d)::int + 1, extract(month from h.holiday_date)::int, extract(day from h.holiday_date)::int))
+          ) v(x)
+          where x >= b.d
+        )
+        else h.holiday_date
+      end as tarih
+    from public.holidays h
+    cross join bugun b
+    where h.tenant_id is null
+      and h.blocks_sessions
+  )
+  select a.id, a.name, a.tarih, (a.tarih - a.bugun)::int,
+         exists (
+           select 1 from public.holiday_opt_outs o
+           where o.tenant_id = p_tenant_id and o.holiday_id = a.id
+         )
+  from aday a
+  where a.tarih - a.bugun between 1 and greatest(1, least(p_days, 14))
+  order by a.tarih
+  limit 1;
+$$;
+
+revoke execute on function public.upcoming_official_holiday(uuid, integer) from public, anon;
+grant execute on function public.upcoming_official_holiday(uuid, integer) to authenticated;

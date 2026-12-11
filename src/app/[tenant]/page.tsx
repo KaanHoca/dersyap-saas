@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { hasPermission, isModuleEnabled, requireTenantContext, term } from '@/lib/auth/tenant-context'
 import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, formatLongDate } from '@/lib/format'
 import { formatSessionTime, istanbulDateKey } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +52,9 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
 
   // Kurulumu bitmemiş kurumda yöneticiye sihirbaza dönüş kartı.
   const kurulumYetkisi = hasPermission(context, 'core.module.manage')
-  const [ogrenciler, gruplar, bugunRes, bekleyenYoklama, finance, kurulumRes] = await Promise.all([
+  // Resmî tatilden 2 gün önce yöneticiye "kurs açık mı?" sorusu.
+  const tatilYetkisi = takvim && hasPermission(context, 'scheduling.session.manage')
+  const [ogrenciler, gruplar, bugunRes, bekleyenYoklama, finance, kurulumRes, tatilRes] = await Promise.all([
     supabase.from('students').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active').is('deleted_at', null),
     egitim
       ? supabase.from('class_groups').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', 'active').is('deleted_at', null)
@@ -76,7 +78,11 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
     kurulumYetkisi
       ? supabase.from('tenants').select('onboarding').eq('id', tenantId).single()
       : Promise.resolve({ data: null }),
+    tatilYetkisi
+      ? supabase.rpc('upcoming_official_holiday', { p_tenant_id: tenantId, p_days: 2 })
+      : Promise.resolve({ data: null }),
   ])
+  const yaklasanTatil = tatilRes.data?.[0] ?? null
 
   type SessionRow = {
     id: string
@@ -139,6 +145,29 @@ export default async function TenantAnaSayfa({ params }: PageProps<'/[tenant]'>)
               </p>
             </div>
             <ButtonLink href={`/kurulum/${slug}`} className="shrink-0">Kaldığım yerden devam et</ButtonLink>
+          </CardContent>
+        </Card>
+      )}
+
+      {yaklasanTatil && (
+        <Card className="border-amber-500/40 bg-amber-500/[0.06]">
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <div className="font-medium">Önümüzdeki resmî tatilde kurs açık mı?</div>
+                <p className="text-sm text-muted-foreground">
+                  {yaklasanTatil.name} · {formatLongDate(yaklasanTatil.holiday_date)}
+                  {yaklasanTatil.days_left === 1 ? ' (yarın)' : ` (${yaklasanTatil.days_left} gün sonra)`}.{' '}
+                  {yaklasanTatil.is_open
+                    ? 'Şu an açık olarak işaretli: dersler normal yapılır.'
+                    : 'Şu an kapalı olarak işaretli: o gün ders yapılmaz.'}
+                </p>
+              </div>
+            </div>
+            <ButtonLink href={`/${slug}/takvim/tatiller#resmi-tatiller`} variant="outline" className="shrink-0">
+              Resmî tatil ayarları
+            </ButtonLink>
           </CardContent>
         </Card>
       )}

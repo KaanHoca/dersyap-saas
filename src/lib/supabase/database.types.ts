@@ -5210,6 +5210,16 @@ export type Database = {
         Returns: { role_name: string | null; tenant_name: string }[]
       }
       revoke_staff_invite: { Args: { p_staff_id: string }; Returns: undefined }
+      upcoming_official_holiday: {
+        Args: { p_days?: number; p_tenant_id: string }
+        Returns: {
+          days_left: number
+          holiday_date: string
+          holiday_id: string
+          is_open: boolean
+          name: string
+        }[]
+      }
       save_onboarding: {
         Args: {
           p_answers?: Json
