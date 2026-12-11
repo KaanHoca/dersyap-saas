@@ -15,6 +15,7 @@ import {
 import { formatDate } from '@/lib/format'
 import { hasFeature } from '@/lib/modules/features'
 import { gunleriAyikla, moduleSetting } from '@/lib/modules/settings'
+import { gecerliTatiller, type GecerliTatil } from '@/lib/tatiller'
 import {
   buildWeek,
   formatTime,
@@ -224,8 +225,8 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
           .order('starts_at')
       : Promise.resolve({ data: [] }),
     haftaGorunumu
-      ? supabase.from('holidays').select('name, holiday_date, is_recurring').eq('tenant_id', tid)
-      : Promise.resolve({ data: [] as { name: string; holiday_date: string; is_recurring: boolean }[] }),
+      ? gecerliTatiller(supabase, tid).then((data) => ({ data }))
+      : Promise.resolve({ data: [] as GecerliTatil[] }),
     musaitlikAcik
       ? supabase.from('staff_availability').select('day_of_week, start_time, end_time')
           .eq('tenant_id', tid).eq('staff_id', ogretmen.id)

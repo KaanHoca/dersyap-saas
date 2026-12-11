@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { tatilEkle, tatilSil } from './actions'
+import { resmiTatilAyarla, tatilEkle, tatilSil } from './actions'
 
 export function TatilDialog({ tenantSlug }: { tenantSlug: string }) {
   const router = useRouter()
@@ -85,5 +85,38 @@ export function TatilSil({ tenantSlug, id }: { tenantSlug: string; id: string })
     >
       <Trash2 className="size-4" />
     </Button>
+  )
+}
+
+/** Resmî tatil satırındaki anahtar: açık = kurum o gün kapalı (ders yok). */
+export function ResmiTatilAnahtari({
+  tenantSlug,
+  id,
+  ad,
+  kapali,
+}: {
+  tenantSlug: string
+  id: string
+  ad: string
+  kapali: boolean
+}) {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [deger, setDeger] = useState(kapali)
+  return (
+    <Switch
+      checked={deger}
+      disabled={isPending}
+      aria-label={`${ad}: kurum kapalı`}
+      onCheckedChange={(v) => {
+        setDeger(v)
+        startTransition(async () => {
+          const r = await resmiTatilAyarla(tenantSlug, id, v)
+          if (r.error) { toast.error(r.error); setDeger(!v); return }
+          toast.success(v ? `${ad}: kurum kapalı, ders üretilmez.` : `${ad}: kurum açık, dersler normal üretilir.`)
+          router.refresh()
+        })
+      }}
+    />
   )
 }

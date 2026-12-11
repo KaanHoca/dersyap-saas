@@ -1288,6 +1288,39 @@ export type Database = {
           },
         ]
       }
+      holiday_opt_outs: {
+        Row: {
+          created_at: string
+          holiday_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          holiday_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          holiday_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holiday_opt_outs_holiday_id_fkey"
+            columns: ["holiday_id"]
+            isOneToOne: false
+            referencedRelation: "holidays"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "holiday_opt_outs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       holidays: {
         Row: {
           blocks_sessions: boolean

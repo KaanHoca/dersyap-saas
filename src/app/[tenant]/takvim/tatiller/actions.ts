@@ -60,3 +60,32 @@ export async function tatilSil(tenantSlug: string, id: string): Promise<{ error?
   revalidatePath(`/${tenantSlug}/takvim/tatiller`)
   return { success: true }
 }
+
+/**
+ * Resmî tatilde kurumun durumu: kapali=true öntanımlı (ders yok),
+ * kapali=false kurum o gün çalışır (holiday_opt_outs satırı).
+ */
+export async function resmiTatilAyarla(
+  tenantSlug: string,
+  holidayId: string,
+  kapali: boolean,
+): Promise<{ error?: string; success?: boolean }> {
+  const context = await requireModuleContext(tenantSlug, 'scheduling')
+  if (!hasPermission(context, 'scheduling.session.manage')) return { error: 'Bu işlem için yetkiniz yok.' }
+  if (!z.uuid().safeParse(holidayId).success) return { error: 'Geçersiz tatil.' }
+
+  const supabase = await createClient()
+  const { error } = kapali
+    ? await supabase.from('holiday_opt_outs').delete().eq('tenant_id', context.tenant.id).eq('holiday_id', holidayId)
+    : await supabase.from('holiday_opt_outs').upsert(
+        { tenant_id: context.tenant.id, holiday_id: holidayId },
+        { onConflict: 'tenant_id,holiday_id', ignoreDuplicates: true },
+      )
+  if (error) {
+    if (error.code === '42501') return { error: 'Bu işlem için yetkiniz yok.' }
+    return { error: 'Kaydedilemedi.' }
+  }
+  revalidatePath(`/${tenantSlug}/takvim/tatiller`)
+  revalidatePath(`/${tenantSlug}/cizelge`)
+  return { success: true }
+}
