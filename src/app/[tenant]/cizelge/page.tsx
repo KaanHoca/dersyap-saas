@@ -14,7 +14,7 @@ import {
 } from '@/lib/cizelge'
 import { formatDate } from '@/lib/format'
 import { hasFeature } from '@/lib/modules/features'
-import { moduleSetting } from '@/lib/modules/settings'
+import { gunleriAyikla, moduleSetting } from '@/lib/modules/settings'
 import {
   buildWeek,
   formatTime,
@@ -96,7 +96,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
   const bugun = istanbulDateKey(new Date())
 
   const [ogretmenRes, benRes, sayimRes] = await Promise.all([
-    supabase.from('staff').select('id, full_name').eq('tenant_id', tid).eq('staff_type', 'teacher')
+    supabase.from('staff').select('id, full_name, off_days').eq('tenant_id', tid).eq('staff_type', 'teacher')
       .eq('status', 'active').is('deleted_at', null).order('full_name'),
     supabase.from('staff').select('id').eq('tenant_id', tid).eq('membership_id', context.membership.id)
       .is('deleted_at', null).maybeSingle(),
@@ -106,7 +106,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
   const benimId = benRes.data?.id ?? null
   // Program yönetemeyen öğretmen yalnız kendi çizelgesini görür.
   const yalnizKendi = !canManage && !!benimId
-  const tumOgretmenler = (ogretmenRes.data ?? []).map((t) => ({ id: t.id, ad: t.full_name ?? '—' }))
+  const tumOgretmenler = (ogretmenRes.data ?? []).map((t) => ({ id: t.id, ad: t.full_name ?? '—', izin: t.off_days ?? [] }))
   const ogretmenler = yalnizKendi ? tumOgretmenler.filter((t) => t.id === benimId) : tumOgretmenler
   const dersSayisi = new Map<string, number>()
   for (const s of sayimRes.data ?? []) {
@@ -320,16 +320,24 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
     bas = Math.min(bas, saatNo(o.bas, bas))
     bit = Math.max(bit, saatNo(o.bas, bit) + 1)
   }
-  const gunSecimi = CALISMA_GUNLERI[moduleSetting<string>(context, 'scheduling', 'work_days')] ?? CALISMA_GUNLERI.mon_sat!
-  const gunIsolari = [...new Set([...gunSecimi, ...ogeler.map((o) => o.gun)])].sort((a, b) => a - b)
+  // Haftanın 7 günü hep görünür; kurumun kapalı günü ve öğretmenin sabit
+  // izin günü gri kapatılır. Ayarı kaydetmemiş kurumda eski work_days yedektir.
+  const zamanAyari = (context.modules.find((m) => m.code === 'scheduling')?.settings ?? {}) as Record<string, unknown>
+  const acikGunler = new Set(
+    zamanAyari.open_days !== undefined
+      ? gunleriAyikla(moduleSetting<string>(context, 'scheduling', 'open_days'))
+      : (CALISMA_GUNLERI[String(zamanAyari.work_days)] ?? gunleriAyikla('1,2,3,4,5,6')),
+  )
+  const izinGunleri = new Set(ogretmen.izin)
 
   const tatiller = tatilRes.data ?? []
-  const gunler: CizelgeGunu[] = gunIsolari.map((iso) => {
+  const gunler: CizelgeGunu[] = [1, 2, 3, 4, 5, 6, 7].map((iso) => {
     const tarih = haftaGorunumu ? (hafta.days[iso - 1]?.key ?? null) : null
     const tatil = tarih
       ? tatiller.find((t) => t.holiday_date === tarih || (t.is_recurring && t.holiday_date.slice(5) === tarih.slice(5)))?.name ?? null
       : null
-    return { iso, ad: weekdayLabel(iso), tarih, tatil }
+    const kapali = !acikGunler.has(iso) ? 'kurum' : izinGunleri.has(iso) ? 'izin' : null
+    return { iso, ad: weekdayLabel(iso), tarih, tatil, kapali }
   })
 
   const varsayilanBolum = enSik(seriler.map((s) => s.class_groups?.courses?.subject_id))

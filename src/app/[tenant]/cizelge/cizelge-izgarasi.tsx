@@ -14,6 +14,10 @@ import { TasimaDialog } from './tasima-dialog'
 
 type Tasinabilir = CizelgeDersi & { tasi: NonNullable<CizelgeDersi['tasi']> }
 
+/** Kurumun kapalı ya da öğretmenin izinli olduğu gün: gri sütun. */
+const KAPALI_ZEMIN = 'bg-muted-foreground/[0.13]'
+const KAPALI_ETIKET = { kurum: 'Kurum kapalı', izin: 'İzinli' } as const
+
 const MUSAIT_DEGIL = {
   backgroundImage:
     'repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--muted-foreground) 12%, transparent) 6px 7px)',
@@ -95,6 +99,7 @@ export function CizelgeIzgarasi({
                 'border-b border-l px-2 py-2 text-center',
                 g.tarih === bugun && 'bg-primary/[0.06]',
                 g.tatil && 'bg-muted/60',
+                g.kapali && KAPALI_ZEMIN,
               )}
             >
               <div className="font-medium">
@@ -103,6 +108,7 @@ export function CizelgeIzgarasi({
               </div>
               {g.tarih && <div className="text-xs text-muted-foreground tabular-nums">{formatDate(g.tarih)}</div>}
               {g.tatil && <div className="truncate text-xs font-medium text-amber-700 dark:text-amber-400">{g.tatil}</div>}
+              {g.kapali && <div className="truncate text-xs text-muted-foreground">{KAPALI_ETIKET[g.kapali]}</div>}
             </div>
           ))}
 
@@ -116,7 +122,7 @@ export function CizelgeIzgarasi({
                 const icerik = hucreler.get(`${g.iso}-${saat}`) ?? []
                 const musait = musaitMi(g.iso, saat)
                 const gecmis = g.tarih !== null && g.tarih < bugun
-                const eklenebilir = !!ekleme && icerik.length === 0 && !gecmis && !g.tatil
+                const eklenebilir = !!ekleme && icerik.length === 0 && !gecmis && !g.tatil && !g.kapali
                 const hucreKey = `${g.iso}-${saat}`
                 const birakilabilir = !!suruklenen && eklenebilir
                 return (
@@ -140,11 +146,16 @@ export function CizelgeIzgarasi({
                       'group relative h-14 overflow-hidden border-b border-l',
                       g.tarih === bugun && 'bg-primary/[0.03]',
                       g.tatil && 'bg-muted/40',
+                      g.kapali && KAPALI_ZEMIN,
                       birakilabilir && 'outline-1 -outline-offset-2 outline-dashed outline-primary/30',
                       uzerinde === hucreKey && 'bg-primary/[0.12] outline-primary',
                     )}
-                    style={!musait && icerik.length === 0 ? MUSAIT_DEGIL : undefined}
-                    title={!musait && icerik.length === 0 ? 'Öğretmen bu saatte müsait değil' : undefined}
+                    style={!musait && !g.kapali && icerik.length === 0 ? MUSAIT_DEGIL : undefined}
+                    title={
+                      g.kapali
+                        ? KAPALI_ETIKET[g.kapali]
+                        : !musait && icerik.length === 0 ? 'Öğretmen bu saatte müsait değil' : undefined
+                    }
                   >
                     {icerik.length > 0 ? (
                       <div className="flex h-full flex-col divide-y divide-background">

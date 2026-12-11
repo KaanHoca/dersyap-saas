@@ -5,7 +5,10 @@
  */
 import { addDaysToKey, isoWeekdayOfKey } from '@/lib/schedule'
 
-/** Zamanlama ayarı `work_days` → gösterilecek ISO günleri (1 = Pazartesi). */
+/**
+ * Eski zamanlama ayarı `work_days` → açık ISO günleri (1 = Pazartesi).
+ * Yeni ayar `open_days`; bu yalnız onu kaydetmemiş kurumlar için yedek.
+ */
 export const CALISMA_GUNLERI: Record<string, number[]> = {
   mon_fri: [1, 2, 3, 4, 5],
   mon_sat: [1, 2, 3, 4, 5, 6],
@@ -75,4 +78,6 @@ export type CizelgeGunu = {
   /** Hafta görünümünde tarih (YYYY-MM-DD); sabit programda yok. */
   tarih: string | null
   tatil: string | null
+  /** Gri kapatılan gün: kurum kapalı ya da öğretmenin sabit izin günü. */
+  kapali: 'kurum' | 'izin' | null
 }

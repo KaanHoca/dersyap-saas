@@ -18,7 +18,8 @@ import type { FeatureCode } from '@/lib/modules/features'
  * kapalıyken ayar gösterilmez.
  */
 
-export type SettingType = 'boolean' | 'select' | 'number' | 'text'
+/** days: haftanın günleri, "1,2,3" biçiminde (1 = Pazartesi). */
+export type SettingType = 'boolean' | 'select' | 'number' | 'text' | 'days'
 
 export type SettingDef = {
   key: string
@@ -125,13 +126,9 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
     { key: 'day_end', type: 'select', default: '21:00',
       label: 'Son dersin bittiği saat', description: 'Haftalık çizelgenin son satırı bu saatten önce biter.',
       options: ['17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'].map((v) => ({ value: v, label: v })) },
-    { key: 'work_days', type: 'select', default: 'mon_sat',
-      label: 'Ders verilen günler', description: 'Haftalık çizelgede gösterilen günler.',
-      options: [
-        { value: 'mon_fri', label: 'Hafta içi' },
-        { value: 'mon_sat', label: 'Pazartesi – Cumartesi' },
-        { value: 'all', label: 'Her gün' },
-      ] },
+    { key: 'open_days', type: 'days', default: '1,2,3,4,5,6',
+      label: 'Kurumun açık olduğu günler',
+      description: 'Kapalı günler herkes için izinli sayılır; çizelgede gri görünür ve o günlere ders eklenmez.' },
     { key: 'lesson_minutes', type: 'number', default: 45, min: 15, max: 180,
       label: 'Bir dersin süresi (dakika)',
       description: 'Çizelgeden ders eklerken önerilen süre. Dersler saat başında başlar; kalan süre aradır.' },
@@ -170,6 +167,13 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
     { key: 'overdue_reminder_days', type: 'number', default: 3, min: 0, max: 60, feature: 'communication.auto_notifications',
       label: 'Gecikmiş taksit hatırlatma (gün sonra)', description: '0: hatırlatma gönderilmez.' },
   ],
+}
+
+/** "1,3,5" ya da [1,3,5] → sıralı, tekrarsız ISO gün listesi (1 = Pazartesi). */
+export function gunleriAyikla(v: unknown): number[] {
+  const parcalar = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []
+  const sayilar = parcalar.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7)
+  return [...new Set(sayilar)].sort((a, b) => a - b)
 }
 
 /** Bir modülün ayar tanımları (yoksa boş dizi). */
@@ -223,6 +227,9 @@ export function normalizeSettings(code: string, input: Record<string, unknown>):
       if (def.min !== undefined) n = Math.max(def.min, n)
       if (def.max !== undefined) n = Math.min(def.max, n)
       out[def.key] = n
+    } else if (def.type === 'days') {
+      const gunler = gunleriAyikla(raw)
+      out[def.key] = gunler.length ? gunler.join(',') : String(def.default)
     } else if (def.type === 'select') {
       const allowed = (def.options ?? []).map((o) => o.value)
       out[def.key] = allowed.includes(String(raw)) ? String(raw) : String(def.default)

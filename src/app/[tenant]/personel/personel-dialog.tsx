@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { GunSecici } from '@/components/panel/gun-secici'
 import { EMPLOYMENT_TYPES, STAFF_TYPES } from '@/lib/staff'
 
 type Staff = {
@@ -38,6 +39,7 @@ type Staff = {
   national_id: string | null
   hire_date: string | null
   status: string
+  off_days?: number[]
 }
 
 /** Kurumda açık alan grupları; kapalı özelliğin alanı formda yer almaz. */
@@ -67,6 +69,7 @@ export function PersonelDialog({
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [state, setState] = useState<PersonelFormState>({})
+  const [izinGunleri, setIzinGunleri] = useState<number[]>(staff?.off_days ?? [])
 
   const isEdit = Boolean(staff)
   const action = isEdit
@@ -85,7 +88,7 @@ export function PersonelDialog({
     state.fieldErrors?.[n] ? <p className="text-xs text-destructive">{state.fieldErrors[n]}</p> : null
 
   return (
-    <Dialog open={open} onOpenChange={(n) => { setOpen(n); if (n) setState({}) }}>
+    <Dialog open={open} onOpenChange={(n) => { setOpen(n); if (n) { setState({}); setIzinGunleri(staff?.off_days ?? []) } }}>
       <DialogTrigger
         render={trigger === 'icon' ? <Button variant="ghost" size="icon-sm" aria-label="Düzenle" /> : <Button />}
       >
@@ -183,6 +186,15 @@ export function PersonelDialog({
               )}
             </div>
           )}
+
+          <div className="grid gap-2">
+            <Label>Sabit izin günleri</Label>
+            <input type="hidden" name="offDays" value={izinGunleri.join(',')} />
+            <GunSecici value={izinGunleri} onChange={setIzinGunleri} ton="izin" aria-label="Sabit izin günleri" />
+            <p className="text-xs text-muted-foreground">
+              Her hafta çalışmadığı günler; haftalık çizelgede gri kapanır. Kurumun kapalı günleri zaten herkes için izinlidir.
+            </p>
+          </div>
 
           <div className="grid gap-2">
             <Label htmlFor="p-status">Durum</Label>

@@ -8,7 +8,7 @@ import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
 import { hasFeature, ozellikKolonlari } from '@/lib/modules/features'
-import { moduleSetting } from '@/lib/modules/settings'
+import { gunleriAyikla, moduleSetting } from '@/lib/modules/settings'
 import type { TenantContext } from '@/lib/auth/types'
 import { isValidTcKimlik } from '@/lib/validation/tc-kimlik'
 
@@ -34,6 +34,7 @@ const schema = z.object({
   ),
   hireDate: z.preprocess(bosNull, z.iso.date().nullable()),
   status: z.enum(['active', 'on_leave', 'left']),
+  offDays: z.array(z.number().int().min(1).max(7)).max(7),
 })
 
 function parse(fd: FormData) {
@@ -48,6 +49,7 @@ function parse(fd: FormData) {
     nationalId: fd.get('nationalId'),
     hireDate: fd.get('hireDate'),
     status: fd.get('status') ?? 'active',
+    offDays: gunleriAyikla(fd.get('offDays')),
   })
 }
 
@@ -73,6 +75,7 @@ function toRow(context: TenantContext, d: z.infer<typeof schema>) {
     national_id: d.nationalId,
     hire_date: d.hireDate,
     status: d.status,
+    off_days: d.offDays,
   }, {
     'hr.identity': ['national_id'],
     'hr.employment': ['employment_type', 'hire_date'],

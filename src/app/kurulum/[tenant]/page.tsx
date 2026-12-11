@@ -26,7 +26,7 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
     supabase.from('classrooms').select('id, name, capacity').eq('tenant_id', tid).eq('is_active', true).order('name'),
     supabase
       .from('staff')
-      .select('id, first_name, last_name, phone, payroll_rates(amount, rate_type)')
+      .select('id, first_name, last_name, phone, off_days, payroll_rates(amount, rate_type)')
       .eq('tenant_id', tid)
       .eq('staff_type', 'teacher')
       .is('deleted_at', null)
@@ -88,6 +88,7 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
       id: o.id,
       ad: `${o.first_name} ${o.last_name}`,
       telefon: o.phone,
+      izinGunleri: o.off_days ?? [],
       ucret: (o.payroll_rates as { amount: number }[] | null)?.[0]?.amount ?? null,
       ucretTuru: (o.payroll_rates as { rate_type: string }[] | null)?.[0]?.rate_type ?? null,
     })),

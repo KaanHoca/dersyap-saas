@@ -33,7 +33,7 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
   const supabase = await createClient()
   const { data } = await supabase
     .from('staff')
-    .select('id, first_name, last_name, full_name, staff_type, employment_type, title, phone, email, national_id, hire_date, status, membership_id')
+    .select('id, first_name, last_name, full_name, staff_type, employment_type, title, phone, email, national_id, hire_date, status, membership_id, off_days')
     .eq('tenant_id', context.tenant.id)
     .is('deleted_at', null)
     .order('full_name')
@@ -137,6 +137,11 @@ export default async function PersonelPage({ params }: PageProps<'/[tenant]/pers
                     {ozellikler.employment && (
                       <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
                         {employmentTypeLabel(s.employment_type)}
+                      </Badge>
+                    )}
+                    {(s.off_days ?? []).length > 0 && (
+                      <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
+                        İzin: {s.off_days.map((g) => weekdayShort(g)).join(', ')}
                       </Badge>
                     )}
                   </div>

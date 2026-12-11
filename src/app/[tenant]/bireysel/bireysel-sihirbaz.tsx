@@ -33,6 +33,7 @@ const KIND_LABEL: Record<string, string> = {
   classroom: 'Oda dolu',
   student: 'Öğrencinin başka dersi var',
   availability: 'Öğretmen müsait değil',
+  closed: 'Kurum kapalı',
   holiday: 'Tatil (ders üretilmez)',
 }
 const HARD = new Set(['teacher', 'classroom'])

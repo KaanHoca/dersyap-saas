@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { GunSecici } from '@/components/panel/gun-secici'
 import { formatCurrency } from '@/lib/format'
+import { weekdayShort } from '@/lib/schedule'
 import { cogul } from '@/lib/onboarding'
 import { bransEkle, derslikEkle, kayitKaldir, ogretmenEkle, paketEkle, programEkle } from './actions'
 import { AdimAlti, useAdimGecisi, type SihirbazVerisi } from './ortak'
@@ -234,7 +236,7 @@ export function OgretmenlerAdimi(props: AdimProps) {
   const { calistir, isPending } = useEylem()
   const turler = veri.ozellikler.odemeTurleri
   const hakEdis = turler.length > 0
-  const bosForm = { firstName: '', lastName: '', phone: '', rate: '', rateType: (turler[0] ?? 'per_session') as OdemeTuru }
+  const bosForm = { firstName: '', lastName: '', phone: '', rate: '', rateType: (turler[0] ?? 'per_session') as OdemeTuru, offDays: [] as number[] }
   const [f, setF] = useState(bosForm)
   const turItems = Object.fromEntries(turler.map((t) => [t, ODEME_TURLERI[t]?.ad ?? t]))
 
@@ -257,6 +259,7 @@ export function OgretmenlerAdimi(props: AdimProps) {
                 phone: f.phone.trim() || null,
                 rate: hakEdis ? sayi(f.rate) : null,
                 rateType: f.rateType,
+                offDays: f.offDays,
               }),
             () => setF(bosForm),
           )
@@ -293,6 +296,13 @@ export function OgretmenlerAdimi(props: AdimProps) {
             <Input id="o-ucret" type="number" inputMode="decimal" min={0} value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} />
           </div>
         )}
+        <div className="flex flex-col gap-1.5 sm:col-span-2">
+          <Label>Sabit izin günleri <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></Label>
+          <GunSecici value={f.offDays} onChange={(g) => setF({ ...f, offDays: g })} ton="izin" aria-label="Sabit izin günleri" />
+          <p className="text-xs text-muted-foreground">
+            Her hafta çalışmadığı günler; çizelgesinde gri kapanır. Kurumun kapalı günleri zaten herkes için izinlidir.
+          </p>
+        </div>
         <Button type="submit" variant="outline" className="sm:col-span-2 sm:justify-self-end" disabled={isPending || !f.firstName.trim() || !f.lastName.trim()}>
           {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Öğretmen ekle
         </Button>
@@ -304,6 +314,7 @@ export function OgretmenlerAdimi(props: AdimProps) {
           alt:
             [
               o.telefon,
+              o.izinGunleri.length > 0 ? `İzin: ${o.izinGunleri.map((g) => weekdayShort(g)).join(', ')}` : null,
               o.ucret != null
                 ? `${formatCurrency(Number(o.ucret), 'TRY')}${o.ucretTuru && ODEME_TURLERI[o.ucretTuru] ? ` (${ODEME_TURLERI[o.ucretTuru].kisa})` : ''}`
                 : null,

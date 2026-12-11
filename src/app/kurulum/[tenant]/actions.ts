@@ -169,6 +169,7 @@ const ogretmenSchema = z.object({
   phone: z.string().trim().max(20).nullable(),
   rate: z.number().min(0).max(1_000_000).nullable(),
   rateType: z.enum(['per_session', 'monthly']),
+  offDays: z.array(z.number().int().min(1).max(7)).max(7),
 })
 
 /** Ödeme türüne uygun çalışma şekli (Personel ekranında görünür). */
@@ -182,6 +183,7 @@ export async function ogretmenEkle(
     phone: string | null
     rate: number | null
     rateType: 'per_session' | 'monthly'
+    offDays: number[]
   },
 ): Promise<Sonuc> {
   const context = await baglam(slug)
@@ -210,6 +212,7 @@ export async function ogretmenEkle(
       phone: p.data.phone ? normalizePhone(p.data.phone) : null,
       staff_type: 'teacher',
       employment_type: hakEdis ? CALISMA_SEKLI[p.data.rateType] : 'part_time',
+      off_days: [...new Set(p.data.offDays)].sort((a, b) => a - b),
     })
     .select('id')
     .single()

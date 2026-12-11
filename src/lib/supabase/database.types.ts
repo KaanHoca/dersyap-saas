@@ -3450,6 +3450,7 @@ export type Database = {
           membership_id: string | null
           national_id: string | null
           notes: string | null
+          off_days: number[]
           phone: string | null
           photo_url: string | null
           staff_type: string
@@ -3475,6 +3476,7 @@ export type Database = {
           membership_id?: string | null
           national_id?: string | null
           notes?: string | null
+          off_days?: number[]
           phone?: string | null
           photo_url?: string | null
           staff_type?: string
@@ -3500,6 +3502,7 @@ export type Database = {
           membership_id?: string | null
           national_id?: string | null
           notes?: string | null
+          off_days?: number[]
           phone?: string | null
           photo_url?: string | null
           staff_type?: string

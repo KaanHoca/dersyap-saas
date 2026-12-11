@@ -80,7 +80,16 @@ export function cogul(kelime: string): string {
 export function baslangicCevaplari(tenantType: string, kayitli: Cevaplar): Cevaplar {
   const out: Cevaplar = {}
   for (const sayfa of sihirbazFor(tenantType).ihtiyaclar) {
-    for (const soru of sayfa.sorular) out[soru.id] = kayitli[soru.id] ?? soru.varsayilan
+    for (const soru of sayfa.sorular) {
+      const v = kayitli[soru.id]
+      // Soru türü değişmişse (ör. tek → çoklu) ya da seçenek kalkmışsa eski cevap gösterilmez.
+      const gecerli = new Set(soru.secenekler.map((o) => o.value))
+      const uygun =
+        soru.tur === 'tek'
+          ? typeof v === 'string' && gecerli.has(v)
+          : Array.isArray(v) && v.every((x) => gecerli.has(x))
+      out[soru.id] = uygun ? v! : soru.varsayilan
+    }
   }
   return out
 }

@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { getModuleSettingDefs, type SettingDef } from '@/lib/modules/settings'
+import { GunSecici } from '@/components/panel/gun-secici'
+import { getModuleSettingDefs, gunleriAyikla, type SettingDef } from '@/lib/modules/settings'
 import { cn } from '@/lib/utils'
 import { sektorGuncelle } from '../../actions'
 import { TERIMLER, kategoriEtiketi } from '../../katalog'
@@ -337,6 +338,18 @@ function AyarAlani({
           {def.description && <p className="text-[0.7rem] text-muted-foreground">{def.description}</p>}
         </div>
         <Switch checked={Boolean(deger)} onCheckedChange={onChange} aria-label={def.label} />
+      </div>
+    )
+  }
+  if (def.type === 'days') {
+    return (
+      <div className="flex flex-col gap-1">
+        <Label className="text-sm">{def.label}</Label>
+        <GunSecici
+          value={gunleriAyikla(deger)}
+          onChange={(g) => g.length > 0 && onChange(g.join(','))}
+          aria-label={def.label}
+        />
       </div>
     )
   }

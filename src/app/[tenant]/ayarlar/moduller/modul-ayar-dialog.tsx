@@ -14,7 +14,8 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { getModuleSettingDefs } from '@/lib/modules/settings'
+import { GunSecici } from '@/components/panel/gun-secici'
+import { getModuleSettingDefs, gunleriAyikla } from '@/lib/modules/settings'
 import { modulYapilandir } from '../actions'
 
 type Value = boolean | string | number
@@ -201,6 +202,19 @@ export function ModulAyarDialog({
                       <Switch
                         checked={Boolean(values[d.key])}
                         onCheckedChange={(v) => set(d.key, v)}
+                        aria-label={d.label}
+                      />
+                    </div>
+                  )
+                }
+                if (d.type === 'days') {
+                  return (
+                    <div key={d.key} className="flex flex-col gap-1.5">
+                      <Label className="text-sm">{d.label}</Label>
+                      {d.description && <p className="text-xs text-muted-foreground">{d.description}</p>}
+                      <GunSecici
+                        value={gunleriAyikla(values[d.key])}
+                        onChange={(g) => g.length > 0 && set(d.key, g.join(','))}
                         aria-label={d.label}
                       />
                     </div>

@@ -26,7 +26,7 @@ export type SihirbazVerisi = {
   }
   branslar: { id: string; name: string }[]
   derslikler: { id: string; name: string; capacity: number | null }[]
-  ogretmenler: { id: string; ad: string; telefon: string | null; ucret: number | null; ucretTuru: string | null }[]
+  ogretmenler: { id: string; ad: string; telefon: string | null; izinGunleri: number[]; ucret: number | null; ucretTuru: string | null }[]
   paketler: { id: string; name: string; lessonCount: number; sessionMinutes: number | null; price: number | null }[]
   programlar: { id: string; name: string; sessionMinutes: number | null; fee: number | null }[]
   moduller: string[]
