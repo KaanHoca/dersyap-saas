@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Plus, Users } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { saatMetni, saatNo, type CizelgeDersi, type CizelgeGunu } from '@/lib/cizelge'
 import { formatDate } from '@/lib/format'
@@ -225,32 +225,17 @@ function DersKutusu({
   suruklenen: boolean
   onSurukle: (basladi: boolean) => void
 }) {
+  // Kartta yalnız ad ve bölüm; saat, oda, öğrenci sayısı ve not ipucunda.
+  const ipucu = [
+    `${d.bas}–${d.bit}`,
+    d.oda && `${roomTerm}: ${d.oda}`,
+    d.grup && `${d.ogrenciSayisi} öğrenci`,
+    d.not,
+  ].filter(Boolean).join(' · ')
   const ic = (
     <>
-      <div className="flex items-center justify-between gap-1 text-[11px] tabular-nums text-muted-foreground">
-        <span>{d.bas}–{d.bit}</span>
-        {d.grup && (
-          <span className="flex items-center gap-0.5" title={`${d.ogrenciSayisi} öğrenci`}>
-            <Users className="size-3" />{d.ogrenciSayisi}
-          </span>
-        )}
-      </div>
       <div className={cn('truncate font-medium leading-tight', d.durum === 'iptal' && 'line-through')}>{d.baslik}</div>
-      {(d.bolum || d.oda) && (
-        <div className="truncate text-[11px] text-muted-foreground" title={d.oda ? `${roomTerm}: ${d.oda}` : undefined}>
-          {[d.bolum, d.oda].filter(Boolean).join(' · ')}
-        </div>
-      )}
-      {d.not && (
-        <div
-          className={cn(
-            'mt-0.5 truncate text-[11px] font-medium',
-            d.durum === 'iptal' ? 'text-destructive' : d.durum === 'telafi' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
-          )}
-        >
-          {d.not}
-        </div>
-      )}
+      {d.bolum && <div className="truncate text-[11px] text-muted-foreground">{d.bolum}</div>}
     </>
   )
   const sinif = cn(
@@ -265,7 +250,7 @@ function DersKutusu({
   const surukleme = suruklenebilir
     ? {
         draggable: true,
-        title: 'Saatini değiştirmek için boş bir saate sürükleyin',
+        title: `${ipucu}\nSaatini değiştirmek için boş bir saate sürükleyin`,
         onDragStart: (e: React.DragEvent) => {
           e.dataTransfer.effectAllowed = 'move'
           e.dataTransfer.setData('text/plain', d.key)
@@ -275,8 +260,8 @@ function DersKutusu({
       }
     : {}
   return d.href ? (
-    <Link href={d.href} className={sinif} style={stil} {...surukleme}>{ic}</Link>
+    <Link href={d.href} className={sinif} style={stil} title={ipucu} {...surukleme}>{ic}</Link>
   ) : (
-    <div className={sinif} style={stil} {...surukleme}>{ic}</div>
+    <div className={sinif} style={stil} title={ipucu} {...surukleme}>{ic}</div>
   )
 }
