@@ -60,10 +60,11 @@ export function TasimaDialog({
   const [cakismalar, setCakismalar] = useState<SlotCakisma[] | null>(null)
   const [dakika, setDakika] = useState(String(dakikaOf(ders.bas)))
   const [odaId, setOdaId] = useState(t.odaId && secenekler.classrooms.some((r) => r.id === t.odaId) ? t.odaId : ODA_YOK)
-  const [tarih, setTarih] = useState(() => {
-    const enErken = t.baslangic > bugun ? t.baslangic : bugun
-    return ilkTarih(enErken, hedef.gun)
-  })
+  // Değişiklik varsayılan olarak bugünden (ders ileride başlıyorsa o günden)
+  // geçerli: eski saatteki gelecek dersler hemen kalkar, yeni saatte dersler
+  // bu tarihten sonraki ilk uygun günden başlar. (Yeni günün ilk tarihi
+  // seçilirse aradaki eski ders kalıyor ve kopya gibi görünüyordu.)
+  const [tarih, setTarih] = useState(() => (t.baslangic > bugun ? t.baslangic : bugun))
 
   const bas = saatMetni(hedef.saat, Number(dakika))
   const bit = dakikaEkle(bas, sure)
@@ -132,12 +133,15 @@ export function TasimaDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="tasi-tarih">Şu tarihten itibaren</Label>
+              <Label htmlFor="tasi-tarih">Değişiklik tarihi</Label>
               <Input id="tasi-tarih" type="date" value={tarih} min={bugun} onChange={(e) => { setTarih(e.target.value); sifirla() }} />
             </div>
           </div>
           <p className="-mt-2 text-xs text-muted-foreground">
-            Bu tarihten önceki dersler eski saatinde kalır; yapılmış ya da yoklaması alınmış derslere dokunulmaz.
+            {/^\d{4}-\d{2}-\d{2}$/.test(tarih) && (
+              <>Yeni saatte ilk ders: <span className="font-medium text-foreground">{formatDate(ilkTarih(tarih, hedef.gun))}</span>. </>
+            )}
+            Eski saatteki bu tarihten sonraki dersler kalkar; yapılmış ya da yoklaması alınmış derslere dokunulmaz.
           </p>
 
           {secenekler.showClassroom && secenekler.classrooms.length > 0 && (
