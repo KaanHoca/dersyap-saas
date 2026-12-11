@@ -249,6 +249,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
     else if (bireysel && ogrenci) grupHref = `/${slug}/ogrenciler/${ogrenci.id}`
     return {
       baslik,
+      ogrenciId: bireysel ? (ogrenci?.id ?? null) : null,
       bolum: g.courses?.subjects?.name ?? null,
       renk: g.courses?.subjects?.color ?? null,
       grup: !bireysel,
@@ -304,7 +305,11 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
             ? `${formatDate(s.valid_until)} tarihine kadar`
             : null,
         durum: gelecek ? 'gelecek' : 'normal',
-      }
+        tasi:
+          canPlace && !g.grup && g.ogrenciId
+            ? { seriId: s.id, grupId: s.class_groups!.id, ogrenciId: g.ogrenciId, odaId: s.classroom_id, baslangic: s.valid_from }
+            : undefined,
+      } satisfies CizelgeDersi
     })
   }
 
@@ -401,7 +406,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
         {haftaGorunumu
           ? `Bir derse tıklayarak ayrıntısını açabilir; iptal, telafi ve yoklama işlemlerini oradan yapabilirsiniz.`
           : canPlace
-            ? `Boş bir saate tıklayarak öğrenciyi her hafta aynı saatte tekrarlanan derse yerleştirin. Bir derse tıklayınca saatini değiştirebilir ya da kaydı bitirebilirsiniz.`
+            ? `Boş bir saate tıklayarak öğrenciyi her hafta aynı saatte tekrarlanan derse yerleştirin. Saatini kalıcı değiştirmek için dersi tutup boş bir saate sürükleyin; tıklayınca ders sayfası açılır (kaydı bitirme, öğretmen değiştirme).`
             : `Belirli bir haftanın iptal ve telafilerini görmek için “Hafta hafta” görünümüne geçin.`}
       </p>
     </div>

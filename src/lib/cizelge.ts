@@ -58,6 +58,15 @@ export type CizelgeDersi = {
   /** "12 Ara'dan itibaren", "İptal", "Telafi" gibi kısa not. */
   not: string | null
   durum: 'normal' | 'iptal' | 'telafi' | 'yapildi' | 'gelecek'
+  /** Sabit programda sürükleyip kalıcı saat değişikliği için (yalnız bireysel ders). */
+  tasi?: {
+    seriId: string
+    grupId: string
+    ogrenciId: string
+    odaId: string | null
+    /** Kuralın başladığı tarih; değişiklik bundan önce başlayamaz. */
+    baslangic: string
+  }
 }
 
 export type CizelgeGunu = {

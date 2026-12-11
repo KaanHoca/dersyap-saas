@@ -10,6 +10,9 @@ import { formatDate } from '@/lib/format'
 import { weekdayShort } from '@/lib/schedule'
 import { cn } from '@/lib/utils'
 import { DersEkleDialog, type EklemeAyarlari } from './ders-ekle-dialog'
+import { TasimaDialog } from './tasima-dialog'
+
+type Tasinabilir = CizelgeDersi & { tasi: NonNullable<CizelgeDersi['tasi']> }
 
 const MUSAIT_DEGIL = {
   backgroundImage:
@@ -41,6 +44,10 @@ export function CizelgeIzgarasi({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [secim, setSecim] = useState<{ gun: number; saat: number; tarih: string | null } | null>(null)
+  // Sürükle-bırak: kalıcı saat değişikliği (yalnız sabit programda bireysel ders).
+  const [suruklenen, setSuruklenen] = useState<Tasinabilir | null>(null)
+  const [uzerinde, setUzerinde] = useState<string | null>(null)
+  const [tasima, setTasima] = useState<{ ders: Tasinabilir; gun: number; saat: number } | null>(null)
 
   const hucreler = useMemo(() => {
     const m = new Map<string, CizelgeDersi[]>()
@@ -61,6 +68,7 @@ export function CizelgeIzgarasi({
 
   function bitti() {
     setSecim(null)
+    setTasima(null)
     if (searchParams.has('ogrenci')) {
       const p = new URLSearchParams(searchParams)
       p.delete('ogrenci')
@@ -109,20 +117,47 @@ export function CizelgeIzgarasi({
                 const musait = musaitMi(g.iso, saat)
                 const gecmis = g.tarih !== null && g.tarih < bugun
                 const eklenebilir = !!ekleme && icerik.length === 0 && !gecmis && !g.tatil
+                const hucreKey = `${g.iso}-${saat}`
+                const birakilabilir = !!suruklenen && eklenebilir
                 return (
                   <div
                     key={g.iso}
+                    onDragOver={(e) => {
+                      if (!birakilabilir) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'move'
+                      if (uzerinde !== hucreKey) setUzerinde(hucreKey)
+                    }}
+                    onDragLeave={() => { if (uzerinde === hucreKey) setUzerinde(null) }}
+                    onDrop={(e) => {
+                      if (!birakilabilir || !suruklenen) return
+                      e.preventDefault()
+                      setTasima({ ders: suruklenen, gun: g.iso, saat })
+                      setSuruklenen(null)
+                      setUzerinde(null)
+                    }}
                     className={cn(
                       'group relative min-h-16 border-b border-l p-1',
                       g.tarih === bugun && 'bg-primary/[0.03]',
                       g.tatil && 'bg-muted/40',
+                      birakilabilir && 'outline-1 -outline-offset-4 outline-dashed outline-primary/30',
+                      uzerinde === hucreKey && 'bg-primary/[0.12] outline-primary',
                     )}
                     style={!musait && icerik.length === 0 ? MUSAIT_DEGIL : undefined}
                     title={!musait && icerik.length === 0 ? 'Öğretmen bu saatte müsait değil' : undefined}
                   >
                     {icerik.length > 0 ? (
                       <div className="flex flex-col gap-1">
-                        {icerik.map((d) => <DersKutusu key={d.key} d={d} roomTerm={roomTerm} />)}
+                        {icerik.map((d) => (
+                          <DersKutusu
+                            key={d.key}
+                            d={d}
+                            roomTerm={roomTerm}
+                            suruklenebilir={!!ekleme && !!d.tasi}
+                            suruklenen={suruklenen?.key === d.key}
+                            onSurukle={(v) => setSuruklenen(v && d.tasi ? (d as Tasinabilir) : null)}
+                          />
+                        ))}
                       </div>
                     ) : eklenebilir ? (
                       <button
@@ -147,6 +182,20 @@ export function CizelgeIzgarasi({
         </div>
       </div>
 
+      {ekleme && tasima && (
+        <TasimaDialog
+          key={`${tasima.ders.key}-${tasima.gun}-${tasima.saat}`}
+          tenantSlug={tenantSlug}
+          ders={tasima.ders}
+          hedef={{ gun: tasima.gun, saat: tasima.saat }}
+          ogretmenId={ogretmen.id}
+          secenekler={ekleme.secenekler}
+          bugun={bugun}
+          onClose={() => setTasima(null)}
+          onDone={bitti}
+        />
+      )}
+
       {ekleme && secim && (
         <DersEkleDialog
           key={`${secim.gun}-${secim.saat}-${secim.tarih}`}
@@ -163,7 +212,19 @@ export function CizelgeIzgarasi({
   )
 }
 
-function DersKutusu({ d, roomTerm }: { d: CizelgeDersi; roomTerm: string }) {
+function DersKutusu({
+  d,
+  roomTerm,
+  suruklenebilir,
+  suruklenen,
+  onSurukle,
+}: {
+  d: CizelgeDersi
+  roomTerm: string
+  suruklenebilir: boolean
+  suruklenen: boolean
+  onSurukle: (basladi: boolean) => void
+}) {
   const ic = (
     <>
       <div className="flex items-center justify-between gap-1 text-[11px] tabular-nums text-muted-foreground">
@@ -197,11 +258,25 @@ function DersKutusu({ d, roomTerm }: { d: CizelgeDersi; roomTerm: string }) {
     d.href && 'transition-colors hover:bg-muted',
     (d.durum === 'iptal' || d.durum === 'yapildi') && 'opacity-60',
     d.durum === 'gelecek' && 'border-dashed',
+    suruklenebilir && 'cursor-grab active:cursor-grabbing',
+    suruklenen && 'opacity-40',
   )
   const stil = { borderLeftColor: d.renk ?? 'var(--primary)' }
+  const surukleme = suruklenebilir
+    ? {
+        draggable: true,
+        title: 'Saatini değiştirmek için boş bir saate sürükleyin',
+        onDragStart: (e: React.DragEvent) => {
+          e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData('text/plain', d.key)
+          onSurukle(true)
+        },
+        onDragEnd: () => onSurukle(false),
+      }
+    : {}
   return d.href ? (
-    <Link href={d.href} className={sinif} style={stil}>{ic}</Link>
+    <Link href={d.href} className={sinif} style={stil} {...surukleme}>{ic}</Link>
   ) : (
-    <div className={sinif} style={stil}>{ic}</div>
+    <div className={sinif} style={stil} {...surukleme}>{ic}</div>
   )
 }
