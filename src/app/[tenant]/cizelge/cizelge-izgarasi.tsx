@@ -84,7 +84,7 @@ export function CizelgeIzgarasi({
       <div className="overflow-x-auto rounded-lg border">
         <div
           className="grid min-w-[720px] text-sm"
-          style={{ gridTemplateColumns: `3.75rem repeat(${gunler.length}, minmax(7.5rem, 1fr))` }}
+          style={{ gridTemplateColumns: `3.75rem repeat(${gunler.length}, minmax(0, 1fr))` }}
         >
           {/* Başlık satırı */}
           <div className="sticky left-0 z-10 border-b bg-background" />
@@ -109,7 +109,7 @@ export function CizelgeIzgarasi({
           {/* Saat satırları */}
           {saatler.map((saat) => (
             <div key={saat} className="contents">
-              <div className="sticky left-0 z-10 border-b bg-background px-2 py-2 text-right text-xs font-medium tabular-nums text-muted-foreground">
+              <div className="sticky left-0 z-10 h-14 border-b bg-background px-2 py-1.5 text-right text-xs font-medium tabular-nums text-muted-foreground">
                 {saatMetni(saat)}
               </div>
               {gunler.map((g) => {
@@ -137,17 +137,17 @@ export function CizelgeIzgarasi({
                       setUzerinde(null)
                     }}
                     className={cn(
-                      'group relative min-h-16 border-b border-l p-1',
+                      'group relative h-14 overflow-hidden border-b border-l',
                       g.tarih === bugun && 'bg-primary/[0.03]',
                       g.tatil && 'bg-muted/40',
-                      birakilabilir && 'outline-1 -outline-offset-4 outline-dashed outline-primary/30',
+                      birakilabilir && 'outline-1 -outline-offset-2 outline-dashed outline-primary/30',
                       uzerinde === hucreKey && 'bg-primary/[0.12] outline-primary',
                     )}
                     style={!musait && icerik.length === 0 ? MUSAIT_DEGIL : undefined}
                     title={!musait && icerik.length === 0 ? 'Öğretmen bu saatte müsait değil' : undefined}
                   >
                     {icerik.length > 0 ? (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex h-full flex-col divide-y divide-background">
                         {icerik.map((d) => (
                           <DersKutusu
                             key={d.key}
@@ -165,9 +165,9 @@ export function CizelgeIzgarasi({
                         onClick={() => setSecim({ gun: g.iso, saat, tarih: g.tarih })}
                         aria-label={`${g.ad} ${saatMetni(saat)}: ders ekle`}
                         className={cn(
-                          'flex size-full min-h-14 items-center justify-center rounded-md text-xs text-muted-foreground transition',
+                          'flex size-full items-center justify-center text-xs text-muted-foreground transition',
                           yerlestirme
-                            ? 'border border-dashed border-primary/40 hover:bg-primary/[0.08]'
+                            ? 'outline-1 -outline-offset-2 outline-dashed outline-primary/40 hover:bg-primary/[0.08]'
                             : 'opacity-0 hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100',
                         )}
                       >
@@ -239,14 +239,15 @@ function DersKutusu({
     </>
   )
   const sinif = cn(
-    'block rounded-md border-l-[3px] bg-muted/50 px-1.5 py-1 text-xs',
-    d.href && 'transition-colors hover:bg-muted',
+    'flex min-h-0 w-full flex-1 flex-col justify-center overflow-hidden border-l-4 px-2 text-xs',
+    d.href && 'transition-[filter] hover:brightness-95',
     (d.durum === 'iptal' || d.durum === 'yapildi') && 'opacity-60',
     d.durum === 'gelecek' && 'border-dashed',
     suruklenebilir && 'cursor-grab active:cursor-grabbing',
     suruklenen && 'opacity-40',
   )
-  const stil = { borderLeftColor: d.renk ?? 'var(--primary)' }
+  const renk = d.renk ?? 'var(--primary)'
+  const stil = { borderLeftColor: renk, backgroundColor: `color-mix(in oklab, ${renk} 16%, var(--background))` }
   const surukleme = suruklenebilir
     ? {
         draggable: true,
