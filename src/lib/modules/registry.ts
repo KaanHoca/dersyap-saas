@@ -341,10 +341,10 @@ export const MODULE_REGISTRY: ModuleDefinition[] = [
     items: [
       { label: 'Ders Paketleri', path: '/paketler', icon: Package, permissions: ['lesson_packages.package.read'] },
       {
-        label: 'Ders Başı Ücret',
+        label: 'Ders Hesapları',
         path: '/paketler/ders-basi',
         icon: Receipt,
-        permissions: ['lesson_packages.billing.manage'],
+        permissions: ['finance.payment.read'],
         feature: 'lesson_packages.pay_per_lesson',
       },
     ],

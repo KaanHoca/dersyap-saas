@@ -25,15 +25,17 @@ import {
 } from '@/lib/auth/tenant-context'
 import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
-import { formatDate, formatPhone } from '@/lib/format'
+import { formatCurrency, formatDate, formatPhone } from '@/lib/format'
+import type { DersHesabi } from '@/lib/ders-hesabi'
 import { studentStatusMeta } from '@/lib/students'
 import { maskTcKimlik } from '@/lib/validation/tc-kimlik'
 import { cn } from '@/lib/utils'
 import { GUARDIAN_RELATIONSHIPS } from '@/lib/students'
 import { ATTENDANCE_STATUS, type AttendanceStatus } from '@/lib/attendance'
-import { formatSessionTime, weekdayShort } from '@/lib/schedule'
+import { formatSessionTime, istanbulDateKey, weekdayShort } from '@/lib/schedule'
 import { ozelAlanlariGetir, ozelDegerleriOku, ozelDegerMetni } from '../ozel-alanlar'
 import { OgrenciArsivle } from './ogrenci-arsivle'
+import { DersHesabiDialog } from '../../paketler/ders-basi/ders-hesabi-dialog'
 import { DURUM_ETIKETLERI as MESAJ_DURUMLARI, OLAY_ETIKETLERI } from '../../mesajlar/etiketler'
 import { DURUM_ETIKETLERI as ESER_DURUMLARI } from '../../gelisim/ortak'
 
@@ -118,6 +120,12 @@ export default async function OgrenciDetayPage({
   const kiralama = isModuleEnabled(context, 'instrument_rental') && hasPermission(context, 'instrument_rental.instrument.read')
   const dersler = isModuleEnabled(context, 'scheduling') && hasPermission(context, 'scheduling.session.read')
   const mesajlar = isModuleEnabled(context, 'communication') && hasPermission(context, 'communication.message.send')
+  // Ders başı ücret: yapılan, ödenen ve peşin dersler (sözleşmesiz).
+  const dersHesabi =
+    isModuleEnabled(context, 'lesson_packages') &&
+    hasFeature(context, 'lesson_packages.pay_per_lesson') &&
+    isModuleEnabled(context, 'finance') &&
+    hasPermission(context, 'finance.payment.read')
   const simdi = new Date().toISOString()
 
   // Veliler, kayıtlar ve modül kartlarının verisi paralel çekilir.
@@ -173,7 +181,7 @@ export default async function OgrenciDetayPage({
 
   // Modül kartları: her biri kendi modülü/izni açıksa sorgulanır.
   const [
-    ogretmenRes, seriRes, sonrakiRes, paketRes, seviyeRes, eserRes, kiraRes, sonDersRes, mesajRes,
+    ogretmenRes, seriRes, sonrakiRes, paketRes, seviyeRes, eserRes, kiraRes, sonDersRes, mesajRes, hesapRes,
   ] = await Promise.all([
     ogretmenKimlikleri.length > 0
       ? supabase.from('staff').select('id, full_name').eq('tenant_id', context.tenant.id).in('id', ogretmenKimlikleri)
@@ -242,6 +250,9 @@ export default async function OgrenciDetayPage({
           .order('created_at', { ascending: false })
           .limit(10)
       : Promise.resolve({ data: null }),
+    dersHesabi
+      ? supabase.rpc('lesson_accounts', { p_tenant_id: context.tenant.id, p_student_id: ogrenciId })
+      : Promise.resolve({ data: null }),
   ])
 
   const ogretmenAdi = new Map((ogretmenRes.data ?? []).map((t) => [t.id, t.full_name ?? '—']))
@@ -272,6 +283,7 @@ export default async function OgrenciDetayPage({
     attendance: Array<{ status: string; student_id: string }> | null
   }>
   const mesajListesi = mesajRes.data ?? []
+  const hesaplar = (hesapRes.data ?? []) as DersHesabi[]
   const ozelDegerler = ozelDegerleriOku(student.custom_fields)
   const ozelSatirlar = ozelAlanlar
     .map((a) => ({ alan: a, metin: ozelDegerMetni(a, ozelDegerler[a.field_key]) }))
@@ -599,6 +611,61 @@ export default async function OgrenciDetayPage({
                             {formatPhone(g.guardians.phone)}
                           </a>
                         )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {dersHesabi && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Ders ödemeleri</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {hesaplar.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Ders başı ücretli dersi yok.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {hesaplar.map((h) => (
+                      <li key={h.class_group_id} className="flex flex-col gap-1.5 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">{h.group_name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {h.fee !== null ? `ders başı ${formatCurrency(h.fee, context.tenant.currency)}` : 'ücret tanımsız'}
+                          </span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {h.lessons_done} ders yapıldı · {h.lessons_paid} ders ödendi
+                        </div>
+                        {h.unpaid_count > 0 ? (
+                          <div className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                            {h.unpaid_count} ders ödenmedi
+                            {Number(h.unpaid_amount) > 0 ? ` · ${formatCurrency(h.unpaid_amount, context.tenant.currency)}` : ''}
+                          </div>
+                        ) : h.prepaid_count > 0 ? (
+                          <div className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                            {h.prepaid_count} ders peşin ödenmiş
+                          </div>
+                        ) : (
+                          <div className="text-xs text-muted-foreground">Borç yok</div>
+                        )}
+                        <div>
+                          <DersHesabiDialog
+                            tenantSlug={slug}
+                            ogrenciId={ogrenciId}
+                            grupId={h.class_group_id}
+                            baslik={`${student.full_name} · ${h.group_name}`}
+                            currency={context.tenant.currency}
+                            today={istanbulDateKey(new Date())}
+                            canPay={hasPermission(context, 'finance.payment.create')}
+                            canDelete={hasPermission(context, 'finance.payment.delete')}
+                            paymentDetails={hasFeature(context, 'finance.payment_details')}
+                            label={hasPermission(context, 'finance.payment.create') ? 'Ödeme al' : 'Hesabı gör'}
+                          />
+                        </div>
                       </li>
                     ))}
                   </ul>

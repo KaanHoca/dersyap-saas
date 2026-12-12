@@ -56,10 +56,10 @@ export default async function PaketlerPage({ params, searchParams }: PageProps<'
   if (!hasPermission(context, 'lesson_packages.package.read')) notFound()
 
   const canManage = hasPermission(context, 'lesson_packages.package.manage')
-  const canBill = hasPermission(context, 'lesson_packages.billing.manage')
   const showExpiry = hasFeature(context, 'lesson_packages.expiry')
   const canAdjust = canManage && hasFeature(context, 'lesson_packages.manual_adjustment')
-  const payPerLesson = canBill && hasFeature(context, 'lesson_packages.pay_per_lesson')
+  const payPerLesson = isModuleEnabled(context, 'finance') && hasPermission(context, 'finance.payment.read')
+    && hasFeature(context, 'lesson_packages.pay_per_lesson')
   const canContract = isModuleEnabled(context, 'finance') && hasPermission(context, 'finance.contract.manage')
   const canViewContract = isModuleEnabled(context, 'finance') && hasPermission(context, 'finance.contract.read')
   const threshold = moduleSetting<number>(context, 'lesson_packages', 'low_balance_threshold')
@@ -123,7 +123,7 @@ export default async function PaketlerPage({ params, searchParams }: PageProps<'
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {payPerLesson && (
-            <ButtonLink href={`/${slug}/paketler/ders-basi`} variant="outline">Ders başı ücretlendirme</ButtonLink>
+            <ButtonLink href={`/${slug}/paketler/ders-basi`} variant="outline">Ders hesapları</ButtonLink>
           )}
           {canManage && (
             <PaketSatDialog

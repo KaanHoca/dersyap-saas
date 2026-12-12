@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { AlertTriangle, ArrowUpRight, CalendarClock, Receipt, TrendingUp, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, CalendarClock, GraduationCap, Receipt, TrendingUp, Wallet } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { hasPermission, requireModuleContext } from '@/lib/auth/tenant-context'
+import { hasPermission, isModuleEnabled, requireModuleContext } from '@/lib/auth/tenant-context'
 import { hasFeature } from '@/lib/modules/features'
 import { createClient } from '@/lib/supabase/server'
 import { formatCurrency, formatDate } from '@/lib/format'
@@ -17,6 +17,9 @@ type Summary = {
   overdue_amount: number
   overdue_count: number
   month_collected: number
+  lesson_unpaid_amount?: number
+  lesson_unpaid_count?: number
+  lesson_unpaid_students?: number
 }
 
 export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahsilat'>) {
@@ -32,6 +35,7 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
   const todayKey = istanbulDateKey(new Date())
   const overdueTracking = hasFeature(context, 'finance.overdue_tracking')
   const paymentDetails = hasFeature(context, 'finance.payment_details')
+  const dersBasi = isModuleEnabled(context, 'lesson_packages') && hasFeature(context, 'lesson_packages.pay_per_lesson')
 
   const [summaryRes, overdueRes, recentRes] = await Promise.all([
     supabase.rpc('get_finance_summary', { p_tenant_id: context.tenant.id }),
@@ -48,7 +52,7 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
       : Promise.resolve({ data: null }),
     supabase
       .from('payments')
-      .select('id, amount, paid_at, method, contract_id, students(full_name)')
+      .select('id, amount, paid_at, method, contract_id, student_id, lesson_count, students(full_name), class_groups(name)')
       .eq('tenant_id', context.tenant.id)
       .order('paid_at', { ascending: false })
       .limit(15),
@@ -68,18 +72,35 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
   const recent = (recentRes.data ?? []).map((p) => ({
     ...p,
     studentName: (p.students as unknown as { full_name: string } | null)?.full_name ?? '—',
+    groupName: (p.class_groups as unknown as { name: string } | null)?.name ?? null,
+    // Ders ödemesi sözleşmesizdir; öğrencinin sayfasına gider.
+    href: p.contract_id
+      ? `/${slug}/sozlesmeler/${p.contract_id}`
+      : p.student_id ? `/${slug}/ogrenciler/${p.student_id}` : null,
   }))
 
   const collectionRate = summary.total_billed > 0
     ? Math.round((summary.total_collected / summary.total_billed) * 100)
     : 0
 
-  type Tile = { label: string; value: string; icon: typeof Wallet; tone?: string; hint?: string }
+  type Tile = { label: string; value: string; icon: typeof Wallet; tone?: string; hint?: string; href?: string }
   const tiles: Tile[] = [
     { label: 'Bu ay tahsilat', value: formatCurrency(summary.month_collected, currency), icon: TrendingUp, tone: 'text-emerald-600 dark:text-emerald-400' },
     { label: 'Toplam tahsilat', value: formatCurrency(summary.total_collected, currency), icon: Wallet, hint: `%${collectionRate} tahsil edildi` },
     ...(overdueTracking
       ? [{ label: 'Gecikmiş alacak', value: formatCurrency(summary.overdue_amount, currency), icon: AlertTriangle, tone: summary.overdue_amount > 0 ? 'text-rose-600 dark:text-rose-400' : undefined, hint: summary.overdue_count > 0 ? `${summary.overdue_count} taksit` : 'Yok' }]
+      : []),
+    ...(dersBasi
+      ? [{
+          label: 'Ödenmemiş dersler',
+          value: formatCurrency(summary.lesson_unpaid_amount ?? 0, currency),
+          icon: GraduationCap,
+          tone: (summary.lesson_unpaid_count ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : undefined,
+          hint: (summary.lesson_unpaid_count ?? 0) > 0
+            ? `${summary.lesson_unpaid_count} ders · ${summary.lesson_unpaid_students} öğrenci`
+            : 'Yok',
+          href: `/${slug}/paketler/ders-basi`,
+        }]
       : []),
     { label: 'Toplam tahakkuk', value: formatCurrency(summary.total_billed, currency), icon: Receipt },
   ]
@@ -97,9 +118,10 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
       </div>
 
       {/* Özet kartları */}
-      <div className={cn('grid gap-3 sm:grid-cols-2', overdueTracking ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
-        {tiles.map((t) => (
-          <Card key={t.label}>
+      <div className={cn('grid gap-3 sm:grid-cols-2', tiles.length >= 5 ? 'lg:grid-cols-5' : tiles.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+        {tiles.map((t) => {
+          const kart = (
+          <Card key={t.label} className={t.href ? 'h-full transition-colors hover:border-primary/40' : undefined}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{t.label}</CardTitle>
               <t.icon className={cn('size-4 text-muted-foreground', t.tone)} />
@@ -109,7 +131,9 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
               {t.hint && <p className="mt-1 text-xs text-muted-foreground">{t.hint}</p>}
             </CardContent>
           </Card>
-        ))}
+          )
+          return t.href ? <Link key={t.label} href={t.href}>{kart}</Link> : kart
+        })}
       </div>
 
       <div className={cn('grid gap-5', overdueTracking && 'lg:grid-cols-2')}>
@@ -166,11 +190,14 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
                   {recent.map((p) => (
                     <li key={p.id} className="flex items-center gap-3 p-2">
                       <div className="min-w-0 flex-1">
-                        <Link href={`/${slug}/sozlesmeler/${p.contract_id}`} className="truncate text-sm font-medium hover:text-primary-accent">
-                          {p.studentName}
-                        </Link>
+                        {p.href ? (
+                          <Link href={p.href} className="truncate text-sm font-medium hover:text-primary-accent">
+                            {p.studentName}
+                          </Link>
+                        ) : <span className="truncate text-sm font-medium">{p.studentName}</span>}
                         <div className="text-xs text-muted-foreground">
                           {formatDate(p.paid_at)}
+                          {p.lesson_count ? ` · ${p.groupName ? `${p.groupName}, ` : ''}${p.lesson_count} ders` : ''}
                           {paymentDetails && ` · ${paymentMethodLabel(p.method)}`}
                         </div>
                       </div>

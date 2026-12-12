@@ -1733,33 +1733,46 @@ export type Database = {
       }
       lesson_charges: {
         Row: {
-          amount: number
-          contract_id: string
+          amount: number | null
+          class_group_id: string
+          contract_id: string | null
           created_at: string
           id: string
+          reason: string
           session_id: string
           student_id: string
           tenant_id: string
         }
         Insert: {
-          amount: number
-          contract_id: string
+          amount?: number | null
+          class_group_id: string
+          contract_id?: string | null
           created_at?: string
           id?: string
+          reason: string
           session_id: string
           student_id: string
           tenant_id: string
         }
         Update: {
-          amount?: number
-          contract_id?: string
+          amount?: number | null
+          class_group_id?: string
+          contract_id?: string | null
           created_at?: string
           id?: string
+          reason?: string
           session_id?: string
           student_id?: string
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "lesson_charges_class_group_id_same_tenant_fk"
+            columns: ["class_group_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "class_groups"
+            referencedColumns: ["id", "tenant_id"]
+          },
           {
             foreignKeyName: "lesson_charges_contract_id_fkey"
             columns: ["contract_id", "tenant_id"]
@@ -2821,11 +2834,13 @@ export type Database = {
       payments: {
         Row: {
           amount: number
-          contract_id: string
+          class_group_id: string | null
+          contract_id: string | null
           created_at: string
           created_by: string | null
           id: string
           installment_id: string | null
+          lesson_count: number | null
           method: string
           notes: string | null
           paid_at: string
@@ -2835,11 +2850,13 @@ export type Database = {
         }
         Insert: {
           amount: number
-          contract_id: string
+          class_group_id?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           installment_id?: string | null
+          lesson_count?: number | null
           method?: string
           notes?: string | null
           paid_at?: string
@@ -2849,11 +2866,13 @@ export type Database = {
         }
         Update: {
           amount?: number
-          contract_id?: string
+          class_group_id?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           installment_id?: string | null
+          lesson_count?: number | null
           method?: string
           notes?: string | null
           paid_at?: string
@@ -2862,6 +2881,13 @@ export type Database = {
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_class_group_id_same_tenant_fk"
+            columns: ["class_group_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "class_groups"
+            referencedColumns: ["id", "tenant_id"]
+          },
           {
             foreignKeyName: "payments_contract_id_fkey"
             columns: ["contract_id", "tenant_id"]
@@ -4593,22 +4619,6 @@ export type Database = {
         Returns: undefined
       }
       am_i_platform_admin: { Args: never; Returns: boolean }
-      bill_lessons: {
-        Args: {
-          p_due_date: string
-          p_from: string
-          p_student_ids?: string[]
-          p_tenant_id: string
-          p_to: string
-        }
-        Returns: {
-          amount: number
-          contract_id: string
-          lesson_count: number
-          student_id: string
-          student_name: string
-        }[]
-      }
       cancel_session: {
         Args: { p_party: string; p_reason?: string; p_session_id: string }
         Returns: {
@@ -4909,6 +4919,30 @@ export type Database = {
         Returns: boolean
       }
       normalize_search_text: { Args: { input: string }; Returns: string }
+      lesson_account_detail: {
+        Args: { p_class_group_id: string; p_student_id: string }
+        Returns: Json
+      }
+      lesson_accounts: {
+        Args: { p_student_id?: string; p_tenant_id: string }
+        Returns: {
+          class_group_id: string
+          fee: number
+          group_name: string
+          group_type: string
+          last_lesson_at: string
+          last_paid_at: string
+          lessons_done: number
+          lessons_paid: number
+          paid_total: number
+          prepaid_count: number
+          student_id: string
+          student_name: string
+          unpaid_amount: number
+          unpaid_count: number
+          unpriced_count: number
+        }[]
+      }
       package_balances: {
         Args: {
           p_class_group_id?: string
@@ -5027,14 +5061,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      preview_lesson_billing: {
-        Args: { p_from: string; p_tenant_id: string; p_to: string }
-        Returns: {
-          amount: number
-          lesson_count: number
-          student_id: string
-          student_name: string
-        }[]
+      pay_lessons: {
+        Args: {
+          p_amount?: number
+          p_class_group_id: string
+          p_lesson_count: number
+          p_method?: string
+          p_notes?: string
+          p_paid_at?: string
+          p_reference?: string
+          p_student_id: string
+        }
+        Returns: string
       }
       reconcile_tenant_modules: {
         Args: { p_tenant_id: string }

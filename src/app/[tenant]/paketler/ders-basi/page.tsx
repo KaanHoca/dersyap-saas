@@ -1,101 +1,197 @@
 import Link from 'next/link'
-import { ArrowLeft, Receipt } from 'lucide-react'
+import { notFound } from 'next/navigation'
+import { AlertCircle, ArrowLeft, Search } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
 import { hasPermission, isModuleEnabled, requireFeature, requireTenantContext } from '@/lib/auth/tenant-context'
-import { addDaysToKey, istanbulDateKey } from '@/lib/schedule'
+import type { DersHesabi } from '@/lib/ders-hesabi'
+import { formatCurrency, formatDate } from '@/lib/format'
+import { hasFeature } from '@/lib/modules/features'
+import { istanbulDateKey } from '@/lib/schedule'
 import { createClient } from '@/lib/supabase/server'
-import { FaturalaForm } from './faturala-formu'
-import { notFound } from 'next/navigation'
+import { cn } from '@/lib/utils'
+import { DersHesabiDialog } from './ders-hesabi-dialog'
 
-const TARIH = /^\d{4}-\d{2}-\d{2}$/
+const FILTRELER = [
+  { value: 'borclu', label: 'Ödenmemiş dersi olanlar' },
+  { value: 'pesin', label: 'Peşin ödeyenler' },
+  { value: 'tum', label: 'Tümü' },
+] as const
 
-export default async function DersBasiPage({ params, searchParams }: PageProps<'/[tenant]/paketler/ders-basi'>) {
+export default async function DersHesaplariPage({ params, searchParams }: PageProps<'/[tenant]/paketler/ders-basi'>) {
   const { tenant: slug } = await params
   const sp = await searchParams
   const context = await requireTenantContext(slug)
   requireFeature(context, 'lesson_packages.pay_per_lesson')
-  if (!hasPermission(context, 'lesson_packages.billing.manage')) notFound()
+  if (!isModuleEnabled(context, 'finance') || !hasPermission(context, 'finance.payment.read')) notFound()
 
-  const canContract = isModuleEnabled(context, 'finance') && hasPermission(context, 'finance.contract.manage')
-
-  // Varsayılan dönem: geçen ayın ilk ve son günü.
+  const canPay = hasPermission(context, 'finance.payment.create')
+  const canDelete = hasPermission(context, 'finance.payment.delete')
+  const paymentDetails = hasFeature(context, 'finance.payment_details')
+  const currency = context.tenant.currency
   const today = istanbulDateKey(new Date())
-  const buAyBasi = `${today.slice(0, 8)}01`
-  const gecenAySonu = addDaysToKey(buAyBasi, -1)
-  const gecenAyBasi = `${gecenAySonu.slice(0, 8)}01`
 
-  const basParam = typeof sp.bas === 'string' && TARIH.test(sp.bas) ? sp.bas : gecenAyBasi
-  const bitParam = typeof sp.bit === 'string' && TARIH.test(sp.bit) ? sp.bit : gecenAySonu
+  const filtre = FILTRELER.find((f) => f.value === sp.durum)?.value ?? 'borclu'
+  const q = (typeof sp.q === 'string' ? sp.q : '').trim()
 
   const supabase = await createClient()
-  let satirlar: { student_id: string; student_name: string; lesson_count: number; amount: number }[] = []
-  let hata = ''
-  if (basParam > bitParam) {
-    hata = 'Başlangıç tarihi bitişten sonra olamaz.'
-  } else {
-    const { data, error } = await supabase.rpc('preview_lesson_billing', {
-      p_tenant_id: context.tenant.id,
-      p_from: basParam,
-      p_to: bitParam,
-    })
-    if (error) {
-      hata = error.code === 'P0001' || error.code === '22023' ? error.message
-        : error.code === '42501' ? 'Bu işlem için yetkiniz yok.' : 'Önizleme alınamadı.'
-    } else satirlar = data ?? []
+  const { data, error } = await supabase.rpc('lesson_accounts', { p_tenant_id: context.tenant.id })
+  const tumu = (data ?? []) as DersHesabi[]
+
+  const toplamBorc = tumu.reduce((t, h) => t + Number(h.unpaid_amount), 0)
+  const borcluOgrenci = new Set(tumu.filter((h) => h.unpaid_count > 0).map((h) => h.student_id)).size
+  const toplamPesin = tumu.reduce((t, h) => t + h.prepaid_count, 0)
+  const ucretsiz = tumu.filter((h) => h.fee === null)
+
+  const qLower = q.toLocaleLowerCase('tr-TR')
+  const satirlar = tumu.filter((h) =>
+    (filtre === 'tum' || (filtre === 'borclu' ? h.unpaid_count > 0 : h.prepaid_count > 0))
+    && (!qLower || h.student_name.toLocaleLowerCase('tr-TR').includes(qLower)
+      || h.group_name.toLocaleLowerCase('tr-TR').includes(qLower)))
+
+  const href = (d: string) => {
+    const p = new URLSearchParams()
+    if (d !== 'borclu') p.set('durum', d)
+    if (q) p.set('q', q)
+    const s = p.toString()
+    return `/${slug}/paketler/ders-basi${s ? `?${s}` : ''}`
   }
+
+  const ozet = [
+    { label: 'Ödenmemiş ders tutarı', value: formatCurrency(toplamBorc, currency), tone: toplamBorc > 0 ? 'text-rose-600 dark:text-rose-400' : undefined },
+    { label: 'Ödenmemiş dersi olan öğrenci', value: String(borcluOgrenci) },
+    { label: 'Peşin ödenmiş ders', value: String(toplamPesin), tone: toplamPesin > 0 ? 'text-emerald-600 dark:text-emerald-400' : undefined },
+  ]
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Ders başı ücretlendirme</h1>
-          <p className="text-sm text-muted-foreground">Dönemde yapılan dersleri ücret sözleşmesine dönüştürün.</p>
+          <h1 className="text-2xl font-semibold">Ders hesapları</h1>
+          <p className="text-sm text-muted-foreground">
+            Dersler yapıldıkça hesaba yazılır; veli istediği kadar dersi, dilerse önden öder.
+          </p>
         </div>
         <Link href={`/${slug}/paketler`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" />Ders paketleri
         </Link>
       </div>
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Dönem</CardTitle></CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <form method="get" className="flex flex-wrap items-end gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="bas">Başlangıç</Label>
-              <Input id="bas" name="bas" type="date" defaultValue={basParam} required />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="bit">Bitiş</Label>
-              <Input id="bit" name="bit" type="date" defaultValue={bitParam} required />
-            </div>
-            <Button type="submit" variant="outline"><Receipt className="size-4" />Önizle</Button>
-          </form>
-          <p className="text-xs text-muted-foreground">
-            Yalnızca ders ücreti tanımlı (bireysel derste &quot;ders başı ücret&quot;) derslerden, paketten düşülmemiş ve
-            daha önce faturalanmamış olanlar sayılır. Gelmedi ve geç iptal kuralları Ayarlar &gt; Modüller &gt;
-            Ders Paketleri bölümünden değiştirilir.
-          </p>
-        </CardContent>
-      </Card>
+      {error && (
+        <Alert variant="destructive"><AlertCircle /><AlertDescription>Ders hesapları alınamadı.</AlertDescription></Alert>
+      )}
 
-      {hata ? (
-        <Alert variant="destructive"><AlertDescription>{hata}</AlertDescription></Alert>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {ozet.map((o) => (
+          <Card key={o.label}>
+            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{o.label}</CardTitle></CardHeader>
+            <CardContent><div className={cn('text-xl font-semibold tabular-nums', o.tone)}>{o.value}</div></CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {ucretsiz.length > 0 && (
+        <Alert>
+          <AlertCircle />
+          <AlertDescription>
+            {ucretsiz.length} derste ders ücreti tanımlı değil ({ucretsiz.slice(0, 3).map((h) => h.group_name).join(', ')}
+            {ucretsiz.length > 3 ? '…' : ''}). Bu derslerin tutarı hesaplanamaz; bireysel ders sayfasından &quot;ders başı ücret&quot; girin.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {FILTRELER.map((f) => (
+            <Link
+              key={f.value}
+              href={href(f.value)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-sm transition-colors hover:border-primary/50',
+                filtre === f.value && 'border-primary bg-primary/10 text-primary-accent',
+              )}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </div>
+        <form method="get" className="flex items-center gap-2">
+          {filtre !== 'borclu' && <input type="hidden" name="durum" value={filtre} />}
+          <Input name="q" defaultValue={q} placeholder="Öğrenci ya da ders ara" className="w-56" />
+          <Button type="submit" variant="outline" size="icon" aria-label="Ara"><Search className="size-4" /></Button>
+        </form>
+      </div>
+
+      {satirlar.length === 0 ? (
+        <div className="rounded-xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+          {tumu.length === 0
+            ? 'Henüz ders başı ücretli öğrenci yok. Bireysel derse yerleştirilen öğrenciler burada görünür.'
+            : filtre === 'borclu' ? 'Ödenmemiş dersi olan öğrenci yok.' : 'Bu süzgece uyan kayıt yok.'}
+        </div>
       ) : (
-        <FaturalaForm
-          key={`${basParam}_${bitParam}`}
-          tenantSlug={slug}
-          bas={basParam}
-          bit={bitParam}
-          satirlar={satirlar}
-          defaultDue={today}
-          currency={context.tenant.currency}
-          canContract={canContract}
-        />
+        <div className="rounded-xl border shadow-xs">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Öğrenci</TableHead>
+                <TableHead>Ders</TableHead>
+                <TableHead className="text-right">Ders ücreti</TableHead>
+                <TableHead className="text-right">Yapılan</TableHead>
+                <TableHead className="text-right">Ödenmemiş</TableHead>
+                <TableHead className="text-right">Peşin</TableHead>
+                <TableHead>Son ödeme</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {satirlar.map((h) => (
+                <TableRow key={`${h.student_id}_${h.class_group_id}`}>
+                  <TableCell>
+                    <Link href={`/${slug}/ogrenciler/${h.student_id}`} className="font-medium hover:underline">{h.student_name}</Link>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{h.group_name}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {h.fee !== null ? formatCurrency(h.fee, currency) : <span className="text-amber-600 dark:text-amber-400">tanımsız</span>}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{h.lessons_done}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {h.unpaid_count > 0 ? (
+                      <span className="font-medium text-rose-600 dark:text-rose-400">
+                        {h.unpaid_count} ders{Number(h.unpaid_amount) > 0 ? ` · ${formatCurrency(h.unpaid_amount, currency)}` : ''}
+                      </span>
+                    ) : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {h.prepaid_count > 0
+                      ? <span className="text-emerald-600 dark:text-emerald-400">{h.prepaid_count} ders</span>
+                      : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{h.last_paid_at ? formatDate(h.last_paid_at) : '—'}</TableCell>
+                  <TableCell className="text-right">
+                    <DersHesabiDialog
+                      tenantSlug={slug}
+                      ogrenciId={h.student_id}
+                      grupId={h.class_group_id}
+                      baslik={`${h.student_name} · ${h.group_name}`}
+                      currency={currency}
+                      today={today}
+                      canPay={canPay}
+                      canDelete={canDelete}
+                      paymentDetails={paymentDetails}
+                      label={canPay ? 'Ödeme al' : 'Hesap'}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </div>
   )
