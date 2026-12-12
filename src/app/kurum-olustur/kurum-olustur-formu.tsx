@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
-import { AlertCircle, GraduationCap, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { DersYapSimge } from '@/components/marka/dersyap-logo'
 
 import { kurumOlustur, type KurumOlusturState } from './actions'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -47,9 +48,7 @@ export function KurumOlusturFormu({ tenantTypes, uyari }: { tenantTypes: TenantT
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col justify-center gap-6 p-6">
       {uyari}
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex size-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <GraduationCap className="size-6" />
-        </span>
+        <DersYapSimge className="size-11" />
         <h1 className="text-2xl font-semibold">Kurumunuzu kuralım</h1>
         <p className="text-sm text-muted-foreground text-balance">
           Önce kurumunuzu oluşturalım. Ardından birkaç soruyla ekranları

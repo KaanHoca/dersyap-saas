@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Check, GraduationCap } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { DersYapSimge } from '@/components/marka/dersyap-logo'
 
 import type { Adim } from '@/lib/onboarding'
 import { cn } from '@/lib/utils'
@@ -32,9 +33,7 @@ export function Sihirbaz({
       <header className="border-b bg-background">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <GraduationCap className="size-5" />
-            </span>
+            <DersYapSimge className="size-8" />
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">{veri.kurumAdi}</div>
               <div className="text-xs text-muted-foreground">Kurulum · {index + 1}/{adimlar.length}</div>

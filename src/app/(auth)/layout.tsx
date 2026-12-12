@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { GraduationCap } from 'lucide-react'
+import { DersYapLogo } from '@/components/marka/dersyap-logo'
+import { baslikYaziTipi } from '@/components/tanitim/yazi-tipi'
 
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -14,11 +15,9 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
         }}
       />
 
-      <Link href="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm ring-1 ring-primary-border/60">
-          <GraduationCap className="size-5" />
-        </span>
-        DersYap
+      <Link href="/" className={`${baslikYaziTipi.variable} flex items-center gap-2.5 text-lg font-semibold tracking-tight`}>
+        <DersYapLogo className="h-8" />
+        <span className="font-display text-xl">DersYap</span>
       </Link>
 
       {/* Kartı öne çıkar: auth zemininde belirgin yükselme gölgesi. */}

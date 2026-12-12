@@ -18,6 +18,7 @@ import { baslikYaziTipi } from '@/components/tanitim/yazi-tipi'
 import { ButtonLink } from '@/components/ui/button-link'
 import { whatsappBaglantisi } from '@/lib/iletisim'
 import { cn } from '@/lib/utils'
+import { DersYapLogo } from '@/components/marka/dersyap-logo'
 
 export const metadata: Metadata = {
   title: { absolute: 'DersYap: Müzik ve sanat kursları için ders, yoklama ve ödeme takibi' },
@@ -476,15 +477,8 @@ export default function AnaSayfa() {
 
 function Logo({ kucuk }: { kucuk?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2 font-semibold text-foreground" aria-label="DersYap ana sayfa">
-      <span
-        className={cn(
-          'flex items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm ring-1 ring-primary-border',
-          kucuk ? 'size-6' : 'size-8',
-        )}
-      >
-        <GraduationCap className={kucuk ? 'size-3.5' : 'size-4'} />
-      </span>
+    <Link href="/" className="flex items-center gap-2.5 font-semibold text-foreground" aria-label="DersYap ana sayfa">
+      <DersYapLogo className={kucuk ? 'h-5' : 'h-7'} />
       <span className={cn('font-display tracking-tight', kucuk ? 'text-sm' : 'text-lg')}>DersYap</span>
     </Link>
   )

@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { GraduationCap, LayoutDashboard } from 'lucide-react'
+import { LayoutDashboard } from 'lucide-react'
+import { DersYapSimge } from '@/components/marka/dersyap-logo'
 
 import { buildNavigation } from '@/lib/modules/registry'
 import type { TenantContext } from '@/lib/auth/types'
@@ -44,9 +45,7 @@ export function KenarMenu({ context }: Props) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton render={<Link href={`/${tenantSlug}`} />} size="lg">
-              <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm ring-1 ring-primary-border/60">
-                <GraduationCap className="size-4" />
-              </span>
+              <DersYapSimge className="size-8" />
               <span className="grid flex-1 text-left leading-tight">
                 <span className="truncate font-medium">{tenantName}</span>
                 <span className="truncate text-xs text-muted-foreground">
