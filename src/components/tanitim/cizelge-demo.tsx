@@ -163,7 +163,7 @@ export function CizelgeDemo() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-sidebar/60 px-4 py-3 sm:px-5">
         <div>
           <p className="text-sm font-semibold">Haftalık Çizelge</p>
-          <p className="text-xs text-muted-foreground">Modern Sanat Akademisi</p>
+          <p className="text-xs text-muted-foreground">Örnek kurs</p>
         </div>
         <div className="flex rounded-lg border bg-background p-0.5" role="group" aria-label="Öğretmen">
           {OGRETMENLER.map((o) => (
