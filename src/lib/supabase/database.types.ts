@@ -4304,6 +4304,7 @@ export type Database = {
           status: string
           tax_number: string | null
           tax_office: string | null
+          theme: string
           tenant_type: string
           timezone: string
           trial_ends_at: string | null
@@ -4332,6 +4333,7 @@ export type Database = {
           status?: string
           tax_number?: string | null
           tax_office?: string | null
+          theme?: string
           tenant_type: string
           timezone?: string
           trial_ends_at?: string | null
@@ -4360,6 +4362,7 @@ export type Database = {
           status?: string
           tax_number?: string | null
           tax_office?: string | null
+          theme?: string
           tenant_type?: string
           timezone?: string
           trial_ends_at?: string | null

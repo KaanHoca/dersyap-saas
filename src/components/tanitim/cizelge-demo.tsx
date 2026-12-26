@@ -158,7 +158,7 @@ export function CizelgeDemo() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card shadow-2xl ring-1 ring-black/[0.03]">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-xl">
       {/* Üst çubuk: uygulamadaki çizelge başlığı ve öğretmen seçimi */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-sidebar/60 px-4 py-3 sm:px-5">
         <div>

@@ -105,7 +105,7 @@ export function TasimaDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-center gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
+          <div className="flex items-center justify-center gap-3 rounded-lg p-3 text-sm neu-inset-sm">
             <div className="text-center">
               <div className="text-muted-foreground line-through">{weekdayLabel(ders.gun)}</div>
               <div className="tabular-nums text-muted-foreground line-through">{ders.bas}–{ders.bit}</div>

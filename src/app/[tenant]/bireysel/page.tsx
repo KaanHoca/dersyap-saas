@@ -136,14 +136,14 @@ export default async function BireyselPage({ params, searchParams }: PageProps<'
             name="q"
             defaultValue={str(sp.q) ?? ''}
             placeholder="Öğrenci ara…"
-            className="h-8 w-48 rounded-md border bg-background px-2.5 text-sm shadow-xs"
+            className="h-8 w-48 rounded-md border border-input/70 bg-background px-2.5 text-sm neu-inset-sm"
           />
         </form>
       </div>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground shadow-sm ring-1 ring-border">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-center neu-inset-sm">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
             <UserRoundCheck className="size-6" />
           </span>
           <p className="font-medium">Bireysel ders bulunamadı</p>
@@ -154,7 +154,7 @@ export default async function BireyselPage({ params, searchParams }: PageProps<'
           {canCreate && secenekler && <BireyselSihirbaz tenantSlug={slug} secenekler={secenekler} />}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border shadow-xs">
+        <div className="overflow-hidden rounded-lg shadow-xs">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">

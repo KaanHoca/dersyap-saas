@@ -165,7 +165,7 @@ export default async function PaketlerPage({ params, searchParams }: PageProps<'
               Henüz şablon yok. Sık sattığınız paketleri şablon olarak tanımlayın.
             </p>
           ) : (
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-lg shadow-xs">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40">
@@ -242,8 +242,8 @@ export default async function PaketlerPage({ params, searchParams }: PageProps<'
         </div>
 
         {satirlar.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-center neu-inset-sm">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
               <Package className="size-6" />
             </span>
             <p className="font-medium">{tumu.length === 0 ? 'Henüz paket satılmadı' : 'Eşleşen paket yok'}</p>
@@ -254,7 +254,7 @@ export default async function PaketlerPage({ params, searchParams }: PageProps<'
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border shadow-xs">
+          <div className="overflow-hidden rounded-lg shadow-xs">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40">

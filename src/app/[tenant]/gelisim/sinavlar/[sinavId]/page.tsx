@@ -111,8 +111,8 @@ export default async function SinavDetayPage({ params }: PageProps<'/[tenant]/ge
       {canManage && <AdayEkle tenantSlug={slug} sinavId={sinavId} students={available} />}
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-14 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-14 text-center neu-inset-sm">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
             <Users className="size-6 text-muted-foreground" />
           </span>
           <p className="font-medium">Henüz aday yok</p>

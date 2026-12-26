@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { normalizePhone } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
+import { temaKodu } from '@/lib/tema'
 
 export type AyarFormState = {
   error?: string
@@ -176,4 +177,23 @@ export async function modulYapilandir(
 
   revalidatePath('/', 'layout')
   return { success: true }
+}
+
+export async function temaDegistir(tenantSlug: string, tema: string): Promise<{ error?: string }> {
+  const kod = temaKodu(tema)
+  if (kod !== tema) return { error: 'Geçersiz tema.' }
+
+  const context = await requireTenantContext(tenantSlug)
+  if (!hasPermission(context, 'core.tenant.update')) {
+    return { error: 'Bu işlem için yetkiniz yok.' }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.from('tenants').update({ theme: kod }).eq('id', context.tenant.id)
+  if (error) {
+    console.error('Tema kaydedilemedi:', error.message)
+    return { error: 'Tema kaydedilemedi.' }
+  }
+
+  revalidatePath(`/${tenantSlug}`, 'layout')
+  return {}
 }

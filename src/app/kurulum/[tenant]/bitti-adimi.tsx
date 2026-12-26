@@ -57,7 +57,7 @@ export function BittiAdimi({ veri, onceki }: { veri: SihirbazVerisi; onceki: str
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {ozet.map((o) => (
-          <div key={o.etiket} className="rounded-lg border bg-background p-3">
+          <div key={o.etiket} className="rounded-lg bg-background p-3 shadow-xs">
             <div className="text-xl font-semibold tabular-nums">{o.sayi}</div>
             <div className="text-xs text-muted-foreground">{o.etiket}</div>
           </div>
@@ -78,7 +78,7 @@ export function BittiAdimi({ veri, onceki }: { veri: SihirbazVerisi; onceki: str
             type="button"
             disabled={isPending}
             onClick={() => tamamla(s.hedef)}
-            className="flex items-center gap-3 rounded-lg border bg-background p-3 text-left transition-colors hover:border-primary/50 disabled:opacity-60"
+            className="flex items-center gap-3 rounded-lg bg-background p-3 text-left transition-colors hover:border-primary/50 disabled:opacity-60 shadow-xs"
           >
             <s.ikon className="size-5 shrink-0 text-primary-accent" />
             <span className="min-w-0 flex-1">

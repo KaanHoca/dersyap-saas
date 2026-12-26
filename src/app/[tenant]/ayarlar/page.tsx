@@ -4,6 +4,8 @@ import { hasPermission, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
 import { AyarlarNav } from './ayarlar-nav'
 import { KurumFormu } from './kurum-formu'
+import { TemaSecici } from './tema-secici'
+import { temaKodu } from '@/lib/tema'
 
 export default async function AyarlarPage({ params }: PageProps<'/[tenant]/ayarlar'>) {
   const { tenant: slug } = await params
@@ -23,6 +25,9 @@ export default async function AyarlarPage({ params }: PageProps<'/[tenant]/ayarl
     .select('name, legal_name, email, phone, website, tax_office, tax_number, address, city, district')
     .eq('id', context.tenant.id)
     .single()
+  const { data: temaSatiri } = canEditTenant
+    ? await supabase.from('tenants').select('theme').eq('id', context.tenant.id).maybeSingle()
+    : { data: null }
 
   const navItems = [
     { href: `/${slug}/ayarlar`, label: 'Kurum bilgileri' },
@@ -38,10 +43,14 @@ export default async function AyarlarPage({ params }: PageProps<'/[tenant]/ayarl
 
       <AyarlarNav items={navItems} />
 
+      {canEditTenant && (
+        <TemaSecici tenantSlug={slug} secili={temaKodu(temaSatiri?.theme)} />
+      )}
+
       {canEditTenant && tenant ? (
         <KurumFormu tenantSlug={slug} tenant={tenant} />
       ) : (
-        <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg p-6 text-center text-sm text-muted-foreground neu-inset-sm">
           Kurum bilgilerini düzenleme yetkiniz yok.
         </div>
       )}

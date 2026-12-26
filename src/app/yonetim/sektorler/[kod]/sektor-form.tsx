@@ -211,7 +211,7 @@ export function SektorForm({ sektor, modules, features }: { sektor: Sektor; modu
             seçilir. Özellikler için “Katalog” modülün genel varsayılanını kullanır.
           </p>
         </div>
-        <div className="overflow-hidden rounded-lg border bg-background">
+        <div className="overflow-hidden rounded-lg bg-background shadow-xs">
           {modules.map((m, i) => {
             const acik = secili.has(m.code)
             const modOzellikleri = features.filter((f) => f.module === m.code)
@@ -243,7 +243,7 @@ export function SektorForm({ sektor, modules, features }: { sektor: Sektor; modu
                   </label>
 
                   {acik && (modOzellikleri.length > 0 || defs.length > 0) && (
-                    <div className="mt-3 ml-7 grid gap-4 rounded-md border bg-muted/20 p-3 md:grid-cols-2">
+                    <div className="mt-3 ml-7 grid gap-4 rounded-md p-3 md:grid-cols-2 neu-inset-sm">
                       {modOzellikleri.length > 0 && (
                         <div className="flex flex-col gap-2">
                           <div className="text-[0.7rem] font-medium tracking-wide text-muted-foreground">ÖZELLİKLER</div>

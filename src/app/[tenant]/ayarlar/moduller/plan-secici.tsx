@@ -40,7 +40,7 @@ export function PlanSecici({
           <div
             key={p.code}
             className={cn(
-              'flex flex-col gap-3 rounded-xl border p-4 transition-colors',
+              'flex flex-col gap-3 rounded-xl p-4 transition-colors shadow-xs',
               aktif ? 'border-primary/40 bg-primary/5 ring-1 ring-primary/20' : 'bg-card',
             )}
           >

@@ -144,11 +144,11 @@ export function DersHesabiDialog({
           <div className="flex flex-col gap-5">
             {/* Özet */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg border p-2">
+              <div className="rounded-lg p-2 shadow-xs">
                 <div className="text-lg font-semibold tabular-nums">{dokum.lessons.length}</div>
                 <div className="text-xs text-muted-foreground">yapılan ders</div>
               </div>
-              <div className={cn('rounded-lg border p-2', odenmemis.length > 0 && 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30')}>
+              <div className={cn('rounded-lg p-2 shadow-xs', odenmemis.length > 0 && 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30')}>
                 <div className={cn('text-lg font-semibold tabular-nums', odenmemis.length > 0 && 'text-rose-600 dark:text-rose-400')}>
                   {odenmemis.length}
                 </div>
@@ -156,7 +156,7 @@ export function DersHesabiDialog({
                   ödenmemiş{odenmemis.length > 0 && borcTutari > 0 ? ` · ${formatCurrency(borcTutari, currency)}` : ''}
                 </div>
               </div>
-              <div className={cn('rounded-lg border p-2', pesinKalan > 0 && 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30')}>
+              <div className={cn('rounded-lg p-2 shadow-xs', pesinKalan > 0 && 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30')}>
                 <div className={cn('text-lg font-semibold tabular-nums', pesinKalan > 0 && 'text-emerald-600 dark:text-emerald-400')}>
                   {pesinKalan}
                 </div>
@@ -177,7 +177,7 @@ export function DersHesabiDialog({
             {canPay && (
               <form
                 onSubmit={(e) => { e.preventDefault(); onSubmit(new FormData(e.currentTarget)) }}
-                className="flex flex-col gap-4 rounded-lg border p-3"
+                className="flex flex-col gap-4 rounded-lg p-3 shadow-xs"
               >
                 {state.error && <Alert variant="destructive"><AlertCircle /><AlertDescription>{state.error}</AlertDescription></Alert>}
                 <input type="hidden" name="ogrenciId" value={ogrenciId} />
@@ -272,7 +272,7 @@ export function DersHesabiDialog({
                   Henüz yapılan ders yok. Yoklama girildikçe dersler buraya yazılır.
                 </p>
               ) : (
-                <ul className="flex flex-col divide-y rounded-lg border">
+                <ul className="flex flex-col divide-y rounded-lg shadow-xs">
                   {dokum.lessons.slice(0, GOSTERILEN_DERS).map((d) => (
                     <li key={d.session_id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                       <div className="min-w-0">
@@ -306,7 +306,7 @@ export function DersHesabiDialog({
             {dokum.payments.length > 0 && (
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium">Ödemeler</h3>
-                <ul className="flex flex-col divide-y rounded-lg border">
+                <ul className="flex flex-col divide-y rounded-lg shadow-xs">
                   {dokum.payments.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                       <div className="min-w-0">

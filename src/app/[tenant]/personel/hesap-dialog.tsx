@@ -115,7 +115,7 @@ export function HesapDialog({
         ) : (
           <div className="flex flex-col gap-4">
             {bekleyen && (
-              <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+              <p className="rounded-lg p-3 text-sm text-muted-foreground neu-inset-sm">
                 <span className="font-medium text-foreground">{bekleyen.email}</span> adresine yapılmış bir davet
                 {' '}{formatDate(bekleyen.sonGun)} tarihine kadar bekliyor. Yeni bağlantı oluşturursanız eskisi geçersiz olur.
               </p>

@@ -196,7 +196,7 @@ export default function AnaSayfa() {
         </section>
 
         {/* Bir dersin yolculuğu */}
-        <section id="yolculuk" className="scroll-mt-16 border-t bg-sidebar/50">
+        <section id="yolculuk" className="scroll-mt-16 border-t">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-6 md:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
             <div className="lg:sticky lg:top-28 lg:self-start">
               <BolumBasligi>Bir ders, baştan sona</BolumBasligi>
@@ -239,7 +239,7 @@ export default function AnaSayfa() {
               </ul>
             </div>
 
-            <div className="rounded-2xl bg-card p-2 text-card-foreground shadow-2xl">
+            <div className="rounded-2xl bg-card p-2 text-card-foreground shadow-[0_30px_60px_-20px_oklch(0.12_0.03_250/0.7)]">
               <div className="flex items-center justify-between px-3 pt-2 pb-3">
                 <p className="text-sm font-semibold">Ders hesapları</p>
                 <p className="text-xs text-muted-foreground">Aralık</p>
@@ -300,11 +300,10 @@ export default function AnaSayfa() {
               </p>
             </div>
 
-            <div className="mt-12 grid overflow-hidden rounded-2xl border bg-card md:grid-cols-2">
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
               <Ozellik
                 baslik="Ders paketleri"
                 metin="4 ya da 8 derslik paketler tanımlayın; her derste paketten bir hak düşer. Haber vermeden gelmeyen ya da geç iptal eden öğrencide hak düşsün mü, kuralı siz koyarsınız."
-                className="border-b md:border-r"
               >
                 <div className="flex items-center gap-1.5" aria-hidden>
                   {Array.from({ length: 8 }, (_, i) => (
@@ -319,7 +318,6 @@ export default function AnaSayfa() {
               <Ozellik
                 baslik="Gelişim ve repertuvar"
                 metin="Öğrencinin seviye geçmişi, çalıştığı eserler ve girdiği sınavlar: kur geçiş, ABRSM, Trinity, konservatuvar."
-                className="border-b"
               >
                 <ul className="flex flex-col gap-1.5 text-sm">
                   <Satir sol="Clementi, Sonatin Op. 36 No. 1" sag="Tamamlandı" />
@@ -331,7 +329,6 @@ export default function AnaSayfa() {
               <Ozellik
                 baslik="Konser ve etkinlikler"
                 metin="Yıl sonu konseri, resital ya da atölye: kimin sahneye çıkacağı ve hangi sırayla çalacağı tek listede."
-                className="border-b md:border-r md:border-b-0"
               >
                 <ol className="flex flex-col gap-1.5 text-sm">
                   <Satir sol="1. Ada Yalçın" sag="Piyano" />
@@ -355,7 +352,7 @@ export default function AnaSayfa() {
         </section>
 
         {/* Gündelik işler */}
-        <section className="border-t bg-sidebar/50">
+        <section className="border-t">
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 md:py-28">
             <div className="max-w-2xl">
               <BolumBasligi>Kurumun gündelik işleri de burada</BolumBasligi>
@@ -407,7 +404,7 @@ export default function AnaSayfa() {
         </section>
 
         {/* Diğer kurum türleri */}
-        <section className="border-t bg-sidebar/50">
+        <section className="border-t">
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 md:py-24">
             <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
               <div>
@@ -419,7 +416,7 @@ export default function AnaSayfa() {
               </div>
               <ul className="flex flex-wrap content-start gap-2">
                 {KURUM_TURLERI.map((tur) => (
-                  <li key={tur} className="rounded-full border bg-card px-4 py-2 text-sm shadow-2xs">
+                  <li key={tur} className="rounded-full bg-card px-4 py-2 text-sm shadow-xs">
                     {tur}
                   </li>
                 ))}
@@ -513,12 +510,12 @@ function Ozellik({
   children: ReactNode
 }) {
   return (
-    <div className={cn('flex flex-col gap-6 p-6 sm:p-8', className)}>
+    <div className={cn('flex flex-col gap-6 rounded-2xl bg-card p-6 shadow-md sm:p-8', className)}>
       <div>
         <h3 className="font-display text-xl font-semibold tracking-tight">{baslik}</h3>
         <p className="mt-2 leading-relaxed text-muted-foreground">{metin}</p>
       </div>
-      <div className="mt-auto rounded-xl bg-muted/50 p-4">{children}</div>
+      <div className="mt-auto rounded-xl neu-inset-sm p-4">{children}</div>
     </div>
   )
 }
@@ -539,7 +536,7 @@ function WhatsAppButonu({ href, className, children }: { href: string; className
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg border bg-card font-medium shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
+        'inline-flex items-center justify-center gap-2 rounded-lg bg-card font-medium shadow-sm transition-all outline-none hover:text-primary-accent active:neu-inset-sm focus-visible:ring-3 focus-visible:ring-ring/50',
         className,
       )}
     >

@@ -93,7 +93,7 @@ export function KurumOlusturFormu({ tenantTypes, uyari }: { tenantTypes: TenantT
                     type="button"
                     onClick={() => setSelectedType(type.code)}
                     className={cn(
-                      'rounded-lg border p-3 text-left transition-colors',
+                      'rounded-lg p-3 text-left transition-colors shadow-xs',
                       'hover:border-primary/50 hover:bg-accent/40',
                       selectedType === type.code &&
                         'border-primary bg-accent ring-1 ring-primary',

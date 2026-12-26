@@ -129,13 +129,13 @@ export default async function DersHesaplariPage({ params, searchParams }: PagePr
       </div>
 
       {satirlar.length === 0 ? (
-        <div className="rounded-xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl p-8 text-center text-sm text-muted-foreground neu-inset-sm">
           {tumu.length === 0
             ? 'Henüz ders başı ücretli öğrenci yok. Bireysel derse yerleştirilen öğrenciler burada görünür.'
             : filtre === 'borclu' ? 'Ödenmemiş dersi olan öğrenci yok.' : 'Bu süzgece uyan kayıt yok.'}
         </div>
       ) : (
-        <div className="rounded-xl border shadow-xs">
+        <div className="rounded-xl shadow-xs">
           <Table>
             <TableHeader>
               <TableRow>

@@ -82,13 +82,13 @@ export function MusaitlikDialog({
         </DialogHeader>
 
         {rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg py-4 text-center text-sm text-muted-foreground neu-inset-sm">
             Müsaitlik tanımlı değil: her saat müsait.
           </p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {rows.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+              <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm shadow-xs">
                 <span>
                   <span className="font-medium">{weekdayLabel(r.day_of_week)}</span>{' '}
                   <span className="text-muted-foreground">{formatTime(r.start_time)}–{formatTime(r.end_time)}</span>

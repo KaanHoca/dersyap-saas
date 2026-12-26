@@ -101,7 +101,7 @@ export default async function YoklamaPage({ params }: PageProps<'/[tenant]/yokla
           )}
         </div>
         {pending.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 rounded-lg p-4 text-sm text-muted-foreground neu-inset-sm">
             <CheckCircle2 className="size-4 text-emerald-600" />
             Bekleyen yoklama yok. Her şey güncel.
           </div>
@@ -121,7 +121,7 @@ export default async function YoklamaPage({ params }: PageProps<'/[tenant]/yokla
           <h2 className="text-sm font-medium">Bugünkü dersler</h2>
         </div>
         {today.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          <div className="rounded-lg p-4 text-sm text-muted-foreground neu-inset-sm">
             Bugün ders yok.
           </div>
         ) : (

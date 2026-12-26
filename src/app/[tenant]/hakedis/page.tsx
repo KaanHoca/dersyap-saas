@@ -109,15 +109,15 @@ export default async function HakedisPage({ params, searchParams }: PageProps<'/
       </Card>
 
       {staff.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-center neu-inset-sm">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
             <Banknote className="size-6 text-muted-foreground" />
           </span>
           <p className="font-medium">Personel bulunamadı</p>
           <p className="max-w-md text-sm text-muted-foreground">Önce personel ekleyin; ardından ücret oranı tanımlayıp hak ediş hesaplayın.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border shadow-xs">
+        <div className="overflow-hidden rounded-lg shadow-xs">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">

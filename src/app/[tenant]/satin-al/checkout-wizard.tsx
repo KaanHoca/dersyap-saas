@@ -201,7 +201,7 @@ function StepPlan({
   return (
     <div className="flex flex-col gap-6">
       {/* Dönem */}
-      <div className="inline-flex items-center gap-1 self-start rounded-lg border bg-muted/40 p-1">
+      <div className="inline-flex items-center gap-1 self-start rounded-lg p-1 neu-inset-sm">
         {BILLING_CYCLES.map((c) => (
           <button
             key={c.value}
@@ -228,7 +228,7 @@ function StepPlan({
               key={p.code}
               type="button"
               onClick={() => setPlanCode(p.code)}
-              className={cn('flex flex-col gap-2 rounded-xl border p-4 text-left transition-colors',
+              className={cn('flex flex-col gap-2 rounded-xl p-4 text-left transition-colors shadow-xs',
                 active ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20' : 'hover:border-primary/30')}
             >
               <div className="flex items-center justify-between">
@@ -260,7 +260,7 @@ function StepPlan({
             {availableAddons.map((a) => {
               const on = addonCodes.includes(a.code)
               return (
-                <label key={a.code} className={cn('flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors',
+                <label key={a.code} className={cn('flex cursor-pointer items-center gap-3 rounded-lg p-3 transition-colors shadow-xs',
                   on ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/40')}>
                   <Checkbox checked={on} onCheckedChange={(v) => toggleAddon(a.code, v === true)} />
                   <div className="min-w-0 flex-1">
@@ -296,7 +296,7 @@ function StepBilling({ billing, setBilling }: { billing: CheckoutBilling; setBil
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">Fatura bilgileri</h2>
-      <div className="inline-flex items-center gap-1 self-start rounded-lg border bg-muted/40 p-1">
+      <div className="inline-flex items-center gap-1 self-start rounded-lg p-1 neu-inset-sm">
         {[{ v: 'individual', l: 'Bireysel' }, { v: 'corporate', l: 'Kurumsal' }].map((o) => (
           <button key={o.v} type="button" onClick={() => set('type', o.v)}
             className={cn('rounded-md px-3 py-1.5 text-sm transition-colors',
@@ -359,7 +359,7 @@ function StepReview({
   return (
     <div className="flex flex-col gap-5">
       <h2 className="text-lg font-semibold">Sipariş özeti</h2>
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden rounded-lg shadow-xs">
         <table className="w-full text-sm">
           <tbody className="divide-y">
             <tr>
@@ -384,7 +384,7 @@ function StepReview({
         </table>
       </div>
 
-      <div className="rounded-lg border p-4 text-sm">
+      <div className="rounded-lg p-4 text-sm shadow-xs">
         <div className="mb-1 font-medium">Fatura bilgisi</div>
         <div className="text-muted-foreground">
           {billing.name || '—'}{billing.type === 'corporate' && billing.tax_number ? ` · VN: ${billing.tax_number}` : ''}
@@ -418,7 +418,7 @@ function StepPayment({ total, currency }: { total: number; currency: string }) {
       </div>
 
       {/* Görsel kart (devre dışı — sadece akışı gösterir) */}
-      <div className="rounded-xl border bg-muted/20 p-5 opacity-70">
+      <div className="rounded-xl p-5 opacity-70 neu-inset-sm">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-sm font-medium">Kredi / banka kartı</span>
           <CreditCard className="size-5 text-muted-foreground" />
@@ -435,7 +435,7 @@ function StepPayment({ total, currency }: { total: number; currency: string }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border bg-card p-4">
+      <div className="flex items-center justify-between rounded-lg bg-card p-4 shadow-xs">
         <span className="text-sm text-muted-foreground">Tahsil edilecek tutar</span>
         <span className="text-xl font-semibold tabular-nums">{formatCurrency(total, currency)}</span>
       </div>
@@ -451,7 +451,7 @@ function OrderSummary({
   currency: string; subtotal: number; tax: number; total: number
 }) {
   return (
-    <aside className="lg:sticky lg:top-6 h-fit rounded-xl border bg-card p-4">
+    <aside className="lg:sticky lg:top-6 h-fit rounded-xl bg-card p-4 shadow-xs">
       <div className="mb-3 flex items-center gap-2">
         <Sparkles className="size-4 text-primary-accent" />
         <span className="font-medium">Özet</span>

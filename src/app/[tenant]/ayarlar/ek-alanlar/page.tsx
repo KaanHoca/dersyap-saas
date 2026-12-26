@@ -53,7 +53,7 @@ export default async function EkAlanlarPage({ params }: PageProps<'/[tenant]/aya
       <AyarlarNav items={navItems} />
 
       {alanlar.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed p-10 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-lg p-10 text-center neu-inset-sm">
           <ListPlus className="size-8 text-muted-foreground" />
           <p className="text-sm font-medium">Henüz ek alan yok</p>
           <p className="max-w-sm text-sm text-muted-foreground">

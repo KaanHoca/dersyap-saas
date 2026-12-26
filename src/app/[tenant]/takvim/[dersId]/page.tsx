@@ -179,7 +179,7 @@ export default async function DersDetayPage({ params }: PageProps<'/[tenant]/tak
         </div>
       )}
       {ders.is_makeup && originalRes.data && (
-        <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <div className="rounded-lg p-3 text-sm neu-inset-sm">
           Bu ders,{' '}
           <Link href={`/${slug}/takvim/${originalRes.data.id}`} className="font-medium text-primary-accent underline underline-offset-4">
             {formatLongDate(originalRes.data.starts_at)} {formatSessionTime(originalRes.data.starts_at)}

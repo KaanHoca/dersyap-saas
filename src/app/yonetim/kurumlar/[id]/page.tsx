@@ -94,7 +94,7 @@ export default async function KurumDetayPage({ params }: PageProps<'/yonetim/kur
         </p>
       </div>
 
-      <div className="rounded-lg border bg-background p-3 text-xs text-muted-foreground">
+      <div className="rounded-lg bg-background p-3 text-xs text-muted-foreground shadow-xs">
         Buradaki değişiklikler kurum yöneticisinin kendi “Plan ve Modüller” ekranından yapabildikleriyle aynıdır;
         ek olarak, planında olmayan bir modülü <strong>hediye</strong> edebilirsiniz (ücretsiz eklenti, gelire
         sayılmaz).
@@ -102,7 +102,7 @@ export default async function KurumDetayPage({ params }: PageProps<'/yonetim/kur
         {!denemede && !hakliCalisir && ' Kurum askıda/iptal: yalnız çekirdek modüller çalışır.'}
       </div>
 
-      <div className="overflow-hidden rounded-lg border bg-background">
+      <div className="overflow-hidden rounded-lg bg-background shadow-xs">
         {modules.map((m, i) => {
           const acik = active.has(m.code)
           const hakVar = entitled.has(m.code)

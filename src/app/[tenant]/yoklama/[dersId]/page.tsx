@@ -99,7 +99,7 @@ export default async function YoklamaAlPage({ params }: PageProps<'/[tenant]/yok
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg p-8 text-center text-sm text-muted-foreground neu-inset-sm">
           Bu derste kayıtlı öğrenci yok. Önce gruba öğrenci ekleyin.
         </div>
       ) : (

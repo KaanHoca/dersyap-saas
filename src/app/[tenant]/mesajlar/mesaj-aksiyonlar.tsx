@@ -41,7 +41,7 @@ export function MesajEylemleri({ tenantSlug, mesajId, status, phone, body }: {
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border bg-background px-2.5 text-[0.8rem] font-medium hover:bg-muted"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-background px-2.5 text-[0.8rem] font-medium hover:bg-muted shadow-xs"
             >
               <MessageCircle className="size-4" />WhatsApp&apos;ta aç
             </a>

@@ -63,10 +63,10 @@ export default async function DersRaporuPage({ params, searchParams }: PageProps
           <p className="text-sm text-muted-foreground">{formatDate(from)} – {formatDate(to)}</p>
         </div>
         <form className="flex flex-wrap items-end gap-2 text-sm">
-          <Link href={`/${slug}/takvim/rapor?bas=${prevStart}&bit=${addDaysToKey(monthStart, -1)}`} className="rounded-md border px-2.5 py-1.5">Geçen ay</Link>
-          <Link href={`/${slug}/takvim/rapor`} className="rounded-md border px-2.5 py-1.5">Bu ay</Link>
-          <input type="date" name="bas" defaultValue={from} className="h-8 rounded-md border bg-background px-2" />
-          <input type="date" name="bit" defaultValue={to} className="h-8 rounded-md border bg-background px-2" />
+          <Link href={`/${slug}/takvim/rapor?bas=${prevStart}&bit=${addDaysToKey(monthStart, -1)}`} className="rounded-md px-2.5 py-1.5 shadow-xs">Geçen ay</Link>
+          <Link href={`/${slug}/takvim/rapor`} className="rounded-md px-2.5 py-1.5 shadow-xs">Bu ay</Link>
+          <input type="date" name="bas" defaultValue={from} className="h-8 rounded-md border border-input/70 bg-background px-2 neu-inset-sm" />
+          <input type="date" name="bit" defaultValue={to} className="h-8 rounded-md border border-input/70 bg-background px-2 neu-inset-sm" />
           <button className="h-8 rounded-md bg-primary px-3 text-primary-foreground">Göster</button>
         </form>
       </div>

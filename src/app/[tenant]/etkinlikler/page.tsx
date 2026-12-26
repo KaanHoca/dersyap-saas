@@ -128,8 +128,8 @@ export default async function EtkinliklerPage({ params }: PageProps<'/[tenant]/e
       </div>
 
       {bos ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-center neu-inset-sm">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
             <CalendarDays className="size-6 text-muted-foreground" />
           </span>
           <p className="font-medium">Henüz etkinlik yok</p>
@@ -143,7 +143,7 @@ export default async function EtkinliklerPage({ params }: PageProps<'/[tenant]/e
           <section className="flex flex-col gap-3">
             <h2 className="text-base font-semibold">Yaklaşan etkinlikler</h2>
             {yaklasan.length === 0 ? (
-              <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+              <p className="rounded-lg py-8 text-center text-sm text-muted-foreground neu-inset-sm">
                 Yaklaşan etkinlik yok.
               </p>
             ) : (

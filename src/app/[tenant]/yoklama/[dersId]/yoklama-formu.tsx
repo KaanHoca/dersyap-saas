@@ -94,7 +94,7 @@ export function YoklamaFormu({
   return (
     <div className="flex flex-col gap-4">
       {/* Özet + toplu işaretle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg p-3 neu-inset-sm">
         <div className="flex flex-wrap gap-3 text-sm">
           {ATTENDANCE_ORDER.filter((s) => order.includes(s) || (counts[s] ?? 0) > 0).map((s) => (
             <span key={s} className={cn('inline-flex items-center gap-1.5', ATTENDANCE_STATUS[s].className)}>
@@ -109,7 +109,7 @@ export function YoklamaFormu({
       </div>
 
       {/* Öğrenci listesi */}
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <ul className="flex flex-col divide-y rounded-lg shadow-xs">
         {rows.map((r) => (
           <li key={r.studentId} className="flex items-center gap-3 p-2.5">
             <Avatar className="size-9">
@@ -126,7 +126,7 @@ export function YoklamaFormu({
                     type="button"
                     onClick={() => setStatus(r.studentId, s)}
                     className={cn(
-                      'flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-medium transition-colors',
+                      'flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors shadow-xs',
                       active ? meta.activeClassName : 'border-border text-muted-foreground hover:bg-muted',
                     )}
                     aria-label={meta.label}

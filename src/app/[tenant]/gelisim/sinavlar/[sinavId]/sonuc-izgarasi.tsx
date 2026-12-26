@@ -81,7 +81,7 @@ export function SonucIzgarasi({ tenantSlug, sinavId, sections, maxScore, hasLeve
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-lg shadow-xs">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/40 text-xs text-muted-foreground">

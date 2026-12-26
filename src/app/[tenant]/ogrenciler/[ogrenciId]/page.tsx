@@ -416,7 +416,7 @@ export default async function OgrenciDetayPage({
                     {enrollments.map((e) => (
                       <li
                         key={e.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                        className="flex items-center justify-between gap-3 rounded-lg p-3 shadow-xs"
                       >
                         <div className="flex items-center gap-2.5">
                           <span className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary-accent ring-1 ring-primary/10">
@@ -469,7 +469,7 @@ export default async function OgrenciDetayPage({
                         .join(', ')
                       const sonraki = sonrakiDers.get(g.id)
                       return (
-                        <li key={e.id} className="rounded-lg border p-3">
+                        <li key={e.id} className="rounded-lg p-3 shadow-xs">
                           <div className="flex items-center justify-between gap-3">
                             <Link href={`/${slug}/bireysel/${g.id}`} className="text-sm font-medium hover:underline">
                               {g.name}

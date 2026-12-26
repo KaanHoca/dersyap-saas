@@ -160,16 +160,16 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-lg border p-0.5">
+        <div className="flex rounded-lg p-0.5 neu-inset-sm">
           <Link
             href={href({ hafta: null })}
-            className={cn('rounded-md px-2.5 py-1 text-sm', !haftaGorunumu ? 'bg-muted font-medium' : 'text-muted-foreground')}
+            className={cn('rounded-md px-2.5 py-1 text-sm transition-all', !haftaGorunumu ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}
           >
             Sabit program
           </Link>
           <Link
             href={href({ hafta: bugun })}
-            className={cn('rounded-md px-2.5 py-1 text-sm', haftaGorunumu ? 'bg-muted font-medium' : 'text-muted-foreground')}
+            className={cn('rounded-md px-2.5 py-1 text-sm transition-all', haftaGorunumu ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}
           >
             Hafta hafta
           </Link>
@@ -193,7 +193,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
     return (
       <div className="flex flex-col gap-5">
         {ust}
-        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg p-8 text-center text-sm text-muted-foreground neu-inset-sm">
           {yalnizKendi || !canManage
             ? 'Görüntülenecek öğretmen çizelgesi yok.'
             : 'Henüz öğretmen yok. Personel ekranından öğretmen ekleyin; çizelgeleri burada görünür.'}
@@ -365,7 +365,7 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
       )}
 
       {ogretmenler.length > 1 && (
-        <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Öğretmenler">
+        <nav className="-mx-2 flex gap-2.5 overflow-x-auto px-2 pt-1 pb-2" aria-label="Öğretmenler">
           {ogretmenler.map((t) => {
             const secili = t.id === ogretmen.id
             const sayi = dersSayisi.get(t.id) ?? 0
@@ -373,13 +373,23 @@ export default async function CizelgePage({ params, searchParams }: PageProps<'/
               <Link
                 key={t.id}
                 href={href({ ogretmen: t.id })}
+                aria-current={secili ? 'page' : undefined}
                 className={cn(
-                  'flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors',
-                  secili ? 'border-primary/40 bg-primary/[0.08] font-medium' : 'text-muted-foreground hover:bg-muted',
+                  'flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm transition-all',
+                  secili
+                    ? 'font-medium text-primary-accent neu-inset-sm'
+                    : 'bg-card text-muted-foreground shadow-xs hover:text-foreground active:neu-inset-sm',
                 )}
               >
                 {t.ad}
-                <span className={cn('rounded px-1 text-xs tabular-nums', secili ? 'bg-primary/15' : 'bg-muted')}>{sayi}</span>
+                <span
+                  className={cn(
+                    'min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums',
+                    secili ? 'bg-primary/15 text-primary-accent' : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  {sayi}
+                </span>
               </Link>
             )
           })}

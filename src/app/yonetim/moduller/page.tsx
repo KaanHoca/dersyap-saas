@@ -65,7 +65,7 @@ export default async function ModullerPage() {
       {kategoriler.map((kat) => (
         <section key={kat} className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">{kategoriEtiketi(kat)}</h2>
-          <div className="overflow-hidden rounded-lg border bg-background">
+          <div className="overflow-hidden rounded-lg bg-background shadow-xs">
             {modules
               .filter((m) => m.category === kat)
               .map((m) => {

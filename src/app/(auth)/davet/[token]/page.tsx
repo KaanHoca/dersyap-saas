@@ -55,7 +55,7 @@ export default async function DavetPage({ params }: PageProps<'/davet/[token]'>)
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <div className="flex items-start gap-2 rounded-lg p-3 text-sm neu-inset-sm">
           <MailCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span>
             Davet <span className="font-medium">{davet.email}</span> adresine yapıldı; bu adresle giriş yapın ya da hesap

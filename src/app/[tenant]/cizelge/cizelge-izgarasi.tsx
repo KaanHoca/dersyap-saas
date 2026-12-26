@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 
 import { saatMetni, saatNo, type CizelgeDersi, type CizelgeGunu } from '@/lib/cizelge'
 import { formatDate } from '@/lib/format'
@@ -14,14 +14,18 @@ import { TasimaDialog } from './tasima-dialog'
 
 type Tasinabilir = CizelgeDersi & { tasi: NonNullable<CizelgeDersi['tasi']> }
 
-/** Kurumun kapalı ya da öğretmenin izinli olduğu gün: gri sütun. */
-const KAPALI_ZEMIN = 'bg-muted-foreground/[0.13]'
+/** Kurumun kapalı ya da öğretmenin izinli olduğu gün: hafif çizgili, sönük sütun. */
+const KAPALI_ZEMIN = 'bg-muted/60'
 const KAPALI_ETIKET = { kurum: 'Kurum kapalı', izin: 'İzinli' } as const
 
-const MUSAIT_DEGIL = {
+const CIZGILI = {
   backgroundImage:
-    'repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--muted-foreground) 12%, transparent) 6px 7px)',
+    'repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklab, var(--muted-foreground) 9%, transparent) 7px 8px)',
 }
+const MUSAIT_DEGIL = CIZGILI
+
+/** Izgara çizgileri: nömorfik zeminde sönük, yalnız yön verecek kadar. */
+const CIZGI = 'border-border/45'
 
 export function CizelgeIzgarasi({
   tenantSlug,
@@ -85,37 +89,48 @@ export function CizelgeIzgarasi({
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="rounded-2xl bg-card p-2 shadow-md sm:p-3">
+      <div className="overflow-x-auto">
         <div
           className="grid min-w-[720px] text-sm"
           style={{ gridTemplateColumns: `3.75rem repeat(${gunler.length}, minmax(0, 1fr))` }}
         >
           {/* Başlık satırı */}
-          <div className="sticky left-0 z-10 border-b bg-background" />
-          {gunler.map((g) => (
-            <div
-              key={g.iso}
-              className={cn(
-                'border-b border-l px-2 py-2 text-center',
-                g.tarih === bugun && 'bg-primary/[0.06]',
-                g.tatil && 'bg-muted/60',
-                g.kapali && KAPALI_ZEMIN,
-              )}
-            >
-              <div className="font-medium">
-                <span className="hidden lg:inline">{g.ad}</span>
-                <span className="lg:hidden">{weekdayShort(g.iso)}</span>
+          <div className={cn('sticky left-0 z-10 border-b bg-card', CIZGI)} />
+          {gunler.map((g) => {
+            const bugunMu = g.tarih === bugun
+            return (
+              <div
+                key={g.iso}
+                className={cn('border-b px-1 pt-1 pb-2', CIZGI, g.kapali && KAPALI_ZEMIN, g.tatil && 'bg-amber-500/[0.07]')}
+                style={g.kapali ? CIZGILI : undefined}
+              >
+                <div
+                  className={cn(
+                    'mx-auto flex max-w-36 flex-col items-center rounded-xl px-2 py-1.5 text-center',
+                    bugunMu && 'neu-inset-sm',
+                  )}
+                >
+                  <div className={cn('font-medium', bugunMu && 'text-primary-accent', g.kapali && 'text-muted-foreground')}>
+                    <span className="hidden lg:inline">{g.ad}</span>
+                    <span className="lg:hidden">{weekdayShort(g.iso)}</span>
+                  </div>
+                  {g.tarih && (
+                    <div className={cn('text-xs tabular-nums', bugunMu ? 'font-medium text-primary-accent' : 'text-muted-foreground')}>
+                      {bugunMu ? 'Bugün' : formatDate(g.tarih)}
+                    </div>
+                  )}
+                  {g.tatil && <div className="max-w-full truncate text-xs font-medium text-amber-700 dark:text-amber-400">{g.tatil}</div>}
+                  {g.kapali && <div className="max-w-full truncate text-xs text-muted-foreground">{KAPALI_ETIKET[g.kapali]}</div>}
+                </div>
               </div>
-              {g.tarih && <div className="text-xs text-muted-foreground tabular-nums">{formatDate(g.tarih)}</div>}
-              {g.tatil && <div className="truncate text-xs font-medium text-amber-700 dark:text-amber-400">{g.tatil}</div>}
-              {g.kapali && <div className="truncate text-xs text-muted-foreground">{KAPALI_ETIKET[g.kapali]}</div>}
-            </div>
-          ))}
+            )
+          })}
 
           {/* Saat satırları */}
           {saatler.map((saat) => (
             <div key={saat} className="contents">
-              <div className="sticky left-0 z-10 h-14 border-b bg-background px-2 py-1.5 text-right text-xs font-medium tabular-nums text-muted-foreground">
+              <div className={cn('sticky left-0 z-10 h-16 border-b bg-card pt-1 pr-2.5 text-right text-xs font-medium tabular-nums text-muted-foreground', CIZGI)}>
                 {saatMetni(saat)}
               </div>
               {gunler.map((g) => {
@@ -143,22 +158,30 @@ export function CizelgeIzgarasi({
                       setUzerinde(null)
                     }}
                     className={cn(
-                      'group relative h-14 overflow-hidden border-b border-l',
-                      g.tarih === bugun && 'bg-primary/[0.03]',
-                      g.tatil && 'bg-muted/40',
+                      'group relative h-16 border-b border-l p-1',
+                      CIZGI,
+                      g.tarih === bugun && 'bg-primary/[0.025]',
+                      g.tatil && 'bg-amber-500/[0.05]',
                       g.kapali && KAPALI_ZEMIN,
-                      birakilabilir && 'outline-1 -outline-offset-2 outline-dashed outline-primary/30',
-                      uzerinde === hucreKey && 'bg-primary/[0.12] outline-primary',
                     )}
-                    style={!musait && !g.kapali && icerik.length === 0 ? MUSAIT_DEGIL : undefined}
+                    style={g.kapali || (!musait && icerik.length === 0) ? MUSAIT_DEGIL : undefined}
                     title={
                       g.kapali
                         ? KAPALI_ETIKET[g.kapali]
                         : !musait && icerik.length === 0 ? 'Öğretmen bu saatte müsait değil' : undefined
                     }
                   >
+                    {birakilabilir && (
+                      <div
+                        aria-hidden
+                        className={cn(
+                          'pointer-events-none absolute inset-1 rounded-lg outline-1 -outline-offset-1 outline-dashed transition-colors',
+                          uzerinde === hucreKey ? 'bg-primary/[0.08] outline-primary neu-inset-sm' : 'outline-primary/35',
+                        )}
+                      />
+                    )}
                     {icerik.length > 0 ? (
-                      <div className="flex h-full flex-col divide-y divide-background">
+                      <div className="flex h-full flex-col gap-1">
                         {icerik.map((d) => (
                           <DersKutusu
                             key={d.key}
@@ -176,10 +199,10 @@ export function CizelgeIzgarasi({
                         onClick={() => setSecim({ gun: g.iso, saat, tarih: g.tarih })}
                         aria-label={`${g.ad} ${saatMetni(saat)}: ders ekle`}
                         className={cn(
-                          'flex size-full items-center justify-center text-xs text-muted-foreground transition',
+                          'flex size-full items-center justify-center rounded-lg text-xs text-muted-foreground transition outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                           yerlestirme
-                            ? 'outline-1 -outline-offset-2 outline-dashed outline-primary/40 hover:bg-primary/[0.08]'
-                            : 'opacity-0 hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100',
+                            ? 'outline-1 -outline-offset-1 outline-dashed outline-primary/40 hover:bg-primary/[0.06] hover:text-primary-accent hover:neu-inset-sm'
+                            : 'opacity-0 neu-inset-sm hover:text-primary-accent focus-visible:opacity-100 group-hover:opacity-100',
                         )}
                       >
                         <Plus className="mr-1 size-3.5" />Ekle
@@ -191,6 +214,7 @@ export function CizelgeIzgarasi({
             </div>
           ))}
         </div>
+      </div>
       </div>
 
       {ekleme && tasima && (
@@ -243,22 +267,57 @@ function DersKutusu({
     d.grup && `${d.ogrenciSayisi} öğrenci`,
     d.not,
   ].filter(Boolean).join(' · ')
+  const etiket = d.durum === 'iptal' || d.durum === 'telafi' ? d.not : null
   const ic = (
     <>
-      <div className={cn('truncate font-medium leading-tight', d.durum === 'iptal' && 'line-through')}>{d.baslik}</div>
-      {d.bolum && <div className="truncate text-[11px] text-muted-foreground">{d.bolum}</div>}
+      {/* Branş rengi: solda yuvarlak çubuk */}
+      <span aria-hidden className="absolute inset-y-1.5 left-1 w-[3px] rounded-full bg-(--renk)" />
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span
+          className={cn(
+            'truncate font-medium leading-tight',
+            d.durum === 'iptal' && 'text-muted-foreground line-through decoration-muted-foreground/60',
+            d.durum === 'yapildi' && 'text-foreground/80',
+          )}
+        >
+          {d.baslik}
+        </span>
+        {d.durum === 'yapildi' && (
+          <Check aria-label="Yapıldı" className="ml-auto size-3.5 shrink-0 text-emerald-600" strokeWidth={2.5} />
+        )}
+        {etiket && (
+          <span
+            className={cn(
+              'ml-auto shrink-0 rounded-full px-1.5 py-px text-[10px] font-medium leading-tight',
+              d.durum === 'iptal' ? 'bg-destructive/10 text-destructive' : 'bg-primary/15 text-primary-accent',
+            )}
+          >
+            {etiket}
+          </span>
+        )}
+      </div>
+      {d.bolum && <div className="truncate text-[11px] leading-tight text-muted-foreground">{d.bolum}</div>}
     </>
   )
   const sinif = cn(
-    'flex min-h-0 w-full flex-1 flex-col justify-center overflow-hidden border-l-4 px-2 text-xs',
-    d.href && 'transition-[filter] hover:brightness-95',
-    (d.durum === 'iptal' || d.durum === 'yapildi') && 'opacity-60',
-    d.durum === 'gelecek' && 'border-dashed',
+    'relative flex min-h-0 w-full flex-1 flex-col justify-center gap-0.5 overflow-hidden rounded-lg py-1 pr-2 pl-3 text-xs outline-none',
+    'transition-[box-shadow,opacity,translate] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50',
+    d.durum === 'iptal'
+      ? 'outline-1 -outline-offset-1 outline-dashed outline-muted-foreground/40'
+      : d.durum === 'yapildi'
+        ? 'shadow-2xs'
+        : 'shadow-xs',
+    d.href && d.durum !== 'iptal' && 'hover:-translate-y-px hover:shadow-sm active:translate-y-0 active:neu-inset-sm',
+    d.durum === 'gelecek' && 'outline-1 -outline-offset-1 outline-dashed outline-(--renk)',
     suruklenebilir && 'cursor-grab active:cursor-grabbing',
-    suruklenen && 'opacity-40',
+    suruklenen && 'opacity-40 shadow-none',
   )
   const renk = d.renk ?? 'var(--primary)'
-  const stil = { borderLeftColor: renk, backgroundColor: `color-mix(in oklab, ${renk} 16%, var(--background))` }
+  const stil = {
+    '--renk': renk,
+    backgroundColor:
+      d.durum === 'iptal' ? 'transparent' : `color-mix(in oklab, ${renk} ${d.durum === 'yapildi' ? 7 : 14}%, var(--card))`,
+  } as React.CSSProperties
   const surukleme = suruklenebilir
     ? {
         draggable: true,

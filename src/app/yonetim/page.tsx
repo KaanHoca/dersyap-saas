@@ -74,7 +74,7 @@ export default async function YonetimPage() {
         <Metrik icon={Sparkles} label="Plan sayısı" value={String(plans.length)} />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border bg-background">
+      <div className="overflow-x-auto rounded-lg bg-background shadow-xs">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">

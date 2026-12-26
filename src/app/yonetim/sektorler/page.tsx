@@ -37,7 +37,7 @@ export default async function SektorlerPage() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-lg border bg-background">
+      <div className="overflow-hidden rounded-lg bg-background shadow-xs">
         {(typesRes.data ?? []).map((t) => {
           const ekModuller = t.default_modules.filter((c) => !core.has(c))
           const terimSayisi = Object.keys((t.terminology ?? {}) as Record<string, unknown>).length

@@ -62,7 +62,7 @@ export function ListeIskeleti({ rows = 6, filter = true }: { rows?: number; filt
           ))}
         </div>
       )}
-      <div className="overflow-hidden rounded-lg border shadow-xs">
+      <div className="overflow-hidden rounded-lg shadow-xs">
         <div className="flex items-center gap-4 border-b bg-muted/40 px-4 py-2.5">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="ml-auto h-3 w-16" />

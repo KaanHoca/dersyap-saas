@@ -125,7 +125,7 @@ export function SozlesmeDialog({
           {/* Öğrenci seçimi */}
           <input type="hidden" name="studentId" value={student?.id ?? ''} />
           {student ? (
-            <div className="flex items-center justify-between rounded-lg border p-2.5">
+            <div className="flex items-center justify-between rounded-lg p-2.5 shadow-xs">
               <span className="text-sm font-medium">{student.full_name}</span>
               {!presetStudent && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => setStudent(null)}>
@@ -141,7 +141,7 @@ export function SozlesmeDialog({
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Öğrenci ara…" className="pl-9" autoFocus />
               </div>
               {results.length > 0 && (
-                <div className="flex max-h-40 flex-col overflow-y-auto rounded-lg border">
+                <div className="flex max-h-40 flex-col overflow-y-auto rounded-lg shadow-xs">
                   {results.map((s) => (
                     <button
                       key={s.id}

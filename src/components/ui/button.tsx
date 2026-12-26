@@ -4,21 +4,23 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground border-primary-border shadow-xs hover:bg-primary/85 aria-expanded:bg-primary/85",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:not-aria-[haspopup]:neu-inset-sm aria-expanded:neu-inset-sm",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "bg-background shadow-sm hover:text-primary-accent active:not-aria-[haspopup]:neu-inset-sm aria-expanded:neu-inset-sm aria-expanded:text-primary-accent",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-background text-secondary-foreground shadow-xs hover:text-primary-accent active:not-aria-[haspopup]:neu-inset-sm aria-expanded:neu-inset-sm",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "hover:text-primary-accent hover:neu-inset-sm active:neu-inset-sm aria-expanded:neu-inset-sm aria-expanded:text-primary-accent",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-background text-destructive shadow-sm hover:bg-destructive/5 active:not-aria-[haspopup]:neu-inset-sm focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
         link: "text-primary-accent underline-offset-4 hover:underline",
+        // outline ile aynı; aria-pressed ile basılı (seçili) durumu da gösterir.
+        neu: "bg-neu text-foreground shadow-sm hover:text-primary-accent active:not-aria-[haspopup]:neu-inset-sm aria-expanded:neu-inset-sm aria-pressed:neu-inset-sm aria-pressed:text-primary-accent",
       },
       size: {
         default:

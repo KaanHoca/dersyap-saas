@@ -77,11 +77,11 @@ export default async function HakedisDokumPage({
       </div>
 
       {satirlar.length === 0 ? (
-        <div className="rounded-xl border border-dashed bg-muted/20 py-16 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl py-16 text-center text-sm text-muted-foreground neu-inset-sm">
           Bu dönemde hak edişe yansıyan ders yok.
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border shadow-xs">
+        <div className="overflow-hidden rounded-lg shadow-xs">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40">

@@ -37,7 +37,7 @@ export function GunSecici({
               onChange([...next].sort((a, b) => a - b))
             }}
             className={cn(
-              'h-8 min-w-11 rounded-md border px-2 text-xs font-medium transition-colors disabled:opacity-50',
+              'h-8 min-w-11 rounded-md px-2 text-xs font-medium transition-colors disabled:opacity-50 shadow-xs',
               on
                 ? ton === 'acik'
                   ? 'border-primary/50 bg-primary/15 text-foreground'

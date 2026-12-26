@@ -57,7 +57,7 @@ export function SablonDialog({ tenantSlug, eventCode, olayAdi, body, isActive }:
             <Textarea id="s-body" name="body" rows={6} defaultValue={body} required maxLength={2000} />
             {err('body')}
           </div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-3 rounded-lg p-3 shadow-xs">
             <div>
               <Label htmlFor="s-aktif">Etkin</Label>
               <p className="text-xs text-muted-foreground">Kapalıyken kurum şablonu yerine yerleşik metin kullanılır.</p>

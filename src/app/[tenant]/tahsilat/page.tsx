@@ -145,7 +145,7 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
               <h2 className="text-sm font-medium">Gecikmiş alacaklar</h2>
             </div>
             {overdue.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+              <div className="rounded-lg p-4 text-sm text-muted-foreground neu-inset-sm">
                 Gecikmiş alacak yok. 👍
               </div>
             ) : (
@@ -180,7 +180,7 @@ export default async function TahsilatPage({ params }: PageProps<'/[tenant]/tahs
             <h2 className="text-sm font-medium">Son tahsilatlar</h2>
           </div>
           {recent.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            <div className="rounded-lg p-4 text-sm text-muted-foreground neu-inset-sm">
               Henüz tahsilat yok.
             </div>
           ) : (

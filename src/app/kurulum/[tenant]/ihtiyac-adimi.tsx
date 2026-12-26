@@ -82,7 +82,7 @@ export function IhtiyacAdimi({
                     aria-checked={secili}
                     onClick={() => sec(soru, o.value)}
                     className={cn(
-                      'flex items-start gap-3 rounded-lg border bg-background p-3 text-left transition-colors',
+                      'flex items-start gap-3 rounded-lg bg-background p-3 text-left transition-colors shadow-xs',
                       'hover:border-primary/50',
                       secili && 'border-primary ring-1 ring-primary',
                     )}

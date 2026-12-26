@@ -64,7 +64,7 @@ export default async function ServislerPage({ params }: PageProps<'/[tenant]/ser
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium text-muted-foreground">Güzergahlar</h2>
         {routes.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg py-10 text-center text-sm text-muted-foreground neu-inset-sm">
             Henüz güzergah yok.{canManage && ' Yukarıdan güzergah ekleyin.'}
           </div>
         ) : (

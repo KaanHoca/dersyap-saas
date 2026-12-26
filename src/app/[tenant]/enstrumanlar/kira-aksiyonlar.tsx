@@ -108,7 +108,7 @@ export function KiralaDialog({ tenantSlug, instrument, bugun, students, showDepo
             )}
           </div>
           {showBilling && (
-            <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+            <div className="flex items-start justify-between gap-3 rounded-lg p-3 shadow-xs">
               <div className="grid gap-0.5">
                 <Label htmlFor="k-contract">Kira sözleşmesi oluştur</Label>
                 <p className="text-xs text-muted-foreground">

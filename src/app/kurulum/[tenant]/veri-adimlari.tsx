@@ -78,10 +78,10 @@ function Liste({
   bosMetin: string
 }) {
   if (!ogeler.length) {
-    return <div className="rounded-lg border border-dashed bg-background p-4 text-center text-sm text-muted-foreground">{bosMetin}</div>
+    return <div className="rounded-lg bg-background p-4 text-center text-sm text-muted-foreground neu-inset-sm">{bosMetin}</div>
   }
   return (
-    <ul className="divide-y overflow-hidden rounded-lg border bg-background">
+    <ul className="divide-y overflow-hidden rounded-lg bg-background shadow-xs">
       {ogeler.map((o) => (
         <li key={o.id} className="flex items-center gap-3 px-3 py-2 text-sm">
           <div className="min-w-0 flex-1">
@@ -248,7 +248,7 @@ export function OgretmenlerAdimi(props: AdimProps) {
       bos={veri.ogretmenler.length === 0}
     >
       <form
-        className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-2"
+        className="grid gap-3 rounded-lg bg-background p-3 sm:grid-cols-2 shadow-xs"
         onSubmit={(e) => {
           e.preventDefault()
           calistir(
@@ -368,7 +368,7 @@ export function UcretlerAdimi(props: AdimProps) {
             </div>
           )}
           <form
-            className="grid gap-2 rounded-lg border bg-background p-3 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_8rem_auto] sm:items-end"
+            className="grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_8rem_auto] sm:items-end shadow-xs"
             onSubmit={(e) => {
               e.preventDefault()
               calistir(
@@ -415,7 +415,7 @@ export function UcretlerAdimi(props: AdimProps) {
             <p className="text-xs text-muted-foreground">Ör. “Piyano — haftada 1 ders”: öğrenci kaydında aylık ücret buradan gelir.</p>
           </div>
           <form
-            className="grid gap-2 rounded-lg border bg-background p-3 sm:grid-cols-[minmax(0,1fr)_9rem_6rem_8rem_auto] sm:items-end"
+            className="grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-[minmax(0,1fr)_9rem_6rem_8rem_auto] sm:items-end shadow-xs"
             onSubmit={(e) => {
               e.preventDefault()
               calistir(

@@ -176,7 +176,7 @@ export default async function BireyselDetayPage({ params }: PageProps<'/[tenant]
         </div>
       )}
       {enr?.status === 'left' && (
-        <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <div className="rounded-lg p-3 text-sm neu-inset-sm">
           Kayıt {formatDate(enr.left_at)} tarihinde sonlandı{enr.leave_reason ? ` (${enr.leave_reason})` : ''}.
         </div>
       )}
@@ -236,7 +236,7 @@ export default async function BireyselDetayPage({ params }: PageProps<'/[tenant]
                 <p className="text-sm text-muted-foreground">Aktif haftalık saat yok.</p>
               ) : (
                 series.map((s) => (
-                  <div key={s.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                  <div key={s.id} className="flex flex-col gap-2 rounded-lg p-3 shadow-xs">
                     <div className="flex items-center gap-2 font-medium">
                       <Clock className="size-4 text-muted-foreground" />
                       {weekdayLabel(s.day_of_week)} {formatTime(s.start_time)}–{formatTime(s.end_time)}

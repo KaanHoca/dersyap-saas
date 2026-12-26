@@ -15,7 +15,7 @@ export function AyarlarNav({ items }: { items: { href: string; label: string }[]
       ? [...items, { href: ekAlanlar, label: 'Ek alanlar' }]
       : items
   return (
-    <nav className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
+    <nav className="flex flex-wrap gap-1 rounded-lg p-1 neu-inset-sm">
       {tum.map((it) => {
         const active = pathname === it.href
         return (

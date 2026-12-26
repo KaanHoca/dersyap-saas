@@ -65,8 +65,8 @@ export default async function SinavlarPage({ params }: PageProps<'/[tenant]/geli
       </div>
 
       {exams.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 py-16 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border shadow-sm">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl py-16 text-center neu-inset-sm">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-background text-muted-foreground shadow-sm">
             <Medal className="size-6 text-muted-foreground" />
           </span>
           <p className="font-medium">Henüz sınav yok</p>

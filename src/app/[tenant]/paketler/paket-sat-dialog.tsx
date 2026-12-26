@@ -204,7 +204,7 @@ export function PaketSatDialog({
           </div>
 
           {canContract && (
-            <div className="flex flex-col gap-3 rounded-lg border p-3">
+            <div className="flex flex-col gap-3 rounded-lg p-3 shadow-xs">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label htmlFor="p-contract">Ücret sözleşmesi oluştur</Label>

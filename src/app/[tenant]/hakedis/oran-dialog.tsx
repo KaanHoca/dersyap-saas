@@ -137,7 +137,7 @@ export function OranDialog({
           {error && <Alert variant="destructive"><AlertCircle /><AlertDescription>{error}</AlertDescription></Alert>}
 
           {hasRates ? (
-            <ul className="flex flex-col divide-y rounded-lg border">
+            <ul className="flex flex-col divide-y rounded-lg shadow-xs">
               {rates.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-2 p-2.5 text-sm">
                   <div className="min-w-0">
@@ -172,7 +172,7 @@ export function OranDialog({
             <p className="text-sm text-muted-foreground">Bu personel için henüz oran tanımlı değil.</p>
           )}
 
-          <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3">
+          <div className="flex flex-col gap-3 rounded-lg p-3 neu-inset-sm">
             <div className="text-sm font-medium">{editId ? 'Oranı düzenle' : 'Yeni oran ekle'}</div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-2">

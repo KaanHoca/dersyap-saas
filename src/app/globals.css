@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* "gece" kurum teması da koyu temadır: dark: sınıfları orada da çalışsın. */
+@custom-variant dark (&:is(.dark *, :root:has([data-tema="gece"]) *));
 
 @theme inline {
   --color-background: var(--background);
@@ -42,6 +43,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-neu: var(--neu-surface);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -50,16 +52,21 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Profesyonel gölge ölçeği — paletin sıcak kömür tonu (60° hue) düşük alfayla.
-     Yeni renk eklemez; yalnızca yumuşak, katmanlı derinlik verir. Karanlık
-     temada koyu zeminde doğal olarak silikleşir (orada ayrım kenarlıklarla). */
-  --shadow-2xs: 0 1px 2px oklch(0.28 0.02 60 / 0.05);
-  --shadow-xs: 0 1px 2px oklch(0.28 0.02 60 / 0.06);
-  --shadow-sm: 0 1px 2px oklch(0.28 0.02 60 / 0.05), 0 2px 4px oklch(0.28 0.02 60 / 0.05);
-  --shadow-md: 0 4px 8px -2px oklch(0.28 0.02 60 / 0.08), 0 2px 4px -2px oklch(0.28 0.02 60 / 0.05);
-  --shadow-lg: 0 10px 20px -4px oklch(0.28 0.02 60 / 0.10), 0 4px 8px -4px oklch(0.28 0.02 60 / 0.06);
-  --shadow-xl: 0 20px 32px -8px oklch(0.28 0.02 60 / 0.13), 0 8px 16px -8px oklch(0.28 0.02 60 / 0.07);
-  --shadow-2xl: 0 28px 50px -12px oklch(0.28 0.02 60 / 0.20);
+  /* Nömorfik gölge ölçeği — ışık sol üstten (315°): koyu gölge sağ alta, açık
+     gölge sol üste. Renkler :root'taki --neu-dark / --neu-light'tan gelir. Mevcut
+     shadow-* kullanımları kendiliğinden kabarık görünür; içe gömük için neu-inset*.
+     xs–md: sayfa üstündeki öğeler (düğme, kart). lg–2xl: yüzen katmanlar (menü,
+     açılır pencere); onlarda alttaki içerikten ayrışsın diye ek bir düşen gölge var. */
+  --shadow-2xs: 2px 2px 4px var(--neu-dark), -2px -2px 4px var(--neu-light);
+  --shadow-xs: 3px 3px 7px var(--neu-dark), -3px -3px 7px var(--neu-light);
+  --shadow-sm: 4px 4px 10px var(--neu-dark), -4px -4px 10px var(--neu-light);
+  --shadow-md: 8.5px 8.5px 24px var(--neu-dark), -8.5px -8.5px 24px var(--neu-light);
+  --shadow-lg: 10px 10px 28px var(--neu-dark), -6px -6px 20px var(--neu-light), 0 12px 32px -12px var(--neu-drop);
+  --shadow-xl: 14px 14px 36px var(--neu-dark), -8px -8px 24px var(--neu-light), 0 20px 44px -16px var(--neu-drop);
+  --shadow-2xl: 18px 18px 48px var(--neu-dark), -10px -10px 30px var(--neu-light), 0 28px 60px -20px var(--neu-drop);
+  /* Karartılmış arka plan üzerindeki katmanlar (dialog, sheet): açık gölge koyu
+     zeminde beyaz hale gibi görünür; orada yalnız düşen gölge kullanılır. */
+  --shadow-overlay: 0 24px 64px -16px var(--neu-drop), 0 8px 20px -8px var(--neu-drop);
 }
 
 /* =============================================================================
@@ -70,12 +77,14 @@
    Sıcaklık: nötrler ~80° hue (krem/ten), vurgu ~232-244° (bebek mavisi ailesi).
    ============================================================================= */
 :root {
-  /* Zemin: sıcak krem, metin: yumuşak sıcak kömür (saf siyah değil) */
-  --background: oklch(0.988 0.010 84);
+  /* Zemin: nömorfik sıcak krem (kart, açılır pencere ve kenar menüyle aynı renk;
+     nömorfik görünüm ancak öğe ile zemin aynı renkteyken çalışır).
+     Metin: yumuşak sıcak kömür (saf siyah değil) */
+  --background: oklch(0.94 0.012 84);
   --foreground: oklch(0.31 0.020 60);
-  --card: oklch(0.996 0.006 84);
+  --card: oklch(0.94 0.012 84);
   --card-foreground: oklch(0.31 0.020 60);
-  --popover: oklch(0.996 0.006 84);
+  --popover: oklch(0.94 0.012 84);
   --popover-foreground: oklch(0.31 0.020 60);
 
   /* Vurgu: açık bebek mavisi. primary artık DOLGU rengi (buton/rozet/logo);
@@ -89,21 +98,21 @@
   --primary-accent: oklch(0.50 0.12 240);
 
   /* İkincil yüzey: sıcak krem */
-  --secondary: oklch(0.945 0.022 84);
+  --secondary: oklch(0.915 0.016 82);
   --secondary-foreground: oklch(0.33 0.022 62);
 
-  --muted: oklch(0.955 0.016 82);
-  --muted-foreground: oklch(0.52 0.022 66);
+  --muted: oklch(0.915 0.016 82);
+  --muted-foreground: oklch(0.49 0.022 66);
 
   /* Aksan: soluk bebek mavisi — hover yüzeyleri, seçili durumlar, çipler */
   --accent: oklch(0.925 0.045 232);
   --accent-foreground: oklch(0.36 0.060 244);
 
   /* Uyarı/silme: paletle uyumlu ılık kırmızı (metin rengi olarak kullanılıyor) */
-  --destructive: oklch(0.55 0.16 27);
+  --destructive: oklch(0.52 0.16 27);
 
-  --border: oklch(0.893 0.018 80);
-  --input: oklch(0.893 0.018 80);
+  --border: oklch(0.87 0.018 80);
+  --input: oklch(0.86 0.018 80);
   --ring: oklch(0.62 0.11 236);
 
   /* Grafikler: bebek mavisi → açık gök → derin mavi → sıcak ten → kum */
@@ -115,14 +124,14 @@
 
   --radius: 0.625rem;
 
-  /* Kenar menü: zeminden bir tık daha kremsi, ayrışsın ama uyumlu kalsın */
-  --sidebar: oklch(0.968 0.014 82);
+  /* Kenar menü: nömorfik zeminle aynı; ayrım gölgeyle sağlanır */
+  --sidebar: oklch(0.94 0.012 84);
   --sidebar-foreground: oklch(0.31 0.020 60);
   --sidebar-primary: oklch(0.55 0.118 238);
   --sidebar-primary-foreground: oklch(0.99 0.008 235);
   --sidebar-accent: oklch(0.925 0.045 232);
   --sidebar-accent-foreground: oklch(0.36 0.060 244);
-  --sidebar-border: oklch(0.893 0.018 80);
+  --sidebar-border: oklch(0.87 0.018 80);
   --sidebar-ring: oklch(0.62 0.11 236);
 }
 
@@ -173,6 +182,214 @@
   --sidebar-accent-foreground: oklch(0.90 0.035 235);
   --sidebar-border: oklch(0.40 0.020 210 / 55%);
   --sidebar-ring: oklch(0.72 0.10 234);
+}
+
+/* =============================================================================
+   Kurum temaları — kurum yöneticisi Ayarlar'dan seçer (tenants.theme).
+   Varsayılan "krem" yukarıdaki :root'tur. Panel düzeni sayfaya
+   <div hidden data-tema="..."> koyar; :root:has() ile değişkenler kökte
+   değiştiği için portal ile body'ye açılan dialog/menüler de temayı alır.
+   Değerler scratchpad'deki palet betiğiyle üretildi; metin çiftleri ≥ 4.5.
+   ============================================================================= */
+/* Sis grisi ve çivit */
+:root:has([data-tema="sis"]) {
+  --background: oklch(0.930 0.008 255);
+  --card: oklch(0.930 0.008 255);
+  --popover: oklch(0.930 0.008 255);
+  --sidebar: oklch(0.930 0.008 255);
+  --foreground: oklch(0.280 0.020 260);
+  --card-foreground: oklch(0.280 0.020 260);
+  --popover-foreground: oklch(0.280 0.020 260);
+  --sidebar-foreground: oklch(0.280 0.020 260);
+  --secondary-foreground: oklch(0.280 0.020 260);
+  --secondary: oklch(0.900 0.010 255);
+  --muted: oklch(0.900 0.010 255);
+  --muted-foreground: oklch(0.480 0.020 260);
+  --primary: oklch(0.520 0.170 268);
+  --primary-foreground: oklch(0.985 0.005 268);
+  --primary-accent: oklch(0.480 0.170 268);
+  --primary-border: oklch(0.440 0.170 268);
+  --accent: oklch(0.925 0.045 268);
+  --accent-foreground: oklch(0.360 0.060 268);
+  --destructive: oklch(0.520 0.160 27);
+  --border: oklch(0.860 0.014 255);
+  --input: oklch(0.850 0.014 255);
+  --ring: oklch(0.620 0.140 268);
+  --sidebar-primary: oklch(0.480 0.170 268);
+  --sidebar-primary-foreground: oklch(0.990 0.008 268);
+  --chart-1: oklch(0.620 0.170 268);
+  --chart-2: oklch(0.740 0.119 274);
+  --chart-3: oklch(0.500 0.145 278);
+  --chart-4: oklch(0.790 0.070 72);
+  --chart-5: oklch(0.860 0.050 82);
+  --sidebar-accent: oklch(0.925 0.045 268);
+  --sidebar-accent-foreground: oklch(0.360 0.060 268);
+  --sidebar-border: oklch(0.860 0.014 255);
+  --sidebar-ring: oklch(0.620 0.140 268);
+  --neu-dark: oklch(0.820 0.014 255 / 0.6);
+  --neu-light: oklch(1.000 0.000 0 / 0.8);
+  --neu-drop: oklch(0.350 0.020 255 / 0.18);
+}
+
+/* Adaçayı ve orman yeşili */
+:root:has([data-tema="adacayi"]) {
+  --background: oklch(0.935 0.012 145);
+  --card: oklch(0.935 0.012 145);
+  --popover: oklch(0.935 0.012 145);
+  --sidebar: oklch(0.935 0.012 145);
+  --foreground: oklch(0.290 0.020 160);
+  --card-foreground: oklch(0.290 0.020 160);
+  --popover-foreground: oklch(0.290 0.020 160);
+  --sidebar-foreground: oklch(0.290 0.020 160);
+  --secondary-foreground: oklch(0.290 0.020 160);
+  --secondary: oklch(0.905 0.015 145);
+  --muted: oklch(0.905 0.015 145);
+  --muted-foreground: oklch(0.480 0.025 160);
+  --primary: oklch(0.520 0.090 170);
+  --primary-foreground: oklch(0.985 0.005 170);
+  --primary-accent: oklch(0.450 0.090 170);
+  --primary-border: oklch(0.440 0.090 170);
+  --accent: oklch(0.925 0.045 170);
+  --accent-foreground: oklch(0.360 0.060 170);
+  --destructive: oklch(0.520 0.160 27);
+  --border: oklch(0.865 0.018 145);
+  --input: oklch(0.855 0.018 145);
+  --ring: oklch(0.620 0.090 170);
+  --sidebar-primary: oklch(0.450 0.090 170);
+  --sidebar-primary-foreground: oklch(0.990 0.008 170);
+  --chart-1: oklch(0.620 0.090 170);
+  --chart-2: oklch(0.740 0.063 176);
+  --chart-3: oklch(0.500 0.076 180);
+  --chart-4: oklch(0.790 0.070 72);
+  --chart-5: oklch(0.860 0.050 82);
+  --sidebar-accent: oklch(0.925 0.045 170);
+  --sidebar-accent-foreground: oklch(0.360 0.060 170);
+  --sidebar-border: oklch(0.865 0.018 145);
+  --sidebar-ring: oklch(0.620 0.090 170);
+  --neu-dark: oklch(0.825 0.018 145 / 0.6);
+  --neu-light: oklch(1.000 0.000 0 / 0.8);
+  --neu-drop: oklch(0.350 0.020 145 / 0.18);
+}
+
+/* Kum ve kiremit */
+:root:has([data-tema="kum"]) {
+  --background: oklch(0.940 0.016 70);
+  --card: oklch(0.940 0.016 70);
+  --popover: oklch(0.940 0.016 70);
+  --sidebar: oklch(0.940 0.016 70);
+  --foreground: oklch(0.300 0.025 45);
+  --card-foreground: oklch(0.300 0.025 45);
+  --popover-foreground: oklch(0.300 0.025 45);
+  --sidebar-foreground: oklch(0.300 0.025 45);
+  --secondary-foreground: oklch(0.300 0.025 45);
+  --secondary: oklch(0.910 0.020 70);
+  --muted: oklch(0.910 0.020 70);
+  --muted-foreground: oklch(0.480 0.030 50);
+  --primary: oklch(0.660 0.140 40);
+  --primary-foreground: oklch(0.240 0.050 40);
+  --primary-accent: oklch(0.500 0.150 38);
+  --primary-border: oklch(0.580 0.140 40);
+  --accent: oklch(0.925 0.045 40);
+  --accent-foreground: oklch(0.360 0.060 40);
+  --destructive: oklch(0.520 0.160 27);
+  --border: oklch(0.870 0.022 70);
+  --input: oklch(0.860 0.022 70);
+  --ring: oklch(0.620 0.140 40);
+  --sidebar-primary: oklch(0.500 0.150 38);
+  --sidebar-primary-foreground: oklch(0.990 0.008 40);
+  --chart-1: oklch(0.620 0.140 40);
+  --chart-2: oklch(0.740 0.098 46);
+  --chart-3: oklch(0.500 0.119 50);
+  --chart-4: oklch(0.790 0.070 72);
+  --chart-5: oklch(0.860 0.050 82);
+  --sidebar-accent: oklch(0.925 0.045 40);
+  --sidebar-accent-foreground: oklch(0.360 0.060 40);
+  --sidebar-border: oklch(0.870 0.022 70);
+  --sidebar-ring: oklch(0.620 0.140 40);
+  --neu-dark: oklch(0.830 0.022 70 / 0.6);
+  --neu-light: oklch(1.000 0.000 0 / 0.8);
+  --neu-drop: oklch(0.350 0.020 70 / 0.18);
+}
+
+/* Lavanta ve mor */
+:root:has([data-tema="lavanta"]) {
+  --background: oklch(0.935 0.012 300);
+  --card: oklch(0.935 0.012 300);
+  --popover: oklch(0.935 0.012 300);
+  --sidebar: oklch(0.935 0.012 300);
+  --foreground: oklch(0.290 0.030 300);
+  --card-foreground: oklch(0.290 0.030 300);
+  --popover-foreground: oklch(0.290 0.030 300);
+  --sidebar-foreground: oklch(0.290 0.030 300);
+  --secondary-foreground: oklch(0.290 0.030 300);
+  --secondary: oklch(0.905 0.016 300);
+  --muted: oklch(0.905 0.016 300);
+  --muted-foreground: oklch(0.480 0.030 300);
+  --primary: oklch(0.520 0.160 295);
+  --primary-foreground: oklch(0.985 0.005 295);
+  --primary-accent: oklch(0.470 0.160 295);
+  --primary-border: oklch(0.440 0.160 295);
+  --accent: oklch(0.925 0.045 295);
+  --accent-foreground: oklch(0.360 0.060 295);
+  --destructive: oklch(0.520 0.160 27);
+  --border: oklch(0.865 0.018 300);
+  --input: oklch(0.855 0.018 300);
+  --ring: oklch(0.620 0.140 295);
+  --sidebar-primary: oklch(0.470 0.160 295);
+  --sidebar-primary-foreground: oklch(0.990 0.008 295);
+  --chart-1: oklch(0.620 0.160 295);
+  --chart-2: oklch(0.740 0.112 301);
+  --chart-3: oklch(0.500 0.136 305);
+  --chart-4: oklch(0.790 0.070 72);
+  --chart-5: oklch(0.860 0.050 82);
+  --sidebar-accent: oklch(0.925 0.045 295);
+  --sidebar-accent-foreground: oklch(0.360 0.060 295);
+  --sidebar-border: oklch(0.865 0.018 300);
+  --sidebar-ring: oklch(0.620 0.140 295);
+  --neu-dark: oklch(0.825 0.018 300 / 0.6);
+  --neu-light: oklch(1.000 0.000 0 / 0.8);
+  --neu-drop: oklch(0.350 0.020 300 / 0.18);
+}
+
+/* Gece ve buz mavisi (koyu) */
+:root:has([data-tema="gece"]) {
+  color-scheme: dark;
+  --background: oklch(0.300 0.015 250);
+  --card: oklch(0.300 0.015 250);
+  --popover: oklch(0.300 0.015 250);
+  --sidebar: oklch(0.300 0.015 250);
+  --foreground: oklch(0.940 0.010 250);
+  --card-foreground: oklch(0.940 0.010 250);
+  --popover-foreground: oklch(0.940 0.010 250);
+  --sidebar-foreground: oklch(0.940 0.010 250);
+  --secondary-foreground: oklch(0.940 0.010 250);
+  --secondary: oklch(0.260 0.015 250);
+  --muted: oklch(0.260 0.015 250);
+  --muted-foreground: oklch(0.760 0.020 250);
+  --primary: oklch(0.800 0.100 236);
+  --primary-foreground: oklch(0.250 0.050 250);
+  --primary-accent: oklch(0.820 0.100 236);
+  --primary-border: oklch(0.800 0.100 236);
+  --accent: oklch(0.370 0.050 236);
+  --accent-foreground: oklch(0.900 0.035 236);
+  --destructive: oklch(0.700 0.170 25);
+  --border: oklch(0.420 0.020 250 / 55%);
+  --input: oklch(0.470 0.020 250 / 40%);
+  --ring: oklch(0.720 0.100 236);
+  --sidebar-primary: oklch(0.800 0.100 236);
+  --sidebar-primary-foreground: oklch(0.250 0.050 250);
+  --chart-1: oklch(0.740 0.115 236);
+  --chart-2: oklch(0.800 0.085 240);
+  --chart-3: oklch(0.660 0.100 244);
+  --chart-4: oklch(0.800 0.070 74);
+  --chart-5: oklch(0.860 0.050 84);
+  --sidebar-accent: oklch(0.370 0.050 236);
+  --sidebar-accent-foreground: oklch(0.900 0.035 236);
+  --sidebar-border: oklch(0.420 0.020 250 / 55%);
+  --sidebar-ring: oklch(0.720 0.100 236);
+  --neu-dark: oklch(0.200 0.020 250 / 0.75);
+  --neu-light: oklch(0.400 0.020 250 / 0.45);
+  --neu-drop: oklch(0.050 0.010 250 / 0.5);
 }
 
 @layer base {
@@ -239,5 +456,54 @@
   }
   *::-webkit-scrollbar-corner {
     background: transparent;
+  }
+}
+
+/* =============================================================================
+   Nömorfik (neumorphic) deneme katmanı — neu (MIT) tema değerlerinden uyarlandı
+   -----------------------------------------------------------------------------
+   Işık sol üstten (315°): koyu gölge sağ alta, açık gölge sol üste düşer.
+   Gölgeler Tailwind'in --tw-shadow zincirine yazılır; böylece focus-visible:ring-*
+   halkaları nömorfik gölgeyi ezmeden üstüne eklenir. Öğenin zemini bg-neu
+   olmalı; nömorfik görünüm yalnız zemin ile öğe aynı renkteyken çalışır.
+   ============================================================================= */
+:root {
+  --neu-surface: var(--background);
+  --neu-dark: oklch(0.83 0.018 78 / 0.6);
+  --neu-light: oklch(1 0 0 / 0.8);
+  --neu-drop: oklch(0.35 0.02 70 / 0.18);
+}
+
+.dark {
+  --neu-surface: var(--background);
+  --neu-dark: oklch(0.15 0.020 214 / 0.7);
+  --neu-light: oklch(0.36 0.020 214 / 0.45);
+  --neu-drop: oklch(0.05 0.01 214 / 0.5);
+}
+
+@utility neu-raised {
+  --tw-shadow: 8.5px 8.5px 24px var(--neu-dark), -8.5px -8.5px 24px var(--neu-light);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+@utility neu-raised-sm {
+  --tw-shadow: 4px 4px 10px var(--neu-dark), -4px -4px 10px var(--neu-light);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+@utility neu-inset {
+  --tw-shadow: inset 6px 6px 14px var(--neu-dark), inset -6px -6px 14px var(--neu-light);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+@utility neu-inset-sm {
+  --tw-shadow: inset 3px 3px 6px var(--neu-dark), inset -3px -3px 6px var(--neu-light);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+/* Yüksek kontrast modunda gölgeler kaybolur; öğe sınırı kenarlıkla korunur. */
+@media (forced-colors: active) {
+  .neu-raised, .neu-raised-sm, .neu-inset, .neu-inset-sm {
+    border: 1px solid CanvasText;
   }
 }

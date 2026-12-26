@@ -135,7 +135,7 @@ export default async function TakvimPage({ params, searchParams }: PageProps<'/[
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border p-0.5">
+          <div className="flex rounded-lg p-0.5 neu-inset-sm">
             <Link
               href={href({ gorunum: null })}
               className={cn('rounded-md px-2.5 py-1 text-sm', view === 'hafta' ? 'bg-muted font-medium' : 'text-muted-foreground')}
@@ -172,7 +172,7 @@ export default async function TakvimPage({ params, searchParams }: PageProps<'/[
       />
 
       {sessions.length === 0 && (
-        <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg p-4 text-center text-sm text-muted-foreground neu-inset-sm">
           Bu {view === 'gun' ? 'gün' : 'hafta'} {sessionTerm.toLocaleLowerCase('tr-TR')} yok.
         </div>
       )}
@@ -270,7 +270,7 @@ function HaftaGorunumu({
           <div
             key={day.key}
             className={cn(
-              'flex flex-col gap-2 rounded-lg border p-2',
+              'flex flex-col gap-2 rounded-lg p-2 shadow-xs',
               day.isToday && 'border-primary/40 bg-primary/[0.04]',
             )}
           >
@@ -334,7 +334,7 @@ function GunIzgarasi({
   const cols = columns.filter((c) => c.id !== '' || used.has(''))
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto rounded-lg shadow-xs">
       <div className="flex min-w-max">
         <div className="sticky left-0 z-10 w-14 shrink-0 border-r bg-background">
           <div className="h-9 border-b" />

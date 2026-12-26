@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/sidebar'
 import { getCurrentUser, requireTenantContext } from '@/lib/auth/tenant-context'
 import { createClient } from '@/lib/supabase/server'
+import { temaKodu } from '@/lib/tema'
 
 export default async function TenantLayout({
   children,
@@ -23,14 +24,17 @@ export default async function TenantLayout({
   const user = await getCurrentUser()
 
   const supabase = await createClient()
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, email')
-    .eq('id', user?.id ?? '')
-    .single()
+  const [{ data: profile }, { data: temaSatiri }] = await Promise.all([
+    supabase.from('profiles').select('full_name, email').eq('id', user?.id ?? '').single(),
+    supabase.from('tenants').select('theme').eq('id', context.tenant.id).maybeSingle(),
+  ])
+  // Sorgu başarısızsa (ör. sütun henüz yoksa) varsayılan krem tema kalır.
+  const tema = temaKodu(temaSatiri?.theme)
 
   return (
     <SidebarProvider>
+      {/* Kurum teması: globals.css bu işaretçiyi :root:has() ile okur. */}
+      <div hidden data-tema={tema} />
       <KenarMenu context={context} />
       <SidebarInset>
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/65">

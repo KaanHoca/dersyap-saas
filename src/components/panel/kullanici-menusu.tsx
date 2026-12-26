@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -44,15 +45,18 @@ export function KullaniciMenusu({ fullName, email, title, tenantSlug }: Props) {
         <span className="hidden text-sm sm:inline">{fullName}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">{fullName}</span>
-            <span className="truncate text-xs text-muted-foreground">{email}</span>
-            {title && (
-              <span className="text-xs text-muted-foreground">{title}</span>
-            )}
-          </div>
-        </DropdownMenuLabel>
+        {/* Base UI: GroupLabel bir Menu.Group içinde olmalı, yoksa menü açılırken hata fırlatır. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="font-normal">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{fullName}</span>
+              <span className="truncate text-xs text-muted-foreground">{email}</span>
+              {title && (
+                <span className="text-xs text-muted-foreground">{title}</span>
+              )}
+            </div>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href={`/${tenantSlug}/hesabim`} />}>
           <User className="size-4" />

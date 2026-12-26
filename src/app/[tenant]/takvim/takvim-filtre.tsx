@@ -46,7 +46,7 @@ export function TakvimFiltre({
   const roomItems = { tum: `Tüm ${roomTerm.toLocaleLowerCase('tr-TR')}lar`, ...Object.fromEntries(rooms.map((r) => [r.id, r.name])) }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-muted/20 p-3">
+    <div className="flex flex-wrap items-end gap-3 rounded-lg p-3 neu-inset-sm">
       {teachers.length > 0 && (
         <div className="grid gap-1.5">
           <Label className="text-xs text-muted-foreground">Öğretmen</Label>

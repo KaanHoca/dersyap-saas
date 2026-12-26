@@ -101,11 +101,11 @@ export default async function ModulDetayPage({ params }: PageProps<'/yonetim/mod
           </p>
         </div>
         {features.length === 0 ? (
-          <div className="rounded-lg border bg-background p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg bg-background p-6 text-center text-sm text-muted-foreground shadow-xs">
             Bu modülün alt özelliği yok.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border bg-background">
+          <div className="overflow-hidden rounded-lg bg-background shadow-xs">
             {features.map((f) => (
               <OzellikSatiri
                 key={f.key}

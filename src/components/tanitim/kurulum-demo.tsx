@@ -37,7 +37,7 @@ export function KurulumDemo() {
   ].filter(Boolean) as string[]
 
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-xl sm:p-6">
+    <div className="rounded-2xl bg-card p-5 shadow-xl sm:p-6">
       <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>Kurulum</span>
         <span className="tabular-nums">3 / 6</span>
