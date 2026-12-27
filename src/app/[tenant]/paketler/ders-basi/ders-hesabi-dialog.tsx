@@ -168,7 +168,7 @@ export function DersHesabiDialog({
               <Alert>
                 <AlertCircle />
                 <AlertDescription>
-                  Bu dersin ücreti tanımlı değil. Tutarı elle girebilir ya da bireysel ders sayfasından ders başı ücreti tanımlayabilirsiniz.
+                  Bu dersin ücreti tanımlı değil. Tutarı elle girebilir; ya da Ayarlar → Modüller → Ders paketleri&apos;nden standart ders ücretini, bireysel ders sayfasından bu derse özel ücreti tanımlayabilirsiniz.
                 </AlertDescription>
               </Alert>
             )}

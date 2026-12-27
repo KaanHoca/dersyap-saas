@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { formatCurrency } from '@/lib/format'
 import { WEEKDAYS, formatTime } from '@/lib/schedule'
 import {
   bireyselGuncelle,
@@ -204,7 +205,9 @@ export function KayitBitirDialog({ tenantSlug, grupId, enrollmentId, today }: { 
   )
 }
 
-export function BilgiDuzenleDialog({ tenantSlug, grupId, name, lessonFee }: { tenantSlug: string; grupId: string; name: string; lessonFee: number | null }) {
+export function BilgiDuzenleDialog({
+  tenantSlug, grupId, name, lessonFee, standartUcret = null,
+}: { tenantSlug: string; grupId: string; name: string; lessonFee: number | null; standartUcret?: number | null }) {
   const [open, setOpen] = useState(false)
   const { isPending, error, run } = useIslem()
   const [n, setN] = useState(name)
@@ -219,7 +222,7 @@ export function BilgiDuzenleDialog({ tenantSlug, grupId, name, lessonFee }: { te
         <div className="flex flex-col gap-4">
           {error && <Alert variant="destructive"><AlertCircle /><AlertDescription>{error}</AlertDescription></Alert>}
           <div className="grid gap-2"><Label htmlFor="bd-name">Ad</Label><Input id="bd-name" value={n} onChange={(e) => setN(e.target.value)} /></div>
-          <div className="grid gap-2"><Label htmlFor="bd-fee">Ders başı ücret</Label><Input id="bd-fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Boş: tanımsız" /></div>
+          <div className="grid gap-2"><Label htmlFor="bd-fee">Ders başı ücret</Label><Input id="bd-fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder={standartUcret ? `Boş: standart (${formatCurrency(standartUcret)})` : 'Boş: tanımsız'} /></div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)}>Vazgeç</Button>
             <Button disabled={isPending} onClick={() => run(() => bireyselGuncelle(tenantSlug, grupId, n, fee), () => 'Kaydedildi.', () => setOpen(false))}>

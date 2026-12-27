@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatDate } from '@/lib/format'
+import { formatCurrency, formatDate } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { WEEKDAYS, formatTime, isoWeekdayOfKey, weekdayShort } from '@/lib/schedule'
 import { bireyselOlustur, slotCakismaKontrol, type SlotCakisma } from './actions'
 
@@ -26,6 +27,10 @@ export type SihirbazSecenekleri = {
   subjectTerm: string
   roomTerm: string
   today: string
+  /** Ders başı ücretli kurum (lesson_packages.pay_per_lesson). */
+  payPerLesson: boolean
+  /** Kurumun standart ders ücreti; ücret boş bırakılırsa bu uygulanır. */
+  standardFee: number | null
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -227,8 +232,20 @@ export function BireyselSihirbaz({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="bs-fee">Ders başı ücret</Label>
-              <Input id="bs-fee" inputMode="decimal" value={lessonFee} onChange={(e) => setLessonFee(e.target.value)} placeholder="İsteğe bağlı" />
-              <p className="text-xs text-muted-foreground">Ders başı ücretlendirme ve raporlar için.</p>
+              <Input
+                id="bs-fee"
+                inputMode="decimal"
+                value={lessonFee}
+                onChange={(e) => setLessonFee(e.target.value)}
+                placeholder={secenekler.standardFee ? `Standart: ${formatCurrency(secenekler.standardFee)}` : 'İsteğe bağlı'}
+              />
+              <p className={cn('text-xs', secenekler.payPerLesson && !secenekler.standardFee && !lessonFee.trim() ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                {secenekler.standardFee
+                  ? 'Boş bırakırsanız standart ücret uygulanır; bu derse özel ücret varsa yazın.'
+                  : secenekler.payPerLesson
+                    ? 'Ücret girilmezse yapılan dersler hesaba tutarsız yazılır.'
+                    : 'Ders başı ücretlendirme ve raporlar için.'}
+              </p>
             </div>
           </div>
 

@@ -3,6 +3,7 @@ import 'server-only'
 import { term } from '@/lib/auth/tenant-context'
 import type { TenantContext } from '@/lib/auth/types'
 import { hasFeature } from '@/lib/modules/features'
+import { moduleSetting } from '@/lib/modules/settings'
 import { istanbulDateKey } from '@/lib/schedule'
 import type { createClient } from '@/lib/supabase/server'
 import type { SihirbazSecenekleri } from './bireysel-sihirbaz'
@@ -50,5 +51,7 @@ export async function sihirbazSecenekleri(
     subjectTerm: term(context, 'subject', 'Branş'),
     roomTerm: term(context, 'classroom', 'Derslik'),
     today: istanbulDateKey(new Date()),
+    payPerLesson: hasFeature(context, 'lesson_packages.pay_per_lesson'),
+    standardFee: Number(moduleSetting<number>(context, 'lesson_packages', 'default_lesson_fee')) || null,
   }
 }

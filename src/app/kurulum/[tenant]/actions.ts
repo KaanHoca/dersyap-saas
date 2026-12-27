@@ -7,7 +7,7 @@ import { hasPermission, isModuleEnabled, requireTenantContext } from '@/lib/auth
 import type { TenantContext } from '@/lib/auth/types'
 import { normalizePhone } from '@/lib/format'
 import { hasFeature } from '@/lib/modules/features'
-import { moduleSetting } from '@/lib/modules/settings'
+import { moduleSetting, normalizeSettings, resolveModuleSettings } from '@/lib/modules/settings'
 import { sihirbazFor, soruGorunur, type Cevaplar } from '@/lib/onboarding'
 import { etkiyiUygula } from '@/lib/onboarding/uygula'
 import { planLimitiAsildiMi } from '@/lib/plan-limits'
@@ -259,6 +259,33 @@ export async function paketEkle(
       : null,
   })
   if (error) return { error: dbHatasi(error.code, 'Paket eklenemedi.') }
+  yenile(slug)
+  return { success: true }
+}
+
+/**
+ * Ders başı ücretli kurumun standart ders ücreti (ders paketleri ayarı). Derse
+ * özel ücret girilmemiş her ders bu tutarla hesaba yazılır; 0 ya da boş: yok.
+ */
+export async function standartUcretKaydet(slug: string, ucret: number | null): Promise<Sonuc> {
+  const context = await baglam(slug)
+  if (!context) return { error: YETKI_YOK }
+  if (!hasFeature(context, 'lesson_packages.pay_per_lesson')) return { error: YETKI_YOK }
+  const p = z.number().min(0, 'Ücret eksi olamaz.').max(1_000_000, 'Ücret çok yüksek.').nullable().safeParse(ucret)
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Ücreti kontrol edin.' }
+
+  // set_module_config ayarların tamamını yazar: mevcutlarla birleştir.
+  const ayarlar = normalizeSettings('lesson_packages', {
+    ...resolveModuleSettings(context, 'lesson_packages'),
+    default_lesson_fee: p.data ?? 0,
+  })
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_module_config', {
+    p_tenant_id: context.tenant.id,
+    p_module: 'lesson_packages',
+    p_settings: ayarlar as never,
+  })
+  if (error) return { error: dbHatasi(error.code, 'Ders ücreti kaydedilemedi.') }
   yenile(slug)
   return { success: true }
 }

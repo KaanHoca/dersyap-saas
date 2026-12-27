@@ -153,6 +153,9 @@ export const MODULE_SETTINGS: Record<string, SettingDef[]> = {
       label: 'Az hak uyarısı', description: 'Kalan hak bu sayıya inince uyarı (ve iletişim açıksa veliye mesaj).' },
     { key: 'default_validity_days', type: 'number', default: 60, min: 0, max: 3650, feature: 'lesson_packages.expiry',
       label: 'Varsayılan geçerlilik (gün)', description: '0: süresiz.' },
+    // Okuyan: private.lesson_fee (veritabanı). Derse özel ücret girilmişse o geçerli.
+    { key: 'default_lesson_fee', type: 'number', default: 0, min: 0, max: 1_000_000, feature: 'lesson_packages.pay_per_lesson',
+      label: 'Standart ders ücreti (₺)', description: 'Ücreti ayrıca girilmemiş her ders bu tutarla hesaba yazılır. 0: standart ücret yok.' },
   ],
   communication: [
     { key: 'recipient', type: 'select', default: 'guardian',

@@ -32,6 +32,7 @@ export default async function DersHesaplariPage({ params, searchParams }: PagePr
   if (!isModuleEnabled(context, 'finance') || !hasPermission(context, 'finance.payment.read')) notFound()
 
   const canPay = hasPermission(context, 'finance.payment.create')
+  const canSetFee = hasPermission(context, 'core.module.manage')
   const canDelete = hasPermission(context, 'finance.payment.delete')
   const paymentDetails = hasFeature(context, 'finance.payment_details')
   const currency = context.tenant.currency
@@ -100,8 +101,32 @@ export default async function DersHesaplariPage({ params, searchParams }: PagePr
         <Alert>
           <AlertCircle />
           <AlertDescription>
-            {ucretsiz.length} derste ders ücreti tanımlı değil ({ucretsiz.slice(0, 3).map((h) => h.group_name).join(', ')}
-            {ucretsiz.length > 3 ? '…' : ''}). Bu derslerin tutarı hesaplanamaz; bireysel ders sayfasından &quot;ders başı ücret&quot; girin.
+            <p>
+              {ucretsiz.length} derste ders ücreti tanımlı değil:{' '}
+              {ucretsiz.slice(0, 3).map((h, i) => (
+                <span key={`${h.student_id}-${h.class_group_id}`}>
+                  {i > 0 && ', '}
+                  <Link
+                    href={h.group_type === 'private' ? `/${slug}/bireysel/${h.class_group_id}` : `/${slug}/gruplar/${h.class_group_id}`}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {h.group_name}
+                  </Link>
+                </span>
+              ))}
+              {ucretsiz.length > 3 ? '…' : ''}. Bu derslerin tutarı hesaplanamaz.
+            </p>
+            {canSetFee ? (
+              <p className="mt-1">
+                Tüm dersler için tek ücret:{' '}
+                <Link href={`/${slug}/ayarlar/moduller`} className="font-medium underline underline-offset-4">
+                  Ayarlar → Modüller → Ders paketleri
+                </Link>{' '}
+                içinde &quot;Standart ders ücreti&quot;. Bireysel derse özel ücret için dersin adına tıklayıp kalemle düzenleyin.
+              </p>
+            ) : (
+              <p className="mt-1">Ücreti kurum yöneticiniz Ayarlar&apos;dan ya da dersin sayfasından girebilir.</p>
+            )}
           </AlertDescription>
         </Alert>
       )}

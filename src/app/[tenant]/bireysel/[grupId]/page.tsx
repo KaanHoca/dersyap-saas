@@ -72,6 +72,9 @@ export default async function BireyselDetayPage({ params }: PageProps<'/[tenant]
   const today = istanbulDateKey(new Date())
   const packagesOn = isModuleEnabled(context, 'lesson_packages') && hasPermission(context, 'lesson_packages.package.read')
   const makeupOn = hasFeature(context, 'scheduling.makeup')
+  const standartUcret = hasFeature(context, 'lesson_packages.pay_per_lesson')
+    ? Number(moduleSetting<number>(context, 'lesson_packages', 'default_lesson_fee')) || null
+    : null
 
   const [enrRes, seriesRes, upcomingRes, pastRes, secenekler, makeupsRes] = await Promise.all([
     supabase.from('enrollments')
@@ -146,11 +149,13 @@ export default async function BireyselDetayPage({ params }: PageProps<'/[tenant]
               <h1 className="text-2xl font-semibold">{student?.full_name ?? grup.name}</h1>
               {enr?.status === 'frozen' && <Badge variant="outline" className="border-sky-500/20 bg-sky-500/10 text-sky-700">Dondurulmuş</Badge>}
               {grup.status === 'completed' && <Badge variant="outline">Tamamlandı</Badge>}
-              {canManage && <BilgiDuzenleDialog tenantSlug={slug} grupId={grupId} name={grup.name} lessonFee={grup.lesson_fee} />}
+              {canManage && <BilgiDuzenleDialog tenantSlug={slug} grupId={grupId} name={grup.name} lessonFee={grup.lesson_fee} standartUcret={standartUcret} />}
             </div>
             <p className="text-sm text-muted-foreground">
               {grup.courses?.subjects?.name ?? term(context, 'subject', 'Branş')} · {grup.staff?.full_name ?? 'Öğretmen yok'}
-              {grup.lesson_fee !== null && ` · ders başı ${formatCurrency(grup.lesson_fee)}`}
+              {grup.lesson_fee !== null
+                ? ` · ders başı ${formatCurrency(grup.lesson_fee)}`
+                : standartUcret && ` · ders başı ${formatCurrency(standartUcret)} (standart)`}
               {student && (
                 <> · <Link href={`/${slug}/ogrenciler/${student.id}`} className="underline-offset-4 hover:underline">öğrenci kartı</Link></>
               )}

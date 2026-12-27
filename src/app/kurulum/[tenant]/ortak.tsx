@@ -18,6 +18,8 @@ export type SihirbazVerisi = {
   oneriler: { branslar: string[]; derslikler: string[]; paketler: PaketOnerisi[] }
   ozellikler: {
     paketler: boolean
+    /** Ders başı ücret (lesson_packages.pay_per_lesson). */
+    dersBasi: boolean
     paketSuresi: boolean
     programUcreti: boolean
     /** Öğretmen başına seçilebilecek ödeme türleri (boşsa hak ediş kapalı); ilki öntanımlı. */
@@ -29,6 +31,8 @@ export type SihirbazVerisi = {
   ogretmenler: { id: string; ad: string; telefon: string | null; izinGunleri: number[]; ucret: number | null; ucretTuru: string | null }[]
   paketler: { id: string; name: string; lessonCount: number; sessionMinutes: number | null; price: number | null }[]
   programlar: { id: string; name: string; sessionMinutes: number | null; fee: number | null }[]
+  /** Kurumun standart ders ücreti (ders başı ücretli kurumda); yoksa null. */
+  standartUcret: number | null
   moduller: string[]
 }
 

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { hasFeature } from '@/lib/modules/features'
 import { hasPermission, isModuleEnabled, requireTenantContext } from '@/lib/auth/tenant-context'
 import { adimlar, baslangicCevaplari, sihirbazFor, type Cevaplar } from '@/lib/onboarding'
+import { moduleSetting } from '@/lib/modules/settings'
 import { createClient } from '@/lib/supabase/server'
 import { Sihirbaz } from './sihirbaz'
 import type { SihirbazVerisi } from './ortak'
@@ -64,6 +65,12 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
     const liste = kayitli.length ? kayitli : coklu ? gecerli : ['per_session']
     return coklu ? liste : ['per_session']
   }
+  const cevaplar = baslangicCevaplari(context.tenant.tenant_type, durum.answers ?? {})
+  const dersBasi = hasFeature(context, 'lesson_packages.pay_per_lesson')
+  // "Ders ücretini nasıl alıyorsunuz?" sorusu olan sektörde paket seçilmediyse
+  // (yalnız ders başı) paket formu gösterilmez; soru yoksa paketler açıkken gösterilir.
+  const ucretModeli = cevaplar.ucret_modeli
+  const paketSatisi = !Array.isArray(ucretModeli) || ucretModeli.includes('paket') || !dersBasi
   const veri: SihirbazVerisi = {
     slug,
     kurumAdi: context.tenant.name,
@@ -73,10 +80,11 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
       derslik: context.terminology.classroom ?? 'Derslik',
       program: context.terminology.course ?? 'Program',
     },
-    cevaplar: baslangicCevaplari(context.tenant.tenant_type, durum.answers ?? {}),
+    cevaplar,
     oneriler: sihirbaz.oneriler,
     ozellikler: {
-      paketler: isModuleEnabled(context, 'lesson_packages'),
+      paketler: isModuleEnabled(context, 'lesson_packages') && paketSatisi,
+      dersBasi,
       paketSuresi: hasFeature(context, 'lesson_packages.expiry'),
       programUcreti: hasFeature(context, 'academics.course_fee'),
       odemeTurleri: odemeTurleri(),
@@ -105,6 +113,7 @@ export default async function KurulumPage({ params, searchParams }: PageProps<'/
       sessionMinutes: p.session_minutes,
       fee: p.default_fee != null ? Number(p.default_fee) : null,
     })),
+    standartUcret: dersBasi ? Number(moduleSetting<number>(context, 'lesson_packages', 'default_lesson_fee')) || null : null,
     moduller: context.modules.map((m) => m.name),
   }
 

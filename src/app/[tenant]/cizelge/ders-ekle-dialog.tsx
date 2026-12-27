@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { dakikaEkle, ilkTarih, saatMetni } from '@/lib/cizelge'
-import { formatDate } from '@/lib/format'
+import { formatCurrency, formatDate } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { isoWeekdayOfKey, weekdayLabel } from '@/lib/schedule'
 import { bireyselOlustur, slotCakismaKontrol, type SlotCakisma } from '../bireysel/actions'
 import type { SihirbazSecenekleri } from '../bireysel/bireysel-sihirbaz'
@@ -72,6 +73,7 @@ export function DersEkleDialog({
   const [odaId, setOdaId] = useState(() =>
     s.classrooms.some((r) => r.id === ekleme.varsayilanOda) ? ekleme.varsayilanOda : ODA_YOK,
   )
+  const [ucret, setUcret] = useState('')
   const [tarih, setTarih] = useState(() =>
     secim.tarih && secim.tarih >= bugun ? secim.tarih : ilkTarih(bugun, secim.gun),
   )
@@ -113,7 +115,7 @@ export function DersEkleDialog({
         if ((k.conflicts ?? []).length > 0) { setCakismalar(k.conflicts!); return }
       }
       const r = await bireyselOlustur(tenantSlug, {
-        ...slot, studentId: ogrenciId, subjectId: bolumId, startDate: tarih, endDate: '', lessonFee: '', name: '',
+        ...slot, studentId: ogrenciId, subjectId: bolumId, startDate: tarih, endDate: '', lessonFee: s.payPerLesson ? ucret : '', name: '',
       })
       if (r.error) { setHata(r.error); return }
       toast.success('Ders çizelgeye eklendi; her hafta bu saatte tekrarlanacak.')
@@ -217,6 +219,24 @@ export function DersEkleDialog({
                   {s.classrooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+          )}
+
+          {s.payPerLesson && (
+            <div className="grid gap-2">
+              <Label htmlFor="cz-ucret">Ders başı ücret</Label>
+              <Input
+                id="cz-ucret"
+                inputMode="decimal"
+                value={ucret}
+                onChange={(e) => setUcret(e.target.value)}
+                placeholder={s.standardFee ? `Standart: ${formatCurrency(s.standardFee)}` : 'Ör. 800'}
+              />
+              <p className={cn('text-xs', !s.standardFee && !ucret.trim() ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
+                {s.standardFee
+                  ? 'Boş bırakırsanız standart ücret uygulanır; bu derse özel ücret varsa yazın.'
+                  : 'Ücret girilmezse yapılan dersler hesaba tutarsız yazılır.'}
+              </p>
             </div>
           )}
 

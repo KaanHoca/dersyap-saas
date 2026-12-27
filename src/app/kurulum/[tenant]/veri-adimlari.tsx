@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Loader2, Plus, X } from 'lucide-react'
+import { Check, Loader2, Plus, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,7 +12,7 @@ import { GunSecici } from '@/components/panel/gun-secici'
 import { formatCurrency } from '@/lib/format'
 import { weekdayShort } from '@/lib/schedule'
 import { cogul } from '@/lib/onboarding'
-import { bransEkle, derslikEkle, kayitKaldir, ogretmenEkle, paketEkle, programEkle } from './actions'
+import { bransEkle, derslikEkle, kayitKaldir, ogretmenEkle, paketEkle, programEkle, standartUcretKaydet } from './actions'
 import { AdimAlti, useAdimGecisi, type SihirbazVerisi } from './ortak'
 
 type AdimProps = { veri: SihirbazVerisi; onceki: string | null; sonraki: string | null }
@@ -337,16 +337,52 @@ export function UcretlerAdimi(props: AdimProps) {
   const [p, setP] = useState(bosPaket)
   const [g, setG] = useState(bosProgram)
   const ozl = veri.ozellikler
-  const bos = veri.paketler.length === 0 && veri.programlar.length === 0
+  const bos = veri.paketler.length === 0 && veri.programlar.length === 0 && veri.standartUcret === null
+  const [ucret, setUcret] = useState(veri.standartUcret != null ? String(veri.standartUcret) : '')
   const bransItems: Record<string, string> = Object.fromEntries([[BRANS_YOK, 'Seçilmedi'], ...veri.branslar.map((b) => [b.id, b.name])])
 
   return (
     <Cerceve
       {...props}
       baslik="Ücretler"
-      aciklama="Sattığınız paketleri ve ücretleri tanımlayın. Öğrenci kaydederken bunlardan seçeceksiniz."
+      aciklama={
+        ozl.dersBasi && !ozl.paketler && !ozl.programUcreti
+          ? 'Ders başı ücretinizi girin; yapılan her ders bu tutarla öğrencinin hesabına yazılır.'
+          : 'Sattığınız paketleri ve ücretleri tanımlayın. Öğrenci kaydederken bunlardan seçeceksiniz.'
+      }
       bos={bos}
     >
+      {ozl.dersBasi && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className="text-sm font-medium">Ders ücretiniz ne kadar?</h2>
+            <p className="text-xs text-muted-foreground">
+              Bir dersin standart ücreti. Yapılan her ders bu tutarla hesaba yazılır; farklı ücretli bir ders olursa
+              ders eklerken o derse özel ücret girebilirsiniz.
+            </p>
+          </div>
+          <form
+            className="grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-[12rem_auto] sm:items-end sm:justify-start shadow-xs"
+            onSubmit={(e) => {
+              e.preventDefault()
+              calistir(() => standartUcretKaydet(veri.slug, sayi(ucret)), () => toast.success('Ders ücreti kaydedildi.'))
+            }}
+          >
+            <Alan etiket="Ders başı ücret (₺)">
+              <Input type="number" inputMode="decimal" min={0} value={ucret} onChange={(e) => setUcret(e.target.value)} placeholder="Ör. 800" />
+            </Alan>
+            <Button type="submit" variant="outline" disabled={isPending || sayi(ucret) === (veri.standartUcret ?? null)}>
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}Kaydet
+            </Button>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            {veri.standartUcret != null
+              ? `Kayıtlı: ders başı ${formatCurrency(veri.standartUcret, 'TRY')}. Ayarlar → Modüller → Ders paketleri'nden de değiştirebilirsiniz.`
+              : 'Henüz kaydedilmedi. Ücret girilmeyen dersler hesaba tutarsız yazılır.'}
+          </p>
+        </section>
+      )}
+
       {ozl.paketler && (
         <section className="flex flex-col gap-3">
           <div>
