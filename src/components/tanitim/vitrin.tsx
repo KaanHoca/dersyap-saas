@@ -38,7 +38,7 @@ export function Vitrin() {
       ad: 'Çizelge',
       ikon: CalendarDays,
       baslik: 'Haftalık çizelge',
-      aciklama: 'Boş bir saate dokunup ders ekleyin, bir derse dokunup yoklamayı işaretleyin.',
+      aciklama: 'Boş bir saate dokunup ders ekleyin, bir derse dokunup yoklamayı işaretleyin. Uygulamada dersi sürükleyip kalıcı olarak yeni saatine taşırsınız.',
       icerik: <CizelgeDemo />,
     },
     {
@@ -46,7 +46,7 @@ export function Vitrin() {
       ad: 'Yoklama',
       ikon: ClipboardCheck,
       baslik: 'Öğretmenin telefonundan yoklama',
-      aciklama: 'Öğretmen yalnız kendi derslerini görür. Gelmeyen öğrenci telafi listesine kendiliğinden düşer.',
+      aciklama: 'Öğretmen yalnız kendi derslerini görür; yoklamayı aldığı an ders veli hesabına yazılır.',
       icerik: <YoklamaSlayti />,
     },
     {
@@ -54,7 +54,7 @@ export function Vitrin() {
       ad: 'Tahsilat',
       ikon: Wallet,
       baslik: 'Kim ne kadar ödedi, bir bakışta',
-      aciklama: 'Borçlu, peşin ödemiş ve hesabı kapalı öğrenciler ayrı ayrı. Gecikmiş alacak ayrıca sayılır.',
+      aciklama: 'Borçlu, peşin ödemiş ve hesabı kapalı öğrenciler ayrı ayrı; ödenmemiş dersler tek bakışta.',
       icerik: <TahsilatSlayti />,
     },
     {
@@ -62,7 +62,7 @@ export function Vitrin() {
       ad: 'Öğrenci kartı',
       ikon: UserRound,
       baslik: 'Öğrencinin bütün hikâyesi tek kartta',
-      aciklama: 'Veli bilgisi, paketteki kalan hak, çalıştığı eserler ve gireceği sınavlar.',
+      aciklama: 'Veli bilgisi, paketteki kalan hak, seviye ve repertuvar; kursunuza özgü bilgiler için kendi alanlarınız.',
       icerik: <OgrenciSlayti />,
     },
     {
@@ -70,7 +70,7 @@ export function Vitrin() {
       ad: 'Hak ediş',
       ikon: HandCoins,
       baslik: 'Ay sonunda öğretmen ödemeleri hazır',
-      aciklama: 'Ders başı, saatlik ya da aylık sabit: her öğretmen kendi ücret türüyle hesaplanır.',
+      aciklama: 'Ders başı ücret ya da aylık maaş: her öğretmen kendi ücretiyle, yoklaması alınan derslerden hesaplanır.',
       icerik: <HakedisSlayti />,
     },
     {
@@ -123,7 +123,12 @@ export function Vitrin() {
   return (
     <div>
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
-      <p className="mb-4 text-sm font-medium text-primary-accent">Uygulamanın içinden</p>
+      <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-primary-accent">
+        Uygulamanın içinden
+        <span className="rounded-full px-2.5 py-0.5 text-xs font-normal text-muted-foreground neu-inset-sm">
+          Örnek ekranlar · isimler ve tutarlar temsilî
+        </span>
+      </p>
       {/* Sekmeler */}
       <div className="flex items-center gap-3">
         <div
@@ -249,7 +254,7 @@ function Kutucuk({ etiket, deger, vurgu }: { etiket: string; deger: string; vurg
 
 /* ---------------------------------------------------------------- Yoklama */
 
-type Yoklama = 'geldi' | 'gelmedi' | 'mazeret' | null
+type Yoklama = 'geldi' | 'gelmedi' | 'izinli' | null
 
 const BUGUNUN_DERSLERI = [
   { saat: '14:00', ad: 'Kuzey Aslan', ders: 'Piyano' },
@@ -261,8 +266,10 @@ const BUGUNUN_DERSLERI = [
 function YoklamaSlayti() {
   const [durum, setDurum] = useState<Yoklama[]>(['geldi', 'geldi', null, null])
   const isaretle = (i: number, d: Yoklama) => setDurum((o) => o.map((x, j) => (j === i ? (x === d ? null : d) : x)))
-  const gelen = durum.filter((d) => d === 'geldi').length
-  const telafi = BUGUNUN_DERSLERI.filter((_, i) => durum[i] === 'gelmedi')
+  // Kurum kuralı (uygulamada varsayılan açık): haber vermeden gelmeyenin dersi de hesaba yazılır.
+  const [gelmeyeniYaz, setGelmeyeniYaz] = useState(true)
+  const yazilirMi = (d: Yoklama) => d === 'geldi' || (d === 'gelmedi' && gelmeyeniYaz)
+  const yazilan = durum.filter(yazilirMi).length
 
   return (
     <Pano className="grid items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:p-10">
@@ -286,7 +293,7 @@ function YoklamaSlayti() {
                     [
                       ['geldi', 'Geldi'],
                       ['gelmedi', 'Gelmedi'],
-                      ['mazeret', 'Mazeretli'],
+                      ['izinli', 'İzinli'],
                     ] as const
                   ).map(([kod, ad]) => (
                     <button
@@ -319,28 +326,41 @@ function YoklamaSlayti() {
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <Kutucuk etiket="Yoklaması alınan" deger={`${durum.filter(Boolean).length} / ${BUGUNUN_DERSLERI.length}`} />
-          <Kutucuk etiket="Veli hesaplarına yazılan" deger={tl.format(gelen * 800)} vurgu="mavi" />
+          <Kutucuk etiket="Veli hesaplarına yazılan" deger={tl.format(yazilan * 800)} vurgu="mavi" />
         </div>
         <div className="rounded-2xl bg-card p-4 shadow-sm">
-          <p className="text-sm font-semibold">Telafi bekleyenler</p>
-          {telafi.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Telefonda bir öğrenciyi “Gelmedi” işaretleyin, buraya düşsün.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-2 text-sm">
-              {telafi.map((d) => (
-                <li key={d.ad} className="flex items-center justify-between gap-3">
-                  <span>
-                    {d.ad} <span className="text-muted-foreground">· {d.ders}</span>
-                  </span>
-                  <Rozet ton="borc">Telafi planlanacak</Rozet>
-                </li>
-              ))}
-            </ul>
-          )}
+          <p className="text-sm font-semibold">Bugünün hesabı</p>
+          <ul className="mt-2 flex flex-col gap-2 text-sm">
+            {BUGUNUN_DERSLERI.map((d, i) => (
+              <li key={d.ad} className="flex items-center justify-between gap-3">
+                <span>
+                  {d.ad} <span className="text-muted-foreground">· {d.ders}</span>
+                </span>
+                {durum[i] === null ? (
+                  <span className="text-xs text-muted-foreground">Yoklama bekliyor</span>
+                ) : yazilirMi(durum[i]) ? (
+                  <Rozet ton="pesin">₺800 hesaba yazıldı</Rozet>
+                ) : (
+                  <Rozet ton="kapali">Hesaba yazılmadı</Rozet>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl p-4 text-sm neu-inset-sm">
+          <span>
+            <span className="block font-medium">Haber vermeden gelmeyenin dersi hesaba yazılsın</span>
+            <span className="block text-xs text-muted-foreground">Kurum kuralı; ayarlardan değişir</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={gelmeyeniYaz}
+            onChange={(e) => setGelmeyeniYaz(e.target.checked)}
+            className="size-5 shrink-0 accent-primary-accent"
+          />
+        </label>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Mazeretli işaretlenen ders hesaba yazılmaz; geç iptalde dersin düşüp düşmeyeceği kurumun kuralına göre
-          belirlenir.
+          İzinli işaretlenen ders hesaba yazılmaz. Önceden iptal edilen ders, kurallarınıza göre telafi listesine düşer.
         </p>
       </div>
     </Pano>
@@ -362,7 +382,7 @@ function TahsilatSlayti() {
     <Pano className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kutucuk etiket="Aralık tahsilatı" deger="₺18.400" />
-        <Kutucuk etiket="Gecikmiş alacak" deger="₺2.900" vurgu="kirmizi" />
+        <Kutucuk etiket="Ödenmemiş dersler" deger="₺2.900" vurgu="kirmizi" />
         <Kutucuk etiket="Peşin bakiye" deger="₺8.000" vurgu="mavi" />
         <Kutucuk etiket="Ödeme bekleyen veli" deger="2" />
       </div>
@@ -457,10 +477,10 @@ function OgrenciSlayti() {
           <ul className="mt-3 flex flex-col gap-2.5 text-sm">
             {(
               [
-                ['Clementi, Sonatin Op. 36 No. 1', 'Tamamlandı', 'yesil'],
+                ['Clementi, Sonatin Op. 36 No. 1', 'Sahnede çalındı', 'yesil'],
                 ['Beethoven, Für Elise', 'Çalışılıyor', 'pesin'],
                 ['Bach, Minuet in G', 'Tamamlandı', 'yesil'],
-                ['Burgmüller, Arabesque', 'Sırada', 'kapali'],
+                ['Burgmüller, Arabesque', 'Verildi', 'kapali'],
               ] as const
             ).map(([eser, durum, ton]) => (
               <li key={eser} className="flex items-center justify-between gap-3">
@@ -471,32 +491,28 @@ function OgrenciSlayti() {
           </ul>
         </div>
         <div className="rounded-2xl bg-card p-5 shadow-sm">
-          <p className="text-sm font-semibold">Sınavlar ve seviye</p>
-          <ol className="relative mt-4 flex flex-col gap-4 border-l border-border pl-5 text-sm">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold">Özel alanlar</p>
+            <span className="text-xs text-muted-foreground">kurumun tanımladığı</span>
+          </div>
+          <dl className="mt-3 flex flex-col gap-2.5 text-sm">
             {[
-              ['Mart 2026', 'ABRSM Grade 3', 'Hazırlanıyor', true],
-              ['Haziran 2025', 'ABRSM Grade 2', 'Merit ile geçti', false],
-              ['Ocak 2025', 'Kur geçiş', 'Grade 1 → 2', false],
-            ].map(([tarih, ad, sonuc, yakin]) => (
-              <li key={String(ad)} className="relative">
-                <span
-                  aria-hidden
-                  className={cn(
-                    'absolute top-1 -left-[1.6rem] size-2.5 rounded-full',
-                    yakin ? 'bg-primary-accent ring-4 ring-primary/20' : 'bg-muted-foreground/40',
-                  )}
-                />
-                <p className="text-xs text-muted-foreground">{tarih}</p>
-                <p className="font-medium">{ad}</p>
-                <p className={cn('text-xs', yakin ? 'text-primary-accent' : 'text-muted-foreground')}>{sonuc}</p>
-              </li>
+              ['Evdeki enstrümanı', 'Dijital piyano'],
+              ['Okulu', 'Atatürk Ortaokulu'],
+              ['Hedefi', 'Grade 3 sınavı'],
+              ['Fotoğraf izni', 'Var'],
+            ].map(([alan, deger]) => (
+              <div key={alan} className="flex items-center justify-between gap-3">
+                <dt className="text-muted-foreground">{alan}</dt>
+                <dd className="text-right font-medium">{deger}</dd>
+              </div>
             ))}
-          </ol>
+          </dl>
         </div>
         <div className="rounded-2xl p-4 text-sm leading-relaxed neu-inset-sm sm:col-span-2">
           <span className="font-medium">Öğretmen notu:</span>{' '}
           <span className="text-muted-foreground">
-            Sol el bağımsızlığı iyi gidiyor. Mart sınavı için gam ve arpejlere haftada iki kez ağırlık verelim.
+            Sol el bağımsızlığı iyi gidiyor. Sınav hazırlığı için gam ve arpejlere haftada iki kez ağırlık verelim.
           </span>
         </div>
       </div>
@@ -507,9 +523,9 @@ function OgrenciSlayti() {
 /* --------------------------------------------------------------- Hak ediş */
 
 const OGRETMEN_HAKEDIS = [
-  { ad: 'Selin Arıkan', brans: 'Piyano, solfej', tur: 'Ders başı %50', ayrinti: '18 ders', tutar: 7200 },
-  { ad: 'Murat Demirtaş', brans: 'Gitar, ukulele', tur: 'Saatlik ₺450', ayrinti: '14 saat', tutar: 6300 },
-  { ad: 'Deniz Uysal', brans: 'Resim, seramik', tur: 'Aylık sabit', ayrinti: '22 ders', tutar: 12000 },
+  { ad: 'Selin Arıkan', brans: 'Piyano, solfej', tur: 'Ders başı ₺400', ayrinti: '18 ders', tutar: 7200 },
+  { ad: 'Murat Demirtaş', brans: 'Gitar, ukulele', tur: 'Ders başı ₺450', ayrinti: '14 ders', tutar: 6300 },
+  { ad: 'Deniz Uysal', brans: 'Resim, seramik', tur: 'Aylık maaş', ayrinti: '22 ders', tutar: 12000 },
 ]
 
 function HakedisSlayti() {
@@ -556,7 +572,7 @@ function HakedisSlayti() {
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        Öğretmen kendi hak edişini ders ders görür; ödeme yapıldığında hesabı kapanır.
+        Her hak edişin ders ders dökümü görünür. Branşa ya da ders süresine göre farklı ücret tanımlayabilir, haber vermeden gelinmeyen derslerin ödenip ödenmeyeceğini seçebilirsiniz.
       </p>
     </Pano>
   )
@@ -566,27 +582,27 @@ function HakedisSlayti() {
 
 const SABLONLAR = [
   {
-    kod: 'ozet',
-    ad: 'Aylık özet',
-    metin:
-      'Merhaba Ayşe Hanım, Mira’nın Aralık ayında 4 piyano dersi yapıldı. Ödemeniz alındı, hesabınız kapalı. Paketinde 3 ders kaldı. İyi haftalar dileriz.',
-  },
-  {
     kod: 'hatirlatma',
     ad: 'Ders hatırlatma',
     metin: 'Merhaba Ayşe Hanım, Mira’nın yarın (Cuma) saat 15:00’te piyano dersi var. Görüşmek üzere!',
   },
   {
-    kod: 'odeme',
-    ad: 'Ödeme hatırlatma',
+    kod: 'paket',
+    ad: 'Paket hakkı azaldı',
     metin:
-      'Merhaba Ayşe Hanım, Mira’nın hesabında ödenmemiş 2 ders (₺1.600) görünüyor. Uygun olduğunuzda ödeme yapabilirsiniz. Teşekkürler.',
+      'Merhaba Ayşe Hanım, Mira’nın 8 derslik piyano paketinde 1 ders hakkı kaldı. Yenilemek isterseniz bize yazmanız yeterli.',
   },
   {
     kod: 'telafi',
-    ad: 'Telafi daveti',
+    ad: 'Telafi dersi',
     metin:
-      'Merhaba Ayşe Hanım, Mira’nın kaçırdığı ders için Salı 16:00’ya telafi dersi ayarladık. Uygun değilse bize yazmanız yeterli.',
+      'Merhaba Ayşe Hanım, Mira’nın iptal olan piyano dersi için Salı 16:00’ya telafi dersi planladık. Uygun değilse bize yazın.',
+  },
+  {
+    kod: 'iptal',
+    ad: 'Ders iptali',
+    metin:
+      'Merhaba Ayşe Hanım, öğretmenimiz Selin Hanım’ın rahatsızlığı nedeniyle Mira’nın Cuma 15:00 dersi iptal edildi. Telafi için sizinle iletişime geçeceğiz.',
   },
 ]
 
@@ -622,7 +638,7 @@ function MesajSlayti() {
           <dd className="text-right">WhatsApp</dd>
         </dl>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Ad, ders, saat ve borç bilgisi kayıtlardan gelir. Gönder dediğinizde WhatsApp mesaj hazır açılır.
+          Ad, ders, tarih, saat ve kalan hak kayıtlardan gelir. Gönder dediğinizde WhatsApp mesaj hazır açılır.
         </p>
       </div>
 

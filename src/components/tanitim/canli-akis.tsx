@@ -6,6 +6,7 @@ import {
   Check,
   HandCoins,
   MessageCircle,
+  PauseCircle,
   ReceiptText,
   UserPlus,
   Wallet,
@@ -31,11 +32,12 @@ type Olay = { ikon: LucideIcon; ton: 'yesil' | 'mavi' | 'amber'; baslik: string;
 const OLAYLAR: Olay[] = [
   { ikon: Check, ton: 'yesil', baslik: 'Yoklama alındı', ayrinti: 'Elif Yıldız · Piyano, 15:00' },
   { ikon: ReceiptText, ton: 'mavi', baslik: 'Veli hesabına yazıldı', ayrinti: 'Şan dersi · ₺800' },
-  { ikon: Wallet, ton: 'yesil', baslik: 'Veli ödeme yaptı', ayrinti: 'Ayşe Karaca · ₺3.200 havale' },
+  { ikon: Wallet, ton: 'yesil', baslik: 'Tahsilat kaydedildi', ayrinti: 'Ayşe Karaca · ₺3.200 havale' },
   { ikon: CalendarClock, ton: 'amber', baslik: 'Telafi dersi planlandı', ayrinti: 'Kerem Polat · Salı 16:00' },
   { ikon: UserPlus, ton: 'mavi', baslik: 'Yeni öğrenci kaydı', ayrinti: 'Mira Karaca · Piyano deneme dersi' },
-  { ikon: MessageCircle, ton: 'yesil', baslik: 'Veliye mesaj hazır', ayrinti: 'Aylık özet · WhatsApp' },
+  { ikon: MessageCircle, ton: 'yesil', baslik: 'Veliye mesaj hazır', ayrinti: 'Yarınki ders hatırlatması · WhatsApp' },
   { ikon: HandCoins, ton: 'mavi', baslik: 'Hak ediş hazır', ayrinti: 'Selin Arıkan · ₺7.200' },
+  { ikon: PauseCircle, ton: 'amber', baslik: 'Kayıt donduruldu', ayrinti: 'Can Aydın · 1–15 Şubat' },
 ]
 
 /** Fotoğrafın kenarlarında dört nokta; ardışık iki kart hep birbirinden uzak düşer. */

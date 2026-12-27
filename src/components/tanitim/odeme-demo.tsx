@@ -54,7 +54,7 @@ export function OdemeDemo() {
 
       {/* Ödeme seçimi */}
       <div className="mt-6">
-        <p className="text-xs font-medium text-muted-foreground">Veli ne kadar ödüyor?</p>
+        <p className="text-xs font-medium text-muted-foreground">Veli ne kadar ödedi? Ödemeyi kurum kaydeder.</p>
         <div className="mt-2 flex flex-wrap gap-1 rounded-2xl p-1 neu-inset-sm sm:inline-flex" role="group" aria-label="Ödeme seçimi">
           {SECENEKLER.map((s) => {
             const aktif = s.kod === secim

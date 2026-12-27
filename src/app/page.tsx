@@ -3,15 +3,20 @@ import Image, { type StaticImageData } from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
+  ArrowDown,
   BarChart3,
   CalendarOff,
   Check,
   GraduationCap,
   KeyRound,
+  ListPlus,
   Megaphone,
   MessageCircle,
+  MoveRight,
+  PauseCircle,
   RotateCcw,
   UserPlus,
+  Users,
 } from 'lucide-react'
 
 import { CanliAkis } from '@/components/tanitim/canli-akis'
@@ -58,7 +63,7 @@ const YOLCULUK = [
   {
     baslik: 'Yoklama alınır',
     metin:
-      'Öğretmen kendi hesabıyla girer, yalnız kendi çizelgesini görür ve yoklamayı dersin sonunda alır. Gelmeyen öğrenci telafi listesine düşer.',
+      'Öğretmen kendi hesabıyla girer, yalnız kendi çizelgesini görür ve yoklamayı dersin sonunda alır. İptal edilen ders, kurallarınıza göre telafi listesine düşer.',
   },
   {
     baslik: 'Hesaba yazılır',
@@ -73,7 +78,7 @@ const YOLCULUK = [
   {
     baslik: 'Öğretmen hak edişi çıkar',
     metin:
-      'Ay sonunda her öğretmenin verdiği dersler ve ücret türüne (ders başı, saatlik ya da aylık) göre hak edişi hesaplanmış olur.',
+      'Ay sonunda her öğretmenin verdiği dersler ve ücret türüne (ders başı ya da aylık maaş) göre hak edişi hesaplanmış olur.',
   },
 ]
 
@@ -97,7 +102,7 @@ const GUNDELIK = [
   {
     icon: RotateCcw,
     baslik: 'Telafi takibi',
-    metin: 'Gelmeyen ya da iptal edilen dersler telafi listesinde bekler; hangi telafinin hak edildiğini kurallarınız belirler.',
+    metin: 'İptal edilen dersler telafi listesinde bekler; öğrencinin iptalinde telafi hakkı doğup doğmayacağını kurallarınız belirler.',
   },
   {
     icon: CalendarOff,
@@ -118,6 +123,26 @@ const GUNDELIK = [
     icon: GraduationCap,
     baslik: 'Öğrenci ve veli kartı',
     metin: 'Kardeşler, veliler, dersler, ödemeler ve notlar aynı sayfada; aradığınızı adıyla bulursunuz.',
+  },
+  {
+    icon: PauseCircle,
+    baslik: 'Kayıt dondurma',
+    metin: 'Öğrenci ara verdiğinde kaydını tarih aralığıyla dondurun; o aralıktaki dersleri çizelgeden kalkar, sonraki dersleri yerinde durur.',
+  },
+  {
+    icon: MoveRight,
+    baslik: 'Ders saati değişikliği',
+    metin: 'Bireysel dersi çizelgede yeni saatine sürükleyin; gelecek haftalar güncellenir, çakışan tarihler size bildirilir.',
+  },
+  {
+    icon: ListPlus,
+    baslik: 'Size özel öğrenci alanları',
+    metin: 'Enstrümanı var mı, hangi okula gidiyor, hedefi ne: kursunuza özgü bilgileri kendi tanımladığınız alanlarda tutun.',
+  },
+  {
+    icon: Users,
+    baslik: 'Grup ve bireysel dersler',
+    metin: 'Koro, atölye ya da birebir ders: grup ve bireysel dersler aynı çizelgede, aynı yoklama ve hesap düzeninde.',
   },
 ]
 
@@ -180,6 +205,13 @@ export default function AnaSayfa() {
                     WhatsApp’tan sorun
                   </WhatsAppButonu>
                 )}
+                <a
+                  href="#ekranlar"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-base font-medium text-primary-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  Ekranları deneyin
+                  <ArrowDown className="size-4" aria-hidden />
+                </a>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">
                 Kredi kartı istenmez. Deneme süresince bütün modüller açık.
@@ -203,7 +235,7 @@ export default function AnaSayfa() {
         </section>
 
         {/* Uygulamanın içinden: kaydırmalı ekran vitrini (şerit tam genişlikte) */}
-        <section aria-label="Uygulamanın ekranları" className="-mt-4 pb-20 md:-mt-8 md:pb-28">
+        <section id="ekranlar" aria-label="Uygulamanın ekranları" className="-mt-4 scroll-mt-20 pb-20 md:-mt-8 md:pb-28">
           <Vitrin />
         </section>
 
@@ -257,7 +289,7 @@ export default function AnaSayfa() {
 
             {/* Bir dersin parası üç adımda */}
             <ol className="mt-14 grid gap-6 md:grid-cols-3">
-              <AdimKarti no={1} baslik="Öğretmen yoklamayı alır" metin="Ders bitince telefonundan “geldi” der. Gelmeyen öğrenci telafi listesine düşer.">
+              <AdimKarti no={1} baslik="Öğretmen yoklamayı alır" metin="Ders bitince telefonundan “geldi” der. Haber vermeden gelmeyenin dersinin yazılıp yazılmayacağını kurum seçer.">
                 <div className="relative h-full overflow-hidden rounded-xl">
                   <Image
                     src={ogretmenYoklama}
@@ -287,10 +319,10 @@ export default function AnaSayfa() {
                 </ul>
               </AdimKarti>
 
-              <AdimKarti no={3} baslik="Ay sonu hak ediş hazır" metin="Yapılan her ders öğretmenin oranıyla hak edişine eklenir; ay sonunda hesap çıkarmanız gerekmez.">
+              <AdimKarti no={3} baslik="Ay sonu hak ediş hazır" metin="Yoklaması alınan her ders öğretmenin ders başı ücretiyle hak edişine eklenir; ay sonunda hesap çıkarmanız gerekmez.">
                 <ul className="flex h-full flex-col justify-center gap-2 rounded-xl p-4 text-sm neu-inset-sm">
                   <Satir sol="Selin Arıkan · Aralık" sag="18 ders" />
-                  <Satir sol="Ders başı oran" sag="%50" />
+                  <Satir sol="Ders başı ücret" sag="₺400" />
                   <li className="mt-1 flex items-baseline justify-between border-t border-border/60 pt-2.5">
                     <span className="font-medium">Hak ediş</span>
                     <span className="font-display text-xl font-semibold tabular-nums text-primary-accent">₺7.200</span>
@@ -304,8 +336,9 @@ export default function AnaSayfa() {
               <div>
                 <h3 className="font-display text-2xl font-semibold tracking-tight">Ödeme ve takip kolaylığı</h3>
                 <p className="mt-3 leading-relaxed text-muted-foreground">
-                  O dersi, birikmiş borcun tamamını ya da gelecek dersleri önden. Ödeme en eski dersten başlayarak
-                  kapatır, artanı peşin olarak bekler.
+                  Veli o dersi, birikmiş borcun tamamını ya da gelecek dersleri önden öder; siz ödemeyi kaydedersiniz.
+                  Ödeme en eski dersten başlayarak kapatır, artanı peşin olarak bekler. Kimin borçlu, kimin peşin
+                  olduğu tahsilat ekranında her an görünür.
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   Paketle çalışıyorsanız her derste paketten bir hak düşer, kalan hak öğrenci kartında görünür.

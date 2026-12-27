@@ -267,8 +267,9 @@ export function CizelgeDemo() {
       <dl aria-live="polite" className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <Ozet etiket="Bu hafta" deger={`${liste.length} ders`} />
         <Ozet etiket="Yoklaması alınan" deger={`${geldi + gelmedi} ders`} />
-        <Ozet etiket="Telafi bekleyen" deger={`${gelmedi} öğrenci`} />
-        <Ozet etiket="Veli hesaplarına yazılan" deger={tl.format(geldi * ogretmen.ucret)} vurgu />
+        <Ozet etiket="Gelmeyen" deger={`${gelmedi} öğrenci`} />
+        {/* Varsayılan kural: haber vermeden gelmeyenin dersi de hesaba yazılır (kurum kapatabilir). */}
+        <Ozet etiket="Veli hesaplarına yazılan" deger={tl.format((geldi + gelmedi) * ogretmen.ucret)} vurgu />
       </dl>
     </div>
   )
@@ -329,7 +330,7 @@ function DersKutusu({
       </span>
       {gelmedi ? (
         <span className="w-fit truncate rounded-full bg-destructive/10 px-1.5 py-px text-[10px] font-medium leading-tight text-destructive">
-          Telafi bekliyor
+          Gelmedi
         </span>
       ) : (
         <span className="truncate text-[11px] leading-tight text-muted-foreground">{BRANS_ADI[ders.brans]}</span>
