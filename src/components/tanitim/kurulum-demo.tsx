@@ -40,10 +40,10 @@ export function KurulumDemo() {
     <div className="rounded-2xl bg-card p-5 shadow-xl sm:p-6">
       <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>Kurulum</span>
-        <span className="tabular-nums">3 / 6</span>
+        <span className="tabular-nums">3 / 11</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full w-1/2 rounded-full bg-primary-accent" />
+        <div className="h-full w-[27%] rounded-full bg-primary-accent" />
       </div>
 
       <fieldset className="mt-5">

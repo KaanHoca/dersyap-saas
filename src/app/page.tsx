@@ -453,26 +453,27 @@ export default function AnaSayfa() {
             <div>
               <BolumBasligi>Kurulum birkaç soruda biter</BolumBasligi>
               <p className="mt-4 max-w-lg text-muted-foreground">
-                Kurumunuzu açtığınızda sihirbaz size nasıl çalıştığınızı sorar ve ekranları cevaplarınıza göre
-                hazırlar. Ayarları sonradan istediğiniz zaman değiştirebilirsiniz.
+                Kurumunuzu açtığınızda sihirbaz önce nasıl çalıştığınızı sorar ve ekranları cevaplarınıza göre
+                hazırlar. Sonra bölüm, oda, öğretmen ve ücretlerinizi eklersiniz; bu kayıtları atlayıp sonra panelden de
+                girebilirsiniz. Ayarları istediğiniz zaman değiştirebilirsiniz.
               </p>
-              <ol className="mt-8 flex flex-col gap-3">
-                {[
-                  'Çalışma saatleri ve açık günler',
-                  'Öğrencileriniz ve ders türleri',
-                  'Ücret ve ödeme şekli',
-                  'Devamsızlık, iptal ve telafi kuralları',
-                  'Öğretmenler ve hak ediş',
-                  'Branşlar, derslikler ve ücretler',
-                ].map((adim, i) => (
-                  <li key={adim} className="flex items-center gap-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary-border bg-accent/50 text-sm font-medium text-accent-foreground tabular-nums">
-                      {i + 1}
-                    </span>
-                    <span>{adim}</span>
-                  </li>
-                ))}
-              </ol>
+              <KurulumListesi
+                baslik="Önce birkaç soru"
+                baslangic={1}
+                adimlar={[
+                  'Öğrenciler ve dersler',
+                  'Çalışma saatleri',
+                  'Ücret ve ödeme',
+                  'İptal ve telafi',
+                  'Öğretmen ödemeleri',
+                  'Ek hizmetler',
+                ]}
+              />
+              <KurulumListesi
+                baslik="Sonra kayıtlar (isterseniz atlayın)"
+                baslangic={7}
+                adimlar={['Bölümler', 'Odalar ve stüdyolar', 'Öğretmenler', 'Ücretler']}
+              />
             </div>
             <KurulumDemo />
           </div>
@@ -621,6 +622,25 @@ function YuzenKart({ className, gecikme, children }: { className?: string; gecik
       )}
     >
       {children}
+    </div>
+  )
+}
+
+/** Kurulum bölümündeki numaralı adım listesi; numaralar sihirbazdaki sırayla aynı. */
+function KurulumListesi({ baslik, baslangic, adimlar }: { baslik: string; baslangic: number; adimlar: string[] }) {
+  return (
+    <div className="mt-8">
+      <p className="text-sm font-medium text-muted-foreground">{baslik}</p>
+      <ol className="mt-3 grid gap-3 sm:grid-cols-2" start={baslangic}>
+        {adimlar.map((adim, i) => (
+          <li key={adim} className="flex items-center gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary-border bg-accent/50 text-sm font-medium text-accent-foreground tabular-nums">
+              {baslangic + i}
+            </span>
+            <span>{adim}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
