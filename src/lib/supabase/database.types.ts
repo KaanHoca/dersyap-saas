@@ -4621,6 +4621,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      account_deletion_preview: {
+        Args: never
+        Returns: {
+          member_count: number
+          student_count: number
+          tenant_id: string
+          tenant_name: string
+        }[]
+      }
       am_i_platform_admin: { Args: never; Returns: boolean }
       cancel_session: {
         Args: { p_party: string; p_reason?: string; p_session_id: string }
@@ -4818,6 +4827,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_my_account: { Args: { p_email: string }; Returns: undefined }
       create_private_lesson: {
         Args: {
           p_classroom_id?: string

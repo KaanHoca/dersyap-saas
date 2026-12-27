@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { DAVET_CEREZI, DAVET_YOLU } from '@/lib/davet'
 import { env } from '@/lib/env'
+import { sifreKurali } from '@/lib/sifre-kurali'
 import { createClient } from '@/lib/supabase/server'
 
 export type ActionState = {
@@ -18,12 +19,6 @@ const girisSchema = z.object({
   email: z.email({ message: 'Geçerli bir e-posta adresi girin.' }),
   password: z.string().min(1, 'Şifrenizi girin.'),
 })
-
-const sifreKurali = z
-  .string()
-  .min(8, 'Şifre en az 8 karakter olmalı.')
-  .regex(/[a-zA-ZğüşıöçĞÜŞİÖÇ]/, 'Şifre en az bir harf içermeli.')
-  .regex(/[0-9]/, 'Şifre en az bir rakam içermeli.')
 
 const kayitSchema = z.object({
   firstName: z.string().trim().min(2, 'Adınızı girin.'),
