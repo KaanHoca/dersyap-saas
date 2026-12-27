@@ -157,13 +157,15 @@ export async function kayitOl(
     })
     return {
       success:
-        'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın; ardından davet ekranına döneceksiniz.',
+        'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın; ardından davet ekranına döneceksiniz. E-posta birkaç dakika içinde gelmezse bu adresle zaten bir hesabınız olabilir: giriş yapmayı ya da şifrenizi sıfırlamayı deneyin.',
     }
   }
 
+  // Adres zaten kayıtlıysa Supabase mail göndermez ama aynı yanıtı verir (adres taramasını önlemek için);
+  // yanıtı ayırmıyoruz, yönlendirmeyi herkese gösterilen metne koyuyoruz.
   return {
     success:
-      'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın.',
+      'Hesabınız oluşturuldu. E-posta adresinize gönderdiğimiz bağlantıya tıklayarak doğrulayın. E-posta birkaç dakika içinde gelmezse bu adresle zaten bir hesabınız olabilir: giriş yapmayı ya da şifrenizi sıfırlamayı deneyin.',
   }
 }
 

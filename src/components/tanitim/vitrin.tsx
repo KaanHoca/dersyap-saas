@@ -258,9 +258,9 @@ type Yoklama = 'geldi' | 'gelmedi' | 'izinli' | null
 
 const BUGUNUN_DERSLERI = [
   { saat: '14:00', ad: 'Kuzey Aslan', ders: 'Piyano' },
-  { saat: '15:00', ad: 'Mira Karaca', ders: 'Piyano' },
+  { saat: '15:00', ad: 'Duru Eren', ders: 'Piyano' },
   { saat: '16:00', ad: 'Defne Kurt', ders: 'Solfej' },
-  { saat: '17:00', ad: 'Emir Çetin', ders: 'Piyano' },
+  { saat: '17:00', ad: 'Toprak Uçar', ders: 'Piyano' },
 ]
 
 function YoklamaSlayti() {

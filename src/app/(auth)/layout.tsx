@@ -23,17 +23,6 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
       {/* Kartı öne çıkar: auth zemininde belirgin yükselme gölgesi. */}
       <div className="w-full max-w-sm [&_[data-slot=card]]:shadow-lg">{children}</div>
 
-      <p className="max-w-sm text-center text-xs text-balance text-muted-foreground">
-        Devam ederek{' '}
-        <Link href="/kosullar" className="underline underline-offset-4 hover:text-foreground">
-          Kullanım Koşulları
-        </Link>{' '}
-        ve{' '}
-        <Link href="/kvkk" className="underline underline-offset-4 hover:text-foreground">
-          KVKK Aydınlatma Metni
-        </Link>
-        &apos;ni kabul etmiş olursunuz.
-      </p>
     </div>
   )
 }
