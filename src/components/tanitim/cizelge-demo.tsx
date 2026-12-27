@@ -48,15 +48,22 @@ const BRANS_ADI: Record<Brans, string> = {
   seramik: 'Seramik',
 }
 
-/* Branş renkleri: uygulamadaki branş paleti gibi yumuşak zemin + koyu şerit. */
+/* Branş renkleri: uygulamadaki gibi tek renk; kutunun zemini bu renkten açılır, solda çubuk olur. */
 const BRANS_RENGI: Record<Brans, string> = {
-  piyano: 'bg-[oklch(0.93_0.045_234)] border-l-[oklch(0.62_0.11_238)]',
-  solfej: 'bg-[oklch(0.955_0.025_240)] border-l-[oklch(0.72_0.08_240)]',
-  gitar: 'bg-[oklch(0.94_0.045_78)] border-l-[oklch(0.70_0.10_70)]',
-  ukulele: 'bg-[oklch(0.96_0.03_82)] border-l-[oklch(0.78_0.08_78)]',
-  resim: 'bg-[oklch(0.94_0.04_160)] border-l-[oklch(0.62_0.08_160)]',
-  seramik: 'bg-[oklch(0.955_0.025_150)] border-l-[oklch(0.72_0.06_150)]',
+  piyano: 'oklch(0.66 0.11 238)',
+  solfej: 'oklch(0.72 0.08 262)',
+  gitar: 'oklch(0.74 0.12 72)',
+  ukulele: 'oklch(0.78 0.10 92)',
+  resim: 'oklch(0.66 0.10 158)',
+  seramik: 'oklch(0.66 0.08 40)',
 }
+
+/* Uygulamadaki çizelgeyle aynı: kapalı/izinli günler hafif çizgili, ızgara çizgileri sönük. */
+const CIZGILI = {
+  backgroundImage:
+    'repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in oklab, var(--muted-foreground) 9%, transparent) 7px 8px)',
+}
+const CIZGI = 'border-border/45'
 
 function d(id: string, gun: number, saat: number, ogrenci: string, brans: Brans, durum: Durum = 'planli'): Ders {
   return { id, gun, saat, ogrenci, brans, durum }
@@ -158,14 +165,14 @@ export function CizelgeDemo() {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-card shadow-xl">
+    <div className="rounded-3xl bg-card p-3 shadow-xl sm:p-4">
       {/* Üst çubuk: uygulamadaki çizelge başlığı ve öğretmen seçimi */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-sidebar/60 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1 pb-3 sm:px-2">
         <div>
           <p className="text-sm font-semibold">Haftalık Çizelge</p>
           <p className="text-xs text-muted-foreground">Örnek kurs</p>
         </div>
-        <div className="flex rounded-lg border bg-background p-0.5" role="group" aria-label="Öğretmen">
+        <div className="flex gap-1 rounded-xl p-1 neu-inset-sm" role="group" aria-label="Öğretmen">
           {OGRETMENLER.map((o) => (
             <button
               key={o.id}
@@ -173,8 +180,10 @@ export function CizelgeDemo() {
               aria-pressed={o.id === ogretmen.id}
               onClick={() => setOgretmenId(o.id)}
               className={cn(
-                'rounded-md px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm',
-                o.id === ogretmen.id ? 'bg-primary font-medium text-primary-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                'rounded-lg px-2.5 py-1 text-xs transition-[color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:text-sm',
+                o.id === ogretmen.id
+                  ? 'bg-card font-medium text-primary-accent shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {o.ad}
@@ -183,29 +192,34 @@ export function CizelgeDemo() {
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-2xl">
         <div className="grid min-w-[680px] grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] text-sm">
-          <div className="border-b" />
-          {GUNLER.map((gun, i) => (
-            <div
-              key={gun}
-              className={cn(
-                'border-b border-l px-2 py-2 text-xs font-medium',
-                (i === KAPALI_GUN || i === ogretmen.izinGunu) && 'bg-muted/70 text-muted-foreground',
-                i === BUGUN && 'text-primary-accent',
-              )}
-            >
-              <span className="hidden lg:inline">{gun}</span>
-              <span className="lg:hidden">{KISA_GUNLER[i]}</span>
-              {i === BUGUN && <span className="block font-normal">Bugün</span>}
-              {i === KAPALI_GUN && <span className="block font-normal">Kurum kapalı</span>}
-              {i === ogretmen.izinGunu && i !== KAPALI_GUN && <span className="block font-normal">İzinli</span>}
-            </div>
-          ))}
+          <div className={cn('border-b', CIZGI)} />
+          {GUNLER.map((gun, i) => {
+            const kapali = i === KAPALI_GUN || i === ogretmen.izinGunu
+            const bugun = i === BUGUN
+            return (
+              <div key={gun} className={cn('border-b px-1 pt-1 pb-2', CIZGI)} style={kapali ? CIZGILI : undefined}>
+                <div
+                  className={cn(
+                    'mx-auto flex max-w-32 flex-col items-center rounded-xl px-1.5 py-1 text-center text-xs font-medium',
+                    bugun && 'text-primary-accent neu-inset-sm',
+                    kapali && 'text-muted-foreground',
+                  )}
+                >
+                  <span className="hidden lg:inline">{gun}</span>
+                  <span className="lg:hidden">{KISA_GUNLER[i]}</span>
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    {bugun ? 'Bugün' : i === KAPALI_GUN ? 'Kurum kapalı' : i === ogretmen.izinGunu ? 'İzinli' : '\u00a0'}
+                  </span>
+                </div>
+              </div>
+            )
+          })}
 
           {SAATLER.map((saat, satir) => (
             <div key={saat} className="contents">
-              <div className="h-[3.75rem] border-b px-2 py-1.5 text-right text-xs font-medium tabular-nums text-muted-foreground">
+              <div className={cn('h-16 border-b pt-1 pr-2.5 text-right text-xs font-medium tabular-nums text-muted-foreground', CIZGI)}>
                 {saat}:00
               </div>
               {GUNLER.map((gun, sutun) => {
@@ -214,42 +228,28 @@ export function CizelgeDemo() {
                 return (
                   <div
                     key={`${gun}-${saat}`}
-                    className={cn('group/hucre relative h-[3.75rem] border-b border-l p-1', kapali && 'bg-muted/70')}
+                    className={cn(
+                      'group/hucre relative h-16 border-b border-l p-1',
+                      CIZGI,
+                      sutun === BUGUN && 'bg-primary/[0.025]',
+                    )}
+                    style={kapali ? CIZGILI : undefined}
                   >
                     {ders ? (
-                      <button
+                      <DersKutusu
                         key={`${ogretmen.id}-${ders.id}`}
-                        type="button"
+                        ders={ders}
+                        gun={gun}
+                        saat={saat}
+                        gecikme={(sutun * 6 + satir) * 22}
                         onClick={() => yoklamaDegistir(ders.id)}
-                        aria-label={`${ders.ogrenci}, ${BRANS_ADI[ders.brans]}, ${gun} ${saat}:00. Yoklama: ${
-                          ders.durum === 'geldi' ? 'geldi' : ders.durum === 'gelmedi' ? 'gelmedi' : 'alınmadı'
-                        }. Değiştirmek için dokunun.`}
-                        style={{ animationDelay: `${(sutun * 6 + satir) * 22}ms` }}
-                        className={cn(
-                          'flex size-full flex-col justify-between rounded-md border-l-[3px] px-1.5 py-1 text-left shadow-xs transition-[transform,box-shadow] outline-none',
-                          'animate-in fade-in-0 zoom-in-95 fill-mode-backwards duration-500 motion-reduce:animate-none',
-                          'hover:-translate-y-px hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0',
-                          BRANS_RENGI[ders.brans],
-                          ders.durum === 'gelmedi' && 'opacity-70',
-                        )}
-                      >
-                        <span className="flex items-start justify-between gap-1">
-                          <span className="truncate text-xs font-semibold leading-tight text-foreground">
-                            <span className="sm:hidden">{ders.ogrenci.split(' ')[0]}</span>
-                            <span className="hidden sm:inline">{ders.ogrenci}</span>
-                          </span>
-                          <YoklamaIsareti durum={ders.durum} />
-                        </span>
-                        <span className="truncate text-[11px] leading-tight text-muted-foreground">
-                          {ders.durum === 'gelmedi' ? 'Telafi bekliyor' : BRANS_ADI[ders.brans]}
-                        </span>
-                      </button>
+                      />
                     ) : kapali ? null : (
                       <button
                         type="button"
                         onClick={() => dersEkle(sutun, saat)}
                         aria-label={`${gun} ${saat}:00 saatine ders ekle`}
-                        className="flex size-full items-center justify-center rounded-md text-xs text-muted-foreground opacity-0 transition-opacity outline-none group-hover/hucre:bg-accent/60 group-hover/hucre:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:opacity-40"
+                        className="flex size-full items-center justify-center rounded-lg text-xs text-primary-accent opacity-0 transition-[opacity,box-shadow] outline-none group-hover/hucre:opacity-100 group-hover/hucre:neu-inset-sm focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 [@media(hover:none)]:opacity-40"
                       >
                         <Plus className="mr-0.5 size-3.5" />
                         Ekle
@@ -264,10 +264,7 @@ export function CizelgeDemo() {
       </div>
 
       {/* Canlı özet: yoklamaya göre hesaba yazılan tutar */}
-      <dl
-        aria-live="polite"
-        className="grid grid-cols-2 gap-x-4 gap-y-3 border-t bg-sidebar/60 px-4 py-3 text-sm sm:grid-cols-4 sm:px-5"
-      >
+      <dl aria-live="polite" className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <Ozet etiket="Bu hafta" deger={`${liste.length} ders`} />
         <Ozet etiket="Yoklaması alınan" deger={`${geldi + gelmedi} ders`} />
         <Ozet etiket="Telafi bekleyen" deger={`${gelmedi} öğrenci`} />
@@ -277,27 +274,83 @@ export function CizelgeDemo() {
   )
 }
 
+function DersKutusu({
+  ders,
+  gun,
+  saat,
+  gecikme,
+  onClick,
+}: {
+  ders: Ders
+  gun: string
+  saat: number
+  gecikme: number
+  onClick: () => void
+}) {
+  const gelmedi = ders.durum === 'gelmedi'
+  const geldi = ders.durum === 'geldi'
+  const renk = BRANS_RENGI[ders.brans]
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${ders.ogrenci}, ${BRANS_ADI[ders.brans]}, ${gun} ${saat}:00. Yoklama: ${
+        geldi ? 'geldi' : gelmedi ? 'gelmedi' : 'alınmadı'
+      }. Değiştirmek için dokunun.`}
+      style={
+        {
+          '--renk': renk,
+          animationDelay: `${gecikme}ms`,
+          backgroundColor: gelmedi ? 'transparent' : `color-mix(in oklab, ${renk} ${geldi ? 8 : 15}%, var(--card))`,
+        } as React.CSSProperties
+      }
+      className={cn(
+        'relative flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-lg py-1 pr-1.5 pl-3 text-left outline-none',
+        'transition-[translate,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50',
+        'animate-in fade-in-0 zoom-in-95 fill-mode-backwards duration-500 motion-reduce:animate-none',
+        gelmedi
+          ? 'outline-1 -outline-offset-1 outline-dashed outline-muted-foreground/40 hover:bg-card/40'
+          : cn(geldi ? 'shadow-2xs' : 'shadow-xs', 'hover:-translate-y-px hover:shadow-sm active:translate-y-0 active:neu-inset-sm'),
+      )}
+    >
+      {/* Branş rengi: solda yuvarlak çubuk */}
+      <span aria-hidden className="absolute inset-y-1.5 left-1 w-[3px] rounded-full bg-(--renk)" />
+      <span className="flex min-w-0 items-center gap-1">
+        <span
+          className={cn(
+            'truncate text-xs font-medium leading-tight',
+            gelmedi ? 'text-muted-foreground' : geldi ? 'text-foreground/80' : 'text-foreground',
+          )}
+        >
+          <span className="sm:hidden">{ders.ogrenci.split(' ')[0]}</span>
+          <span className="hidden sm:inline">{ders.ogrenci}</span>
+        </span>
+        <YoklamaIsareti durum={ders.durum} />
+      </span>
+      {gelmedi ? (
+        <span className="w-fit truncate rounded-full bg-destructive/10 px-1.5 py-px text-[10px] font-medium leading-tight text-destructive">
+          Telafi bekliyor
+        </span>
+      ) : (
+        <span className="truncate text-[11px] leading-tight text-muted-foreground">{BRANS_ADI[ders.brans]}</span>
+      )}
+    </button>
+  )
+}
+
 function YoklamaIsareti({ durum }: { durum: Durum }) {
   if (durum === 'geldi') {
-    return (
-      <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary-accent text-white">
-        <Check className="size-2.5" strokeWidth={3} />
-      </span>
-    )
+    return <Check aria-hidden className="ml-auto size-3.5 shrink-0 text-emerald-600" strokeWidth={2.5} />
   }
   if (durum === 'gelmedi') {
-    return (
-      <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
-        <X className="size-2.5" strokeWidth={3} />
-      </span>
-    )
+    return <X aria-hidden className="ml-auto size-3.5 shrink-0 text-destructive" strokeWidth={2.5} />
   }
-  return <span className="size-4 shrink-0 rounded-full border border-foreground/20 bg-background/70" />
+  return <span aria-hidden className="ml-auto size-3.5 shrink-0 rounded-full neu-inset-sm" />
 }
 
 function Ozet({ etiket, deger, vurgu }: { etiket: string; deger: string; vurgu?: boolean }) {
   return (
-    <div>
+    <div className="rounded-xl px-3 py-2 neu-inset-sm">
       <dt className="text-xs text-muted-foreground">{etiket}</dt>
       <dd className={cn('font-semibold tabular-nums', vurgu && 'text-primary-accent')}>{deger}</dd>
     </div>
