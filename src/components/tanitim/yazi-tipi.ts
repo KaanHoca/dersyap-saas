@@ -1,9 +1,11 @@
-import { Bricolage_Grotesque } from 'next/font/google'
+import { Manrope } from 'next/font/google'
 
-/** Tanıtım sayfasının başlık yazı tipi; uygulama ekranları Geist ile kalır. */
-export const baslikYaziTipi = Bricolage_Grotesque({
-  variable: '--font-bricolage',
+/**
+ * Tanıtım sayfasının yazı tipi (başlık ve metin): geometrik, temiz Manrope.
+ * Uygulama ekranları (panel) Geist ile kalır. Değişken yazı tipi: 200–800 ağırlık.
+ */
+export const baslikYaziTipi = Manrope({
+  variable: '--font-tanitim',
   subsets: ['latin', 'latin-ext'],
-  axes: ['opsz', 'wdth'],
   display: 'swap',
 })

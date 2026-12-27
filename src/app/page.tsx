@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
+import Image, { type StaticImageData } from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
   BarChart3,
   CalendarOff,
+  Check,
   GraduationCap,
   KeyRound,
   Megaphone,
@@ -12,13 +14,21 @@ import {
   UserPlus,
 } from 'lucide-react'
 
-import { CizelgeDemo } from '@/components/tanitim/cizelge-demo'
+import { CanliAkis } from '@/components/tanitim/canli-akis'
+import { OdemeDemo } from '@/components/tanitim/odeme-demo'
+import { Vitrin } from '@/components/tanitim/vitrin'
 import { KurulumDemo } from '@/components/tanitim/kurulum-demo'
 import { baslikYaziTipi } from '@/components/tanitim/yazi-tipi'
 import { ButtonLink } from '@/components/ui/button-link'
 import { whatsappBaglantisi } from '@/lib/iletisim'
 import { cn } from '@/lib/utils'
 import { DersYapLogo } from '@/components/marka/dersyap-logo'
+import gitarDersi from '../../public/tanitim/gitar-dersi.jpg'
+import ogretmenYoklama from '../../public/tanitim/ogretmen-yoklama.jpg'
+import piyanoDersi from '../../public/tanitim/piyano-dersi.jpg'
+import resimAtolyesi from '../../public/tanitim/resim-atolyesi.jpg'
+import veliTelefon from '../../public/tanitim/veli-telefon.jpg'
+import yoneticiBilgisayar from '../../public/tanitim/yonetici-bilgisayar.jpg'
 
 export const metadata: Metadata = {
   title: { absolute: 'DersYap: Müzik ve sanat kursları için ders, yoklama ve ödeme takibi' },
@@ -66,14 +76,6 @@ const YOLCULUK = [
       'Ay sonunda her öğretmenin verdiği dersler ve ücret türüne (ders başı, saatlik ya da aylık) göre hak edişi hesaplanmış olur.',
   },
 ]
-
-const HESAPLAR = [
-  { ad: 'Elif Yıldız', ders: 'Piyano', yapilan: 4, odenen: 8, durum: '4 ders peşin', tur: 'pesin' },
-  { ad: 'Nehir Aksoy', ders: 'Şan', yapilan: 4, odenen: 10, durum: '6 ders peşin', tur: 'pesin' },
-  { ad: 'Can Aydın', ders: 'Piyano', yapilan: 4, odenen: 4, durum: 'Hesap kapalı', tur: 'kapali' },
-  { ad: 'Kerem Polat', ders: 'Bateri', yapilan: 3, odenen: 1, durum: '1.500 TL borç', tur: 'borc' },
-  { ad: 'Ali Şahin', ders: 'Gitar', yapilan: 4, odenen: 2, durum: '1.400 TL borç', tur: 'borc' },
-] as const
 
 const GUNDELIK = [
   {
@@ -135,7 +137,7 @@ export default function AnaSayfa() {
   const whatsapp = whatsappBaglantisi()
 
   return (
-    <div className={cn(baslikYaziTipi.variable, 'flex min-h-svh flex-col')}>
+    <div className={cn(baslikYaziTipi.variable, 'flex min-h-svh flex-col font-tanitim-govde')}>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-6">
           <Logo />
@@ -159,19 +161,17 @@ export default function AnaSayfa() {
       <main className="flex-1">
         {/* Açılış: başlık + canlı çizelge */}
         <section className="mx-auto w-full max-w-6xl px-5 pt-14 pb-20 sm:px-6 md:pt-20 md:pb-28">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-14">
+          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)] lg:gap-14">
             <div>
               <p className="text-sm font-medium text-primary-accent">Müzik ve sanat kursları için</p>
-              <h1 className="mt-4 font-display text-[2.75rem] leading-[0.98] font-semibold tracking-[-0.035em] text-primary-foreground [font-stretch:92%] sm:text-6xl md:text-[4.75rem]">
+              <h1 className="mt-4 font-display text-[2.75rem] leading-[0.98] font-semibold tracking-[-0.035em] text-primary-foreground sm:text-6xl lg:text-[4.25rem]">
                 Kursunuzun haftası tek çizelgede
               </h1>
-            </div>
-            <div className="lg:pb-2">
-              <p className="text-lg leading-relaxed text-muted-foreground">
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
                 Öğretmenlerinizin elle tuttuğu haftalık ders tablosu burada kendini hesaplıyor: yoklama alındıkça ders
                 veli hesabına yazılır, ödeme gelince kapanır, ay sonunda öğretmen hak edişi hazırdır.
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <ButtonLink href="/kayit" size="lg" className="h-11 border-primary-border px-5 text-base">
                   14 gün ücretsiz deneyin
                 </ButtonLink>
@@ -185,14 +185,26 @@ export default function AnaSayfa() {
                 Kredi kartı istenmez. Deneme süresince bütün modüller açık.
               </p>
             </div>
+
+            {/* Kurs yöneticisi + üzerinde uygulamada gün içinde olanlar (belirip kaybolan bildirimler) */}
+            <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+              <Fotograf
+                src={yoneticiBilgisayar}
+                alt="Müzik ve sanat kursunun ofisinde dizüstü bilgisayarına bakıp gülümseyen kurs yöneticisi"
+                sizes="(min-width: 1024px) 520px, 92vw"
+                className="aspect-[4/3.4]"
+                gorselSinif="object-[70%_center]"
+                preload
+              />
+              <CanliAkis />
+            </div>
           </div>
 
-          <div className="mt-12 md:mt-14">
-            <p className="mb-3 text-sm text-muted-foreground">
-              Deneyin: boş bir saate dokunup ders ekleyin, bir derse dokunup yoklamayı işaretleyin.
-            </p>
-            <CizelgeDemo />
-          </div>
+        </section>
+
+        {/* Uygulamanın içinden: kaydırmalı ekran vitrini (şerit tam genişlikte) */}
+        <section aria-label="Uygulamanın ekranları" className="-mt-4 pb-20 md:-mt-8 md:pb-28">
+          <Vitrin />
         </section>
 
         {/* Bir dersin yolculuğu */}
@@ -204,6 +216,12 @@ export default function AnaSayfa() {
                 Deneme dersine gelen bir öğrencinin ilk telefondan öğretmen maaşına kadar izlediği yol. Her adım bir
                 öncekinden beslenir; aynı bilgiyi iki kez girmezsiniz.
               </p>
+              <Fotograf
+                src={piyanoDersi}
+                alt="Piyano öğretmeni, yanında çalan öğrencisine notadaki yeri gösteriyor"
+                sizes="(min-width: 1024px) 420px, 92vw"
+                className="mt-10 aspect-[3/2] max-w-md"
+              />
             </div>
             <ol className="flex flex-col">
               {YOLCULUK.map((adim, i) => (
@@ -221,71 +239,79 @@ export default function AnaSayfa() {
           </div>
         </section>
 
-        {/* Ders hesabı: koyu bant */}
-        <section id="ders-hesabi" className="scroll-mt-16 bg-primary-foreground text-background">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 sm:px-6 md:py-28 lg:grid-cols-2 lg:gap-16">
-            <div>
-              <h2 className="font-display text-4xl leading-[1.05] font-semibold tracking-[-0.03em] [font-stretch:92%] md:text-5xl">
-                Sözleşme yok, dönem sonu hesabı yok
-              </h2>
-              <p className="mt-5 text-lg leading-relaxed text-background/80">
-                Her ders, yoklaması alındığı gün veli hesabına yazılır. Veli ister o dersi, ister birikmiş borcun
-                tamamını, isterse henüz yapılmamış dersleri önden öder.
+        {/* Ders hesabı: bir dersin parasının yolu + veli ödeme örneği */}
+        <section id="ders-hesabi" className="scroll-mt-16 border-t">
+          <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 md:py-28">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end lg:gap-16">
+              <div>
+                <p className="text-sm font-medium text-primary-accent">Ders başı ödeme</p>
+                <div className="mt-3">
+                  <BolumBasligi>Her ders, yapıldığı gün hesapta</BolumBasligi>
+                </div>
+              </div>
+              <p className="text-lg leading-relaxed text-muted-foreground">
+                Her ders, yoklaması alındığı gün veli hesabına yazılır. Kimse ay sonunda defter karıştırmaz: kim ne
+                kadar borçlu, kim önden ödedi, öğretmene ne kadar ödenecek, hepsi o gün belli.
               </p>
-              <ul className="mt-8 flex flex-col gap-4 text-background/85">
-                <Madde>Ödenen ders sayısı en eski dersten başlayarak borcu kapatır; artanı peşin olarak bekler.</Madde>
-                <Madde>Ders ücreti sonradan artsa da peşin ödenmiş dersler eski fiyatından sayılır.</Madde>
-                <Madde>Paketle çalışıyorsanız her derste paketten bir hak düşer, kalan hak öğrenci kartında görünür.</Madde>
-              </ul>
             </div>
 
-            <div className="rounded-2xl bg-card p-2 text-card-foreground shadow-[0_30px_60px_-20px_oklch(0.12_0.03_250/0.7)]">
-              <div className="flex items-center justify-between px-3 pt-2 pb-3">
-                <p className="text-sm font-semibold">Ders hesapları</p>
-                <p className="text-xs text-muted-foreground">Aralık</p>
+            {/* Bir dersin parası üç adımda */}
+            <ol className="mt-14 grid gap-6 md:grid-cols-3">
+              <AdimKarti no={1} baslik="Öğretmen yoklamayı alır" metin="Ders bitince telefonundan “geldi” der. Gelmeyen öğrenci telafi listesine düşer.">
+                <div className="relative h-full overflow-hidden rounded-xl">
+                  <Image
+                    src={ogretmenYoklama}
+                    alt="Ders sonunda telefonundan yoklama alan keman öğretmeni"
+                    sizes="(min-width: 768px) 340px, 92vw"
+                    placeholder="blur"
+                    fill
+                    className="object-cover"
+                  />
+                  <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-xl bg-card/95 px-3 py-2 text-xs shadow-sm">
+                    <Check className="size-3.5 text-emerald-600" strokeWidth={2.5} aria-hidden />
+                    <span>
+                      <span className="font-medium">Nehir Aksoy</span> geldi
+                    </span>
+                  </span>
+                </div>
+              </AdimKarti>
+
+              <AdimKarti no={2} baslik="Ders veli hesabına yazılır" metin="O günkü ücretiyle, sözleşme açmadan. Veli ödedikçe hesap kendiliğinden kapanır.">
+                <ul className="flex h-full flex-col justify-center gap-2 rounded-xl p-4 text-sm neu-inset-sm">
+                  <Satir sol="16 Ara · Şan dersi" sag="₺800" />
+                  <Satir sol="23 Ara · Şan dersi" sag="₺800" />
+                  <li className="mt-1 flex items-center justify-between border-t border-border/60 pt-2.5">
+                    <span className="font-medium">Nehir’in hesabı</span>
+                    <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">2 ders borç</span>
+                  </li>
+                </ul>
+              </AdimKarti>
+
+              <AdimKarti no={3} baslik="Ay sonu hak ediş hazır" metin="Yapılan her ders öğretmenin oranıyla hak edişine eklenir; ay sonunda hesap çıkarmanız gerekmez.">
+                <ul className="flex h-full flex-col justify-center gap-2 rounded-xl p-4 text-sm neu-inset-sm">
+                  <Satir sol="Selin Arıkan · Aralık" sag="18 ders" />
+                  <Satir sol="Ders başı oran" sag="%50" />
+                  <li className="mt-1 flex items-baseline justify-between border-t border-border/60 pt-2.5">
+                    <span className="font-medium">Hak ediş</span>
+                    <span className="font-display text-xl font-semibold tabular-nums text-primary-accent">₺7.200</span>
+                  </li>
+                </ul>
+              </AdimKarti>
+            </ol>
+
+            {/* Veli nasıl öder */}
+            <div className="mt-16 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-center lg:gap-14">
+              <div>
+                <h3 className="font-display text-2xl font-semibold tracking-tight">Ödeme ve takip kolaylığı</h3>
+                <p className="mt-3 leading-relaxed text-muted-foreground">
+                  O dersi, birikmiş borcun tamamını ya da gelecek dersleri önden. Ödeme en eski dersten başlayarak
+                  kapatır, artanı peşin olarak bekler.
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  Paketle çalışıyorsanız her derste paketten bir hak düşer, kalan hak öğrenci kartında görünür.
+                </p>
               </div>
-              <div className="overflow-hidden rounded-xl border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/60 text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium">Öğrenci</th>
-                      <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">Yapılan</th>
-                      <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">Ödenen</th>
-                      <th className="px-3 py-2 text-right font-medium">Durum</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {HESAPLAR.map((h) => (
-                      <tr key={h.ad} className="border-t">
-                        <td className="px-3 py-2.5">
-                          <span className="block font-medium">{h.ad}</span>
-                          <span className="block text-xs text-muted-foreground">{h.ders}</span>
-                        </td>
-                        <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{h.yapilan}</td>
-                        <td className="hidden px-3 py-2.5 text-right tabular-nums sm:table-cell">{h.odenen}</td>
-                        <td className="px-3 py-2.5 text-right">
-                          <span
-                            className={cn(
-                              'inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-                              h.tur === 'pesin' && 'bg-accent text-accent-foreground',
-                              h.tur === 'kapali' && 'bg-muted text-muted-foreground',
-                              h.tur === 'borc' && 'bg-destructive/10 text-destructive',
-                            )}
-                          >
-                            {h.durum}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-xl bg-accent/60 px-3 py-2.5 text-sm">
-                <span>
-                  <span className="font-medium">Nehir Aksoy</span> 10 ders ödedi
-                </span>
-                <span className="text-accent-foreground">4’ü yapılan derslere, 6’sı peşin</span>
-              </div>
+              <OdemeDemo />
             </div>
           </div>
         </section>
@@ -298,6 +324,22 @@ export default function AnaSayfa() {
               <p className="mt-4 text-muted-foreground">
                 Genel bir okul yazılımında olmayan, ama sizin her hafta uğraştığınız şeyler.
               </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <Fotograf
+                src={resimAtolyesi}
+                alt="Resim atölyesinde şövalelerin başında çalışan öğrenciler ve tuvale eğilip yorum yapan öğretmen"
+                sizes="(min-width: 1152px) 660px, (min-width: 640px) 58vw, 92vw"
+                className="aspect-[3/2]"
+              />
+              <Fotograf
+                src={gitarDersi}
+                alt="Gitar öğretmeni karşısındaki öğrencisine akor pozisyonunu gösteriyor"
+                sizes="(min-width: 1152px) 440px, (min-width: 640px) 38vw, 92vw"
+                className="aspect-[3/2] sm:aspect-auto sm:h-full"
+                gorselSinif="object-[60%_center]"
+              />
             </div>
 
             <div className="mt-12 grid gap-6 md:grid-cols-2">
@@ -428,8 +470,9 @@ export default function AnaSayfa() {
         {/* Kapanış */}
         <section className="border-t">
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 md:py-28">
-            <div className="max-w-3xl">
-              <h2 className="font-display text-4xl leading-[1.02] font-semibold tracking-[-0.035em] text-primary-foreground [font-stretch:92%] md:text-6xl">
+            <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
+            <div>
+              <h2 className="font-display text-4xl leading-[1.02] font-semibold tracking-[-0.035em] text-primary-foreground md:text-6xl">
                 Bu haftanın çizelgesini DersYap’ta kurun
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
@@ -446,6 +489,25 @@ export default function AnaSayfa() {
                   </WhatsAppButonu>
                 )}
               </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-sm">
+              <Fotograf
+                src={veliTelefon}
+                alt="Mutfakta telefonuna bakıp gülümseyen veli; arkadaki masada ukulele ve resim defteri"
+                sizes="(min-width: 1024px) 380px, 80vw"
+                className="aspect-[4/5]"
+              />
+              <YuzenKart className="-bottom-5 -left-4 sm:-left-8" gecikme={0}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-accent">
+                  <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium">Aralık hesabı kapandı</span>
+                  <span className="text-xs text-muted-foreground">4 ders yapıldı, 4 ders ödendi</span>
+                </span>
+              </YuzenKart>
+            </div>
             </div>
           </div>
         </section>
@@ -481,20 +543,74 @@ function Logo({ kucuk }: { kucuk?: boolean }) {
   )
 }
 
-function BolumBasligi({ children }: { children: ReactNode }) {
+/** Nömorfik çerçeveli fotoğraf: kart renginde ince kenar, içte yuvarlatılmış görsel. */
+function Fotograf({
+  src,
+  alt,
+  sizes,
+  className,
+  gorselSinif,
+  preload,
+}: {
+  src: StaticImageData
+  alt: string
+  sizes: string
+  className?: string
+  gorselSinif?: string
+  preload?: boolean
+}) {
   return (
-    <h2 className="font-display text-3xl leading-[1.08] font-semibold tracking-[-0.03em] text-primary-foreground [font-stretch:92%] md:text-[2.75rem]">
-      {children}
-    </h2>
+    <div className={cn('relative w-full rounded-[1.75rem] bg-card p-2 shadow-xl', className)}>
+      <div className="relative size-full overflow-hidden rounded-[1.35rem]">
+        <Image
+          src={src}
+          alt={alt}
+          sizes={sizes}
+          placeholder="blur"
+          preload={preload}
+          fill
+          className={cn('object-cover', gorselSinif)}
+        />
+      </div>
+    </div>
   )
 }
 
-function Madde({ children }: { children: ReactNode }) {
+/** Fotoğrafın üzerine taşan, uygulamadan bir anı gösteren küçük kart. */
+function YuzenKart({ className, gecikme, children }: { className?: string; gecikme: number; children: ReactNode }) {
   return (
-    <li className="flex gap-3">
-      <span aria-hidden className="mt-2.5 h-px w-4 shrink-0 bg-primary" />
-      <span className="leading-relaxed">{children}</span>
+    <div
+      style={{ animationDelay: `${gecikme}ms` }}
+      className={cn(
+        'absolute flex items-center gap-3 rounded-2xl bg-card px-4 py-3 shadow-lg',
+        'animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-backwards duration-700 motion-reduce:animate-none',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** "Ders başı ödeme" bölümündeki numaralı adım: üstte görsel ya da küçük ekran, altta açıklama. */
+function AdimKarti({ no, baslik, metin, children }: { no: number; baslik: string; metin: string; children: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-5 rounded-3xl bg-card p-3 pb-6 shadow-md">
+      <div className="h-48">{children}</div>
+      <div className="px-3">
+        <p className="font-display text-sm font-semibold text-primary-accent tabular-nums">{no}. adım</p>
+        <h3 className="mt-1 font-display text-xl font-semibold tracking-tight">{baslik}</h3>
+        <p className="mt-2 leading-relaxed text-muted-foreground">{metin}</p>
+      </div>
     </li>
+  )
+}
+
+function BolumBasligi({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="font-display text-3xl leading-[1.08] font-semibold tracking-[-0.03em] text-primary-foreground md:text-[2.75rem]">
+      {children}
+    </h2>
   )
 }
 
