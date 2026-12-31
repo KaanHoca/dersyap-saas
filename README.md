@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DersYap
 
-## Getting Started
+Kurslar, dershaneler ve müzik okulları için çok kiracılı (multi-tenant) yönetim platformu. Her kurum kendi adresinde (`/[kurum]`) çalışır; öğrenci, ders programı, yoklama, tahsilat ve personel işlerini tek panelden yürütür.
 
-First, run the development server:
+**Canlı:** https://www.dersyap.com
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Neler yapıyor
+
+**Çekirdek**
+- Kurum oluşturma ve adım adım kurulum sihirbazı; sektöre göre (kurs, dershane, müzik okulu) terimler ve modüller
+- Öğrenci ve veli kayıtları, kuruma özel ek alanlar, öğrenci arama
+- Branşlar, derslikler, gruplar ve haftalık çizelge; takvim, tatiller ve telafi dersleri
+- Yoklama ve ders raporları
+- Sözleşmeler, ders paketleri, tahsilat takibi
+- Personel daveti (bağlantıyla), rol ve izin tabanlı yetkilendirme
+- Duyurular, mesaj şablonları, raporlar
+
+**Ek modüller** (plana göre açılır)
+- Aday ve ön kayıt (CRM), ödev takibi, deneme sınavı analizi
+- Servis ve ulaşım, kütüphane, rehberlik
+- Öğretmen hak edişi
+- Müzik okulları için bireysel dersler, enstrümanlar, repertuvar ve gelişim sınavları
+
+**Platform yönetimi** (`/yonetim`): kurumlar, planlar, modüller ve sektör tanımları.
+
+## Teknik yapı
+
+| Alan | Kullanılan |
+|---|---|
+| Çatı | Next.js 16 (App Router, Server Components, Server Actions) |
+| Arayüz | React 19, Tailwind CSS 4, shadcn/ui (Base UI), sonner |
+| Formlar ve doğrulama | react-hook-form, zod |
+| Veritabanı ve kimlik | Supabase (Postgres, Auth), `@supabase/ssr` |
+| Dil | TypeScript |
+
+- **Kiracı yalıtımı veritabanında:** Kuruma ait her tabloda `tenant_id` var (73 tablonun 71'inde RLS açık). Erişim, Postgres Row Level Security politikalarıyla kurum ve izin bazında sınırlanıyor. Uygulama kodu atlansa bile başka kurumun verisine ulaşılamıyor.
+- **İzin sistemi:** Roller, `modül.kaynak.eylem` biçimindeki izinlerden oluşuyor (ör. `crm.lead.manage`). Modül kapalıysa izinleri de kullanılamıyor.
+- **Kritik işlemler SQL fonksiyonlarında:** Sipariş ve fiyat hesabı, hesap silme ve davet kabulü gibi işlemler `SECURITY DEFINER` fonksiyonlarda, sunucu tarafında ve tek işlem (transaction) içinde yapılıyor. İstemciden gelen tutarlara güvenilmiyor.
+- **63 migration:** Şema baştan sona `supabase/migrations/` altında. `pnpm check:sql`, migration'ları veritabanına göndermeden Postgres'in kendi ayrıştırıcısıyla (`libpg-query`) kontrol ediyor.
+- Ortam değişkenleri açılışta zod ile doğrulanıyor (`src/lib/env.ts`).
+
+## Proje yapısı
+
+```
+src/app/(auth)/        giriş, kayıt, şifre sıfırlama, davet
+src/app/[tenant]/      kurum paneli (öğrenciler, takvim, yoklama, tahsilat, modüller...)
+src/app/yonetim/       platform yönetimi
+src/lib/               iş kuralları (çizelge, tahsilat, hak ediş, izinler, plan limitleri)
+supabase/migrations/   veritabanı şeması, RLS politikaları, SQL fonksiyonları
+supabase/templates/    kimlik doğrulama e-posta şablonları
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Çalıştırma
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm install
+# .env.local dosyasına aşağıdaki değişkenleri yazın
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Gerekli değişkenler: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`.
+Veritabanı şeması: `pnpm db:push` (Supabase CLI ile bağlı projeye).
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> Not: Ödeme sağlayıcısı henüz bağlı değil. Satın alma akışı ödemeyi taklit ediyor.
